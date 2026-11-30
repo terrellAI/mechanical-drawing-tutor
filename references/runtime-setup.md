@@ -1,0 +1,107 @@
+# 安装与环境自检
+
+## 先区分查看和生成
+
+收到已经生成的单文件 HTML 后，直接在现代浏览器打开即可；手机和电脑**不需要 Python、CadQuery、pythonocc 或网络连接**。实际 WebGL、触摸和文件下载能力仍由浏览器决定。
+
+生成课件分为以下能力：
+
+| 能力 | 用途 | 依赖 |
+|---|---|---|
+| `basic` | 从已完成的场景 JSON 生成离线 HTML | Python 标准库 |
+| `cad` | 真实 BRep 建模、三视图消隐及内嵌三维网格 | CadQuery 和其 OCP 绑定 |
+| `step` | STEP 导出与回读核验 | 可用的 OCP 或 pythonocc 后端 |
+| `pythonocc` | 明确使用 `OCC.Core`，禁止用 OCP 代替 | 独立安装的 pythonocc-core |
+
+`requirements.txt` 固定本次实测的直接依赖：CadQuery 2.8.0、cadquery-ocp 7.9.3.1.1、NumPy 2.5.5、matplotlib 3.11.2、fonttools 4.69.1。NumPy 用于彩色解析示例；matplotlib/fonttools 用于额外的 PNG、PDF 及文字字体处理。文件没有把所有间接依赖冻结为完整系统镜像。
+
+推荐新建 Python 3.12 虚拟环境。不要复用来源不明的 CAD 环境，也不要把系统 `site-packages` 软链接进新环境。OCP 的 PyPI 分发包名是 **`cadquery-ocp`**；不要安装名字相似的 `ocp` 包来替代。
+
+## Windows：PowerShell，不要求激活脚本
+
+以下将技能目录示例写为 `C:\drawing-tutor`，请替换为实际安装位置。先安装 Python 3.12 及 Python Launcher；`py -3.12 --version` 应能找到它。
+
+```powershell
+Set-Location 'C:\drawing-tutor'
+py -3.12 -m venv "$((Get-Location).Path)\.venv"
+$DrawingPython = Join-Path (Get-Location).Path '.venv\Scripts\python.exe'
+& $DrawingPython -m pip install -r (Join-Path (Get-Location).Path 'requirements.txt')
+& $DrawingPython -m pip check
+& $DrawingPython scripts/check_environment.py --require cad --require step --json "$((Get-Location).Path)\output\environment.json"
+```
+
+后续一律用 `& $DrawingPython` 调用同一虚拟环境的绝对 Python 路径。无需运行 `Activate.ps1`，也无需修改 PowerShell 执行策略。安装路径有空格时保留引号。
+
+## Linux / macOS
+
+先在系统中安装 Python 3.12；Linux 发行版可能还需要其提供的 `python3.12-venv` 包。下面的 `/absolute/path/to/drawing-tutor` 替换为技能实际目录：
+
+```bash
+cd /absolute/path/to/drawing-tutor
+python3.12 -m venv "$PWD/.venv"
+DRAWING_PYTHON="$PWD/.venv/bin/python"
+"$DRAWING_PYTHON" -m pip install -r "$PWD/requirements.txt"
+"$DRAWING_PYTHON" -m pip check
+"$DRAWING_PYTHON" scripts/check_environment.py --require cad --require step --json "$PWD/output/environment.json"
+```
+
+这里不依赖 shell 激活状态，后续继续使用 `"$DRAWING_PYTHON"`。若安装器明确报告 pip 过旧导致 wheel 识别失败，再用同一解释器运行 `-m pip install --upgrade pip`，然后重试安装。不要把“无匹配二进制包”当成已经安装成功。
+
+## 自检与退出码
+
+环境检查脚本自身只用标准库启动。四项能力分别在子进程中执行实际工作：基础 HTML 导出、24 mm³ 盒体构造和投影/网格、STEP 导出回读，以及强制 pythonocc 导出回读。一个原生库导入失败或子进程异常不会阻止其他能力生成结果。
+
+```bash
+python scripts/check_environment.py
+python scripts/check_environment.py --require cad --json /absolute/output/environment.json
+python scripts/check_environment.py --require cad --require step --json /absolute/output/environment.json
+python scripts/check_environment.py --require pythonocc --json /absolute/output/pythonocc-environment.json
+```
+
+以上 `python` 应替换为前面得到的虚拟环境绝对解释器路径。默认只要求 `basic`；可重复 `--require`。标准输出提供人类可读摘要，`--json` **写入指定文件**。所有必需能力通过时退出码为 `0`，任何必需能力未就绪或报告无法写入时为 `2`。可选 pythonocc 未安装不会使只要求 `cad` 的检查失败。
+
+报告会记录解释器位置、平台、依赖版本、真实构造结果和失败原因。`step` 自动选择实际可用绑定；`pythonocc` 明确要求 `OCC.Core`，不会回退 OCP。完整安装验收另运行：
+
+```bash
+python scripts/verify_installation.py --out /absolute/output/installation-check
+```
+
+该命令验证当前解释器中的实际流程。能启动脚本或生成 JSON 不等于手机浏览器交互已验收；浏览器检查需单独完成。
+
+## pythonocc 独立环境
+
+pythonocc 官方使用 conda 包。先安装 conda（可选 Miniforge），然后建立独立环境：
+
+```bash
+conda create -n drawing-pyocc -c conda-forge python=3.12 pythonocc-core=8.0.1.2
+conda run -n drawing-pyocc python -c "from OCC.Core.gp import gp_Pnt; print(gp_Pnt(1,2,3).X())"
+conda run -n drawing-pyocc python /absolute/path/to/drawing-tutor/scripts/check_environment.py --require pythonocc --json /absolute/output/pythonocc-environment.json
+```
+
+这里固定到本次实际验证的 pythonocc-core 8.0.1.2。Windows 同样可用 `conda run`，并将绝对文件路径替换为带引号的 Windows 路径。包的当前平台可用性、求解和下载必须实际成功后才算安装完成。不要把 pythonocc 安装到本技能的 pip 清单，也不要把 OCP 的测试结果描述成 pyocc 已通过。
+
+`OCC.Core` 和 `OCP` 的对象不能直接互传。pythonocc 生成的 STEP 可以在另一个已装 CadQuery/OCP 的环境回读，生成三视图和内嵌网格；此时分别记录两个环境的实际后端。
+
+## 本次验证范围与常见失败
+
+已在 **Linux x86_64、glibc 2.41** 上分别完成两条独立安装与执行路线：
+
+| 环境 | 实际版本 | 实际完成的检查 |
+|---|---|---|
+| 全新 pip venv，不含系统 site-packages | CPython 3.12.14；CadQuery 2.8.0；cadquery-ocp 7.9.3.1.1；其余版本见 `requirements.txt` | 无缓存正常 pip 安装、依赖一致性、基础 HTML、真实建模与消隐、SVG/PNG/PDF、同一 BRep 的 STEP 导出回读和内嵌模型 HTML、Python 回归套件 |
+| 官方 Miniforge 创建的独立 conda 环境 | CPython 3.12.16；pythonocc-core 8.0.1.2；OCCT 8.0.1；conda 26.9.4 | `OCC.Core.gp` 导入、强制 `--require pythonocc` 自检、`--backend pythonocc` 示例建模及 STEP 导出回读；该 STEP 再由前述 OCP 环境回读并生成 SVG/PNG/PDF 三视图 |
+
+两个环境分别从公开包源正常安装，没有使用系统 site-packages 软链接。pythonocc 环境未安装 CadQuery/OCP，其成功记录与 OCP 环境的成功记录相互独立；两个后端之间仅通过实际 STEP 文件交换。
+
+Windows/macOS 命令是可复现安装步骤，**本次没有在这两个平台实测**。以上通过范围限于列出的 Linux 环境及版本，不保证所有 Python、CPU 或 CAD 版本。字体、浏览器 GPU 和真实手机手势也不能由依赖安装成功推断。
+
+| 失败信息 | 下一步 |
+|---|---|
+| `No module named cadquery` / `OCP` | 检查报错中的解释器路径，用该解释器运行 `-m pip install -r requirements.txt`。 |
+| `No module named OCC` | 此环境没有 pythonocc；使用独立 conda 流程，或明确选择已经通过的 OCP 路线。 |
+| `No matching distribution found` | 核对 Python、CPU 架构及系统版本是否有兼容 wheel；不能只改提示文字忽略失败。 |
+| 代理、DNS、TLS 或下载失败 | 安装尚未完成；保留原始错误，在能访问包源的环境重试。 |
+| 原生库/共享库加载失败 | 保留自检的实际错误；重建独立环境并检查平台依赖，不混用两套绑定对象。 |
+| 中文 PNG/PDF 缺字或字体错误 | 安装含对应汉字的系统字体后再验证；HTML 系统字体显示与图像导出是不同路径。 |
+
+官方安装依据：[CadQuery 安装文档](https://cadquery.readthedocs.io/en/stable/installation.html)、[pythonocc-core 安装说明](https://github.com/tpaviot/pythonocc-core/blob/master/README.md)、[Miniforge](https://github.com/conda-forge/miniforge)。
