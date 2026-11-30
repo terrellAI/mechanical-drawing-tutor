@@ -1,0 +1,13 @@
+interface:
+  display_name: 机械制图学习助手
+  short_description: 按摆放识别视图，四图同屏逐笔补图，离线旋转三维并导出核验后的STEP
+  default_prompt: 请用 $mechanical-drawing-tutor 按题图确认视图与尺寸，生成四视图同屏的离线手机HTML，逐笔演示投影补图，内嵌可旋转的三维和经回读核验的STEP；无尺寸时说明比例假设。
+  icon_small: assets/icon.svg
+  icon_large: assets/icon.svg
+policy:
+  products:
+  - chatgpt
+  - codex
+  - api
+  - atlas
+  allow_implicit_invocation: true
