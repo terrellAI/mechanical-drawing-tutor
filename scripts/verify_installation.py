@@ -1,0 +1,205 @@
+#!/usr/bin/env python3
+"""Run the native CAD-to-HTML installation acceptance flow in one command.
+
+Run with the installed environment's Python and an output directory, from any
+working directory. This checks actual generated data and restricted outputs;
+it does not claim to replace real browser, GPU, or phone verification.
+"""
+from __future__ import annotations
+
+import argparse
+import base64
+import hashlib
+from html.parser import HTMLParser
+import json
+import os
+from pathlib import Path
+import re
+import subprocess
+import sys
+import time
+
+
+ROOT = Path(__file__).resolve().parent.parent
+if __package__:
+    from .runtime_support import interpreter_command
+else:
+    # Only load our bundled helper, even when -I/-P excludes the script directory.
+    import importlib.util
+    _runtime_spec = importlib.util.spec_from_file_location("drawing_runtime_support", ROOT/"scripts/runtime_support.py")
+    _runtime_module = importlib.util.module_from_spec(_runtime_spec)
+    _runtime_spec.loader.exec_module(_runtime_module)
+    interpreter_command = _runtime_module.interpreter_command
+
+
+class LessonHTML(HTMLParser):
+    def __init__(self):
+        super().__init__(convert_charrefs=False)
+        self.in_data = False
+        self.data = []
+        self.external_resources = []
+
+    def handle_starttag(self, tag, attrs):
+        values = dict(attrs)
+        if tag == "script" and values.get("id") == "lesson-data":
+            self.in_data = True
+        for key in ("src", "href"):
+            value = values.get(key, "")
+            if value and not value.startswith(("#", "data:", "blob:")):
+                self.external_resources.append([tag, key, value])
+
+    def handle_data(self, data):
+        if self.in_data:
+            self.data.append(data)
+
+    def handle_endtag(self, tag):
+        if tag == "script":
+            self.in_data = False
+
+
+def read_embedded_lesson(path):
+    text = Path(path).read_text(encoding="utf-8")
+    parsed = LessonHTML()
+    parsed.feed(text)
+    if not parsed.data:
+        raise ValueError(f"No embedded lesson JSON: {path}")
+    if parsed.external_resources:
+        raise ValueError(f"HTML uses other resources: {parsed.external_resources}")
+    if re.search(r"\b(?:fetch|XMLHttpRequest|WebSocket|importScripts)\s*\(", text):
+        raise ValueError("HTML contains a network-loading call")
+    return json.loads("".join(parsed.data)), text
+
+
+def verify_restricted_payload(payload, raw_html, mode, excluded_step_base64):
+    """Reject disclosure through geometry, actions, explanations, or attachments."""
+    def contains_model_data(value):
+        if isinstance(value, dict):
+            return any(key in ("model3d", "step_attachment") or contains_model_data(item)
+                       for key, item in value.items())
+        if isinstance(value, list):
+            return any(contains_model_data(item) for item in value)
+        return False
+    # Shared fallback code can mention the property name without its data.
+    if contains_model_data(payload) or (excluded_step_base64 and excluded_step_base64 in raw_html):
+        raise ValueError(f"{mode} output leaks the model/STEP")
+    if payload.get("mode") != mode:
+        raise ValueError(f"{mode} file has the wrong export mode")
+    allowed_layers = {"given", "center", "note"}
+    allowed_disclosures = {"given"}
+    if mode == "construction":
+        allowed_layers.update(("construction", "transfer"))
+        allowed_disclosures.add("construction")
+    elif mode != "exercise":
+        raise ValueError("Only construction or exercise is a restricted export")
+    if any(e["layer"] not in allowed_layers for e in payload["scene"]["elements"]):
+        raise ValueError(f"{mode} output contains excluded elements")
+    if any(a["disclosure"] not in allowed_disclosures for a in payload["timeline"]["actions"]):
+        raise ValueError(f"{mode} output contains excluded actions")
+    if any(step["disclosure"] not in allowed_disclosures for step in payload["steps"]):
+        raise ValueError(f"{mode} output contains excluded step explanations")
+
+
+def verify_generated_data(directory):
+    """Check the real sample's content, file identity, and disclosure boundary."""
+    directory = Path(directory)
+    full, text = read_embedded_lesson(directory / "lesson.html")
+    actions = full["timeline"]["actions"]
+    if len(actions) != 180:
+        raise ValueError(f"The sample must retain all 180 pen actions, got {len(actions)}")
+    if full.get("initial_stage") != 0 or full.get("auxiliary_visible") is not True:
+        raise ValueError("The lesson must start at the beginning with auxiliary lines enabled")
+    if not {"front", "top", "left", "iso"}.issubset(full["views"]):
+        raise ValueError("The complete four-view sheet is missing a view")
+    model = full["model3d"]
+    if model["triangle_count"] <= 0 or not model["positions"]:
+        raise ValueError("The 3D model has no triangles")
+    attachment = model["step_attachment"]
+    embedded = base64.b64decode(attachment["base64"], validate=True)
+    step_path = directory / "lesson.step"
+    if embedded != step_path.read_bytes():
+        raise ValueError("The HTML STEP bytes differ from the exported model")
+    digest = hashlib.sha256(embedded).hexdigest()
+    if attachment["sha256"] != digest or attachment["byte_count"] != len(embedded):
+        raise ValueError("The embedded STEP identity is inconsistent")
+    report = json.loads((directory / "lesson.step.validation.json").read_text(encoding="utf-8"))
+    if report["status"] != "passed" or report["after"]["solid_count"] != 1:
+        raise ValueError("The native STEP export/readback has not passed")
+    if report["sha256"] != digest or report["byte_count"] != len(embedded):
+        raise ValueError("The STEP verification report belongs to different file bytes")
+    required_checks = {"valid_solid_brep", "solid_count_preserved", "volume_preserved", "bounds_preserved", "millimetre_file_units"}
+    if any(report.get("checks", {}).get(name) is not True for name in required_checks):
+        raise ValueError("The STEP report is missing a required successful check")
+    if attachment["source_mode"] != "proportional" or not attachment["assumptions"]:
+        raise ValueError("The undimensioned example must declare its proportional assumptions")
+    restricted = {}
+    for mode in ("construction", "exercise"):
+        payload, restricted_text = read_embedded_lesson(directory / f"lesson-{mode}.html")
+        verify_restricted_payload(payload, restricted_text, mode, attachment["base64"])
+        restricted[mode] = len(payload["timeline"]["actions"])
+    return {"actions": len(actions), "four_views": True,
+            "triangle_count": model["triangle_count"],
+            "step_sha256": digest, "step_bytes": len(embedded),
+            "step_readback": "passed", "restricted_action_counts": restricted,
+            "offline_resources": "all embedded"}
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--out", required=True, type=Path, help="Directory for actual sample outputs and verification report")
+    parser.add_argument("--with-raster", action="store_true", help="Also exercise Chinese PNG/PDF export and the three analytic lessons")
+    args = parser.parse_args(argv)
+    output = args.out.expanduser().resolve()
+    output.mkdir(parents=True, exist_ok=True)
+    report_path = output / "verification.json"
+    checks = []
+    summary = {"schema_version": 1, "status": "running", "python": sys.version,
+               "python_executable": sys.executable, "skill_directory": str(ROOT),
+               "scope": "native CAD, generated projections, lesson data, STEP and disclosure filtering",
+               "browser": {"status": "not_run", "reason": "Run the real-browser checklist separately; this command does not start a browser."},
+               "checks": checks}
+
+    def run(name, script, *arguments):
+        start = time.monotonic()
+        command = interpreter_command(str(ROOT / "scripts" / script), *map(str, arguments))
+        result = subprocess.run(command, cwd=output, capture_output=True, text=True,
+                                encoding="utf-8", errors="replace", timeout=300,
+                                env={**os.environ, "PYTHONDONTWRITEBYTECODE": "1", "PYTHONIOENCODING": "utf-8"})
+        log = output / f"{name}.log"
+        log.write_text(result.stdout + result.stderr, encoding="utf-8")
+        checks.append({"name": name, "status": "passed" if result.returncode == 0 else "failed",
+                       "exit_code": result.returncode, "seconds": round(time.monotonic()-start, 3),
+                       "log": str(log), "command": command})
+        if result.returncode:
+            raise RuntimeError(f"{name} failed; inspect {log}\n{result.stderr[-1800:]}")
+        print(f"PASS {name}", flush=True)
+
+    try:
+        run("01-environment", "check_environment.py", "--require", "cad", "--require", "step",
+            "--json", output / "environment.json")
+        run("02-full-lesson", "example_interactive_lesson.py", "--out", output / "lesson.html",
+            "--json", output / "lesson.json")
+        for mode in ("construction", "exercise"):
+            run(f"03-{mode}", "interactive_lesson.py", output / "lesson.json", "--out",
+                output / f"lesson-{mode}.html", "--mode", mode)
+        run("04-step-to-views", "four_view_sheet.py", "--step", output / "lesson.step", "--out",
+            output / "four-views", "--formats", "svg,png,pdf" if args.with_raster else "svg")
+        details = verify_generated_data(output)
+        checks.append({"name": "05-output-integrity", "status": "passed", "details": details})
+        print("PASS 05-output-integrity", flush=True)
+        if args.with_raster:
+            run("06-analytic-lessons", "example_lessons.py", "--case", "all", "--mode", "full",
+                "--out", output / "analytic-lessons", "--formats", "svg,png,pdf")
+        summary["status"] = "passed"
+    except (ValueError, KeyError, TypeError, RuntimeError, OSError, subprocess.TimeoutExpired) as error:
+        summary["status"] = "failed"
+        summary["error"] = str(error)
+        print(f"FAIL {error}", file=sys.stderr)
+    finally:
+        summary["generated_files"] = [str(p.relative_to(output)) for p in sorted(output.rglob("*")) if p.is_file() and p != report_path]
+        report_path.write_text(json.dumps(summary, ensure_ascii=False, indent=2), encoding="utf-8")
+        print(f"Report: {report_path}")
+    return 0 if summary["status"] == "passed" else 2
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
