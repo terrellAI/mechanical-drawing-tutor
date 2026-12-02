@@ -3,7 +3,7 @@
 // adapters. This verifies scheduling/geometry/GL state, not native pixels.
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),os=require('node:os');
 const {spawnSync}=require('node:child_process');
-const {createHarnessFromHtml}=require('./test_interactive_player.cjs');
+const {createHarnessFromHtml}=require('./test_interactive_player.js');
 
 function installCanvasAdapter(){
   const canvas=document.getElementById('cad-canvas');

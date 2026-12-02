@@ -58,6 +58,10 @@ python scripts/builtin_projection.py --out /absolute/output --edition textbook
 
 ## 缺失时补齐，或维护课程内容
 
+经小红书等平台过滤后，须保留`assets/portable-resources.json`与`scripts/portable_resources.py`并先运行`python -S scripts/portable_resources.py --check`。完整课程封装自动从现存原文件或资源包读取pako许可证；复杂案例的三筋支架STEP同样可从资源包读取。已有课程HTML自包含，直接打开及复制不依赖原许可证或原STEP文件。
+
+小红书发布必须运行`python -S scripts/portable_resources.py --export-xiaohongshu /absolute/output/mechanical-drawing-tutor-xiaohongshu`生成源码树之外的目录，确保只含`.md`、`.py`、`.js`、`.json`、`.html`、`.txt`。对该实际分发目录检查资源、双重体积限制及完整课程封装，不能只在原始资源齐全的开发目录验收。
+
 生成器依据随附几何和教材规则生成固定课程，不调用 AI。维护生成需要 Python 与 CadQuery/OCP，查看已有课件不需要：
 
 ```bash
@@ -81,6 +85,8 @@ python -S scripts/size_budget.py --root . --json
 ```
 
 `--source`与`--out`也可指定不同目录。正常`projection_teaching.py`生成流程优先保留每课程一个完整HTML，只有单文件预算要求时才分册。重新封装后须逐例核对原始文档、完整目录、单文件与总量预算，再发布；存在分册时另验跨册定位。
+
+修改许可证、源模型、版本或平台配置等已打包原始资源后，在完整源树运行`python -S scripts/portable_resources.py --refresh`和`--check`，再验收分发目录；需要原始目录结构或教材参考图时使用`--restore`只补缺失文件。详细范围见[runtime-setup.md](runtime-setup.md)。开发测试已使用`.js`扩展名并由`scripts/package.json`声明CommonJS模式；测试代码与配置均随包保留，不能把开发测试与20个学习案例混为一谈。
 
 ## 教材例题的覆盖与来源
 
@@ -136,9 +142,9 @@ python -S scripts/size_budget.py --root . --json
 
 ```bash
 python -m unittest discover -s scripts -p 'test_*.py'
-node scripts/test_projection_primitives.cjs
-node scripts/test_interactive_player.cjs
-node scripts/test_cad_viewer.cjs
+node scripts/test_projection_primitives.js
+node scripts/test_interactive_player.js
+node scripts/test_cad_viewer.js
 python -S scripts/builtin_projection.py --verify
 python -S scripts/size_budget.py --root . --json
 ```

@@ -181,8 +181,10 @@ python scripts/interactive_lesson.py lesson.json --out lesson.html --model-step 
 
 ```bash
 python -m unittest discover -s scripts -p 'test_mesh_export.py'
-node scripts/test_cad_viewer.cjs
-node scripts/test_interactive_player.cjs
+node scripts/test_cad_viewer.js
+node scripts/test_interactive_player.js
 ```
+
+测试入口使用 `.js` 后缀；`scripts/package.json` 显式指定 CommonJS，保证 Node.js 的模块加载方式与原测试一致。
 
 这些检查覆盖真实 BRep/网格与 JavaScript 控制逻辑，**不等于真实浏览器 GPU、手机排版或原生触控验收**。交付前有可用浏览器时，应再检查 375–390 像素宽度下的控件、渲染、下载、展开/收回、两指平移缩放及 WebGL 失败回退；环境没有浏览器时如实说明这一验证限制。

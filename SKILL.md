@@ -5,7 +5,7 @@ description: Use when users study 机械制图、工程制图、画法几何、�
 
 # 机械制图学习助手
 
-当前更新：`2026.12.02-projection.5`（恢复三个独立完整课程HTML；项目总文件夹不超过30MB、单文件严格小于10MB，保留全部124个案例与逐轮三维教学）。
+当前更新：`2026.12.02-projection.6`（兼容小红书资源后缀过滤；保留三个独立完整课程HTML、全部124个案例与逐轮三维教学，项目不超过30MB、单文件严格小于10MB）。
 
 把“这条线从哪里来、为什么画在这里、为什么是实线或虚线”逐笔演示清楚。用同一几何模型生成三视图和可操作三维，在手机交互式 HTML 的同一张图纸上展示四个区域，按真实投影关系模拟落笔，让学习者能够暂停并照着画，再下载对应 STEP 到 CAD 中核对。
 
@@ -29,6 +29,18 @@ description: Use when users study 机械制图、工程制图、画法几何、�
 当前课程保留原三个文件名，分别完整内嵌36个基础单元、68个教材任务族、20个复杂模型。完整下拉目录、顺序和案例说明均保留，课程内选题无需跳转其他HTML。使用gzip+base64无损保存原案例文档，选题时在浏览器内恢复原始UTF-8字节；原文档、三维、逐笔、逐次换面及已附STEP字节均保持不变。浏览器原生`DecompressionStream`与随HTML内嵌的pako回退解码均在本地运行，不下载代码或数据。后续内容增长确需分册时，仍保留完整目录、跨册定位和所有课程文件，并同时满足总量预算。
 
 **查看和使用课程不依赖AI调用、Python、CAD库、服务器、网络或CDN。** 用浏览器直接打开即可。需要副本时，按 [projection-teaching.md](references/projection-teaching.md) 复制内置文件，或运行标准库脚本 `scripts/builtin_projection.py --out /absolute/output --edition all`。`all`复制三个完整课程HTML；`textbook`复制教材一个HTML；默认或`both`复制原36教学与20复杂模型两个HTML，保持课程选择兼容。已有成品不要默认重新建模或安装CAD。固定课程的维护生成也由本地确定性程序完成，不调用AI或在线服务。
+
+## 小红书分发与资源恢复
+
+**强制按小红书已验证格式开发和交付：最终上传目录只允许`.md`、`.py`、`.js`、`.json`、`.html`、`.txt`。** JavaScript测试与运行脚本使用`.js`；需要CommonJS的脚本通过随附`package.json`声明模块模式并更新所有引用，上传目录不得残留`.cjs`。GitHub源码可保留7个原始资源用于维护；后缀不在白名单的必要资源必须无损保存在JSON内，由确定性读取代码覆盖，不能依赖平台静默丢弃文件后仍假定功能完整。
+
+保留`assets/portable-resources.json`与`scripts/portable_resources.py`。前者按原字节、大小和SHA-256保存平台可能过滤的7个资源，后者只用Python标准库读取、检查和恢复。完整课程生成器在原许可证或三筋支架STEP缺失时自动读取资源包；STEP导入前仍校验原模型身份，不需用户手动补文件，也不调用AI生成替代资源。
+
+上传前运行`python -S scripts/portable_resources.py --check`，再用`--export-xiaohongshu /absolute/output/mechanical-drawing-tutor-xiaohongshu`生成位于源码树之外的分发目录。只上传该目录；对它重新执行后缀策略、资源完整性和双重体积检查，并实际核验课程封装及三筋支架源模型读取。每文件仍须`< 10,000,000`字节、目录总量仍须`<= 30,000,000`字节，不设未经平台验证的文件数量上限。
+
+从小红书安装后先运行`python -S scripts/portable_resources.py --check`；首次需要原目录结构、教材参考图或平台配置时运行`python -S scripts/portable_resources.py --restore`，只补缺失的白名单文件，保留已有文件及用户修改，再检查资源和总量。既有三个课程HTML始终可直接用浏览器打开，不以运行恢复脚本或Python为前提。具体操作见[runtime-setup.md](references/runtime-setup.md)。
+
+原7个`.cjs`开发测试统一改为`.js`，保留测试内容与相互引用，通过`scripts/package.json`中的`"type": "commonjs"`明确模块模式；小红书分发也保留这些测试源码。运行开发测试仍需Node及对应浏览器测试依赖，查看课程无需Node。测试代码不装入资源包；发布时按实际保留的文件校验，旧版93文件上传包须换成含资源包、读取代码和模块配置的新版本。
 
 ## 安装完成与每次调用：检查文件后给入口
 
@@ -175,6 +187,8 @@ description: Use when users study 机械制图、工程制图、画法几何、�
 
 ```bash
 python scripts/check_environment.py --require cad --require step --json /absolute/output/environment.json
+python -S scripts/portable_resources.py --check
+python -S scripts/portable_resources.py --export-xiaohongshu /absolute/output/mechanical-drawing-tutor-xiaohongshu
 python -S scripts/size_budget.py --root . --json
 python scripts/builtin_projection.py --status
 python scripts/builtin_projection.py --out /absolute/output
@@ -210,6 +224,7 @@ python scripts/example_lessons.py --case 2 --mode construction --out /absolute/o
 10. 教材题的编号、页码、图号与公开索引一致，保留全部子问/解支；自拟坐标没有冒称原书数字。
 11. 换面有真实二维轴与有向量距、逐轮新面及逆传；未知点不预先出现，被排除支不当最终结果；旋转保持同轴同角。
 12. 统一预算检查通过：所有交付文件均小于10,000,000字节，安装/发布目录合计不超过30,000,000字节；统计未遗漏源码、测试、文档、示例与资源。无损封装前后全部124例的原始文档SHA-256一致，并实际验证原生解码和内嵌回退解码的离线交互。
+13. 小红书最终上传目录仅含六类允许后缀，资源包、读取脚本与CommonJS配置齐全，格式、资源及双重体积校验通过；在该实际导出目录中核验完整课程封装与三筋支架源模型读取。需要教材参考图和平台配置时已按原字节恢复，未覆盖用户已有文件。
 
 ## 范围
 

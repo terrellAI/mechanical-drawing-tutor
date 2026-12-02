@@ -18,9 +18,11 @@ import tempfile
 try:
     from .lesson_codec import ENCODING_FIELDS, decode_case_document, decoded_case, encode_case_document
     from .size_budget import MAX_PROJECT_BYTES, validate_planned_writes
+    from .portable_resources import read_resource_bytes
 except ImportError:
     from lesson_codec import ENCODING_FIELDS, decode_case_document, decoded_case, encode_case_document
     from size_budget import MAX_PROJECT_BYTES, validate_planned_writes
+    from portable_resources import read_resource_bytes
 
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -243,7 +245,7 @@ def render_course_volumes(payload, entry_name, template=None, target_bytes=TARGE
         if template.count(fallback_marker) != 1:
             raise ValueError("The gzip fallback marker must be unique")
         vendor = ROOT / "assets" / "vendor"
-        license_text = (vendor / "pako.LICENSE").read_text(encoding="utf-8")
+        license_text = read_resource_bytes("assets/vendor/pako.LICENSE", root=ROOT).decode("utf-8")
         inflater = (vendor / "pako_inflate.min.js").read_text(encoding="utf-8")
         template = template.replace(fallback_marker, "/*\n" + license_text.replace("*/", "* /") + "\n*/\n" + inflater)
     if template.count("__COURSE_DATA__") != 1:

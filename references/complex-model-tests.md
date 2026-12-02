@@ -12,6 +12,8 @@
 
 统一通过 `projection_curriculum.regression_specs()` 取得目录。`projection_teaching.build_teaching_lesson(spec)` 将目录中的family路由到教材或Skill复杂模型工厂；保持同一BRep生成三视图、三维和核验后的STEP。图号标识结构来源；未给完整尺寸的教材图使用明确自拟参数，不宣称是按比例恢复的实测件。
 
+小红书分发必须保留`assets/portable-resources.json`及`scripts/portable_resources.py`。第13例优先读取原STEP；独立文件被过滤时，读取资源包并临时恢复原模型，仍执行原SHA-256及几何核验。无需手动补模型或AI重建。资源检查用`python -S scripts/portable_resources.py --check`；恢复原目录用`--restore`。已有20例HTML内的三维与STEP下载始终独立于外部源文件。开发测试已统一使用`.js`并由`scripts/package.json`声明CommonJS模式，两者随分发包保留；这些开发检查与20个学习案例用途不同。
+
 ## 20例目录
 
 | 编号 | 模型 | 来源与处理 |
@@ -28,7 +30,7 @@
 | 10 | 斜交双圆柱接头 | 图4-44，页161—163；单侧斜交并入 |
 | 11 | 半球—大柱—小柱三体相贯 | 图4-47，页164—165；三面共点与相切接缝 |
 | 12 | 教材尺寸圆锥—圆柱相贯 | 图4-39及表4-3；采用R25/H50、R12/长35、轴高15 |
-| 13 | 三筋支架 | 直接读取随附three-rib-bracket.step原例 |
+| 13 | 三筋支架 | 读取随附three-rib-bracket.step原例；分发时可从资源包无损恢复并核验 |
 | 14 | 圆头耳板与连通双孔底座 | 直接调用example_ear_model原例 |
 | 15 | 半圆柱与D形立柱相贯 | 原q2解析几何的实体化复现 |
 | 16 | 贯穿楔形切口四棱锥 | 原q3解析几何的实体化复现 |

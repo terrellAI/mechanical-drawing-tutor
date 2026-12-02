@@ -162,7 +162,7 @@ def main(argv=None):
     checks = []
     summary = {"schema_version": 1, "status": "running", "python": sys.version,
                "python_executable": sys.executable, "skill_directory": str(ROOT),
-               "scope": "bundled offline HTML and complete installation size" if args.builtin_only else "bundled offline HTML, complete installation size, native CAD, generated projections, lesson data, STEP and disclosure filtering",
+               "scope": "portable resources, platform distribution format, bundled offline HTML and complete installation size" if args.builtin_only else "portable resources, platform distribution format, bundled offline HTML, complete installation size, native CAD, generated projections, lesson data, STEP and disclosure filtering",
                "browser": {"status": "not_run", "reason": "Run the real-browser checklist separately; this command does not start a browser."},
                "checks": checks}
 
@@ -182,6 +182,7 @@ def main(argv=None):
         print(f"PASS {name}", flush=True)
 
     try:
+        run("00-platform-resources", "portable_resources.py", "--check")
         builtin_spec = importlib.util.spec_from_file_location("drawing_builtin_projection", ROOT/"scripts/builtin_projection.py")
         builtin_module = importlib.util.module_from_spec(builtin_spec)
         builtin_spec.loader.exec_module(builtin_module)

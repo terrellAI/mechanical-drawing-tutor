@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /*
- * Independent timeline-player checks. Run: node scripts/test_interactive_player.cjs
+ * Independent timeline-player checks. Run: node scripts/test_interactive_player.js
  * This executes the exported HTML's real JavaScript, with a small DOM adapter
  * and a controlled animation clock. It does not claim browser/layout coverage.
  * All expected geometry and timestamps below come from this hand-written fixture,

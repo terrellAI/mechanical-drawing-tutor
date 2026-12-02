@@ -16,7 +16,24 @@ const {chromium} = require('playwright');
 const assets = path.join(__dirname, '..', 'assets');
 const template = fs.readFileSync(path.join(assets, 'projection-course.html'), 'utf8');
 const vendor = fs.readFileSync(path.join(assets, 'vendor', 'pako_inflate.min.js'), 'utf8');
-const license = fs.readFileSync(path.join(assets, 'vendor', 'pako.LICENSE'), 'utf8');
+function readLicense() {
+  const nativePath = path.join(assets, 'vendor', 'pako.LICENSE');
+  if (fs.existsSync(nativePath)) return fs.readFileSync(nativePath, 'utf8');
+  const bundle = JSON.parse(fs.readFileSync(path.join(assets, 'portable-resources.json'), 'utf8'));
+  assert.equal(bundle.schema_version, 1, 'Known portable resource schema');
+  const resource = bundle.resources['assets/vendor/pako.LICENSE'];
+  assert.ok(resource, 'The portable package preserves the pako license');
+  assert.equal(resource.encoding, 'base64', 'The license uses lossless base64 storage');
+  assert.ok(Number.isInteger(resource.bytes) && resource.bytes > 0 && resource.bytes < 10000000, 'Bounded license size');
+  assert.equal(typeof resource.data, 'string');
+  assert.ok(resource.data.length <= 4 * Math.ceil(resource.bytes / 3), 'Bounded license base64 size');
+  const bytes = Buffer.from(resource.data, 'base64');
+  assert.equal(bytes.toString('base64'), resource.data, 'Canonical license base64');
+  assert.equal(bytes.length, resource.bytes, 'Exact original license size');
+  assert.equal(crypto.createHash('sha256').update(bytes).digest('hex'), resource.sha256, 'Exact original license SHA-256');
+  return new TextDecoder('utf-8', {fatal:true}).decode(bytes);
+}
+const license = readLicense();
 const marker = '/*__GZIP_INFLATE_JS__*/';
 assert.equal(template.split(marker).length, 2, 'Exactly one fallback marker');
 assert.equal(template.split('__COURSE_DATA__').length, 2, 'Exactly one course marker');

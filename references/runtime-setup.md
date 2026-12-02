@@ -21,6 +21,46 @@ python -S scripts/verify_installation.py --builtin-only --out /absolute/output/i
 
 仅在补齐缺失HTML、改动模型或生成新课件时，才需要下面的生成环境。补齐方法见 [内置教学与测试](projection-teaching.md)；固定生成程序不调用AI。
 
+## 小红书分发后的资源检查与恢复
+
+本次上传页保留了Python、Markdown、HTML、JavaScript、JSON和文本文件，旧版包由107个文件变成93个。除了7个开发用`.cjs`，还缺少许可证、源STEP、参考图、图标、平台配置和两个无后缀文件。已有课程HTML仍能打开，但独立许可证缺失会阻止完整课程封装，源STEP缺失会阻止第13个三筋支架案例重新生成。
+
+本版将这7个原始资源无损保存为`assets/portable-resources.json`，由`scripts/portable_resources.py`校验大小与SHA-256。课程生成器自动选用现存原文件或资源包；源STEP仅在CAD导入需要文件路径时临时恢复，仍按原模型校验值检查。两个文件和更新后的生成代码必须一起分发，旧版93文件包应重新下载整包并重新上传。
+
+**强制发布格式：最终上传目录只含`.md`、`.py`、`.js`、`.json`、`.html`、`.txt`。** GitHub源树可保留已纳入资源包的7个原文件；必要资源须完整保存及确定性读取，不能将丢失资源的目录标为完整。代码、测试和配置均须按此格式开发；不使用`.cjs`作为分发脚本，也不假定存在未经验证的文件数上限。
+
+上传前从完整源码根目录生成外部分发目录：
+
+```bash
+python -S scripts/portable_resources.py --check
+python -S scripts/portable_resources.py --export-xiaohongshu /absolute/output/mechanical-drawing-tutor-xiaohongshu
+python -S /absolute/output/mechanical-drawing-tutor-xiaohongshu/scripts/portable_resources.py --check
+python -S /absolute/output/mechanical-drawing-tutor-xiaohongshu/scripts/size_budget.py --root /absolute/output/mechanical-drawing-tutor-xiaohongshu --json
+python -S /absolute/output/mechanical-drawing-tutor-xiaohongshu/scripts/verify_installation.py --builtin-only --out /absolute/output/xiaohongshu-check
+```
+
+导出目标必须在源码树之外，只上传该导出目录。发布验收还须在它内部实际运行完整课程封装与三筋支架源模型读取，确认代码不依赖被过滤的本地原文件。每文件仍必须严格小于10,000,000字节，全部交付文件总量不超过30,000,000字节；格式检查与体积检查同时通过才可交付。
+
+首次从小红书安装后，在技能根目录检查资源；需要恢复平台配置、图标、教材参考图及原始目录结构时执行：
+
+```bash
+python -S scripts/portable_resources.py --check
+python -S scripts/portable_resources.py --restore
+python -S scripts/portable_resources.py --check
+python -S scripts/size_budget.py --root . --json
+python -S scripts/verify_installation.py --builtin-only --out /absolute/output/installation-check
+```
+
+恢复范围固定为`.gitignore`、`VERSION`、`agents/openai.yaml`、`assets/icon.svg`、`assets/projection-layout-reference.webp`、`assets/vendor/pako.LICENSE`与`examples/three-rib-bracket.step`。只补缺失文件，保留已有文件及用户修改；恢复后的原目录也须符合两项体积预算。上述步骤只需Python标准库，不调用AI、网络或CAD库。仅浏览现成HTML无需运行这些命令。
+
+恢复后的原文件用于本地工作；再次发布仍通过`--export-xiaohongshu`生成仅含允许后缀的目录。
+
+原7个`.cjs`开发测试已改为`.js`，同步更新引用，通过`scripts/package.json`中的`"type": "commonjs"`保持Node模块模式；这8个文件须一同保留。测试源码正常随包分发，不装入资源包；运行它们仍需Node及相应测试依赖，查看已有HTML无需Node。20个学习模型及其他教学案例仍全部包含在课程HTML中。
+
+维护者仅在完整源树更新原始资源后运行`python -S scripts/portable_resources.py --refresh`，随后检查资源与实际过滤后的分发目录；不要刷新一个不完整旧包来把缺失记录改成正常。
+
+## 生成环境与能力
+
 生成课件分为以下能力：
 
 | 能力 | 用途 | 依赖 |

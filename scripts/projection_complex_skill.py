@@ -12,10 +12,12 @@ from pathlib import Path
 
 if __package__:
     from . import example_ear_model, example_step_model, projection_geometry
+    from .portable_resources import resource_path
 else:
     import example_ear_model
     import example_step_model
     import projection_geometry
+    from portable_resources import resource_path
 
 
 CASE_KEYS = (
@@ -103,11 +105,11 @@ def _finish(cq, shape, *, points, centerlines, parameters, source, features,
 
 
 def _three_rib(cq):
-    path = _ROOT / "examples" / "three-rib-bracket.step"
-    digest = hashlib.sha256(path.read_bytes()).hexdigest()
-    if digest != _THREE_RIB_SHA256:
-        raise ValueError("The original three-rib STEP changed; revalidate source landmarks and structure")
-    shape = cq.importers.importStep(str(path)).val()
+    with resource_path("examples/three-rib-bracket.step", root=_ROOT) as path:
+        digest = hashlib.sha256(path.read_bytes()).hexdigest()
+        if digest != _THREE_RIB_SHA256:
+            raise ValueError("The original three-rib STEP changed; revalidate source landmarks and structure")
+        shape = cq.importers.importStep(str(path)).val()
     checks = [_check("原 STEP SHA-256", digest, _THREE_RIB_SHA256),
               _close_check("原 STEP 体积 (mm³)", shape.Volume(tol=1e-9),
                            236228.88502189296, tolerance=1e-3)]

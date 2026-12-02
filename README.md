@@ -6,7 +6,7 @@
 
 `mechanical-drawing-tutor` 是面向机械制图、工程制图和画法几何学习的 AI Skill。它指导支持 `SKILL.md` 的 AI 工具读题、建立几何模型、解释投影关系，并生成可在手机上查看的单文件 HTML 课件。
 
-当前版本：`2026.12.02-projection.5`。恢复三个独立完整课程HTML，保留全部124个案例；项目总文件夹不超过30MB，每个文件严格小于10MB。查看和使用均可离线完成，固定课程的本地生成同样不调用 AI。
+当前版本：`2026.12.02-projection.6`。兼容小红书上传时的资源后缀过滤，保留三个独立完整课程HTML及全部124个案例；项目总文件夹不超过30MB，每个文件严格小于10MB。查看和使用均可离线完成，固定课程的本地生成同样不调用 AI。
 
 ## 内置离线功能：安装后直接打开
 
@@ -104,6 +104,41 @@ git clone https://github.com/terrellAI/mechanical-drawing-tutor.git
 ```
 
 保留 `SKILL.md`、`scripts/`、`references/`、`assets/` 和 `agents/` 的相对位置。只复制 `SKILL.md` 会丢失生成课件所需的脚本和模板。
+
+### 经小红书上传或下载
+
+本次观察到的旧版上传包由107个文件变成93个：除了7个`.cjs`，还遗漏许可证、三筋支架源STEP等7个资源。它能打开已有课程，但完整课程生成所需的文件不齐全。本版把7个开发测试改为`.js`，并用JSON资源包保存其余被过滤资源。
+
+**小红书格式是开发与发布的强制约束：最终上传目录仅使用已验证的`.md`、`.py`、`.js`、`.json`、`.html`、`.txt`六类后缀。** 必要资源必须在允许格式中完整保存并由代码确定性读取，不能静默删除。GitHub可保留7个原始资源用于维护，发布时统一生成专用目录；不规定未经验证的文件数量上限。
+
+请重新下载本版完整源码，在根目录执行以下命令，将目标路径替换为源码目录之外的位置，再上传导出目录：
+
+```bash
+python -S scripts/portable_resources.py --check
+python -S scripts/portable_resources.py --export-xiaohongshu /absolute/output/mechanical-drawing-tutor-xiaohongshu
+```
+
+本版（`2026.12.02-projection.6`）源树有111个交付文件，专用分发目录有104个文件；7个原始资源已完整保存在JSON中。上传后按导出命令报告的`file_count`及文件清单核对，不能只以“上传成功”判断完整性。这是本版文件数量，不是平台的文件数上限。
+
+核对实际上传目录中包含以下三个文件及更新后的生成脚本：
+
+- `assets/portable-resources.json`：无损保存7个原始资源，逐项记录大小和SHA-256。
+- `scripts/portable_resources.py`：标准库读取、校验与恢复工具。
+- `scripts/package.json`：以`"type": "commonjs"`保持7份`.js`开发测试原来的模块运行方式。
+
+课程生成器自动读取原文件或资源包中的许可证和STEP。上传前必须在导出目录中运行`--check`与安装自检，复核后缀、资源、完整课程封装、源模型读取及两项体积限制。查看已有HTML不需要恢复资源；首次从小红书安装、需要原始目录结构及教材参考图时，在技能根目录运行：
+
+```bash
+python -S scripts/portable_resources.py --check
+python -S scripts/portable_resources.py --restore
+python -S scripts/portable_resources.py --check
+python -S scripts/size_budget.py --root . --json
+python -S scripts/verify_installation.py --builtin-only --out /absolute/output/installation-check
+```
+
+恢复只补缺失文件，保留已经存在的原文件及用户修改；字节、校验值或目录预算不符时报告原因。恢复出的原始文件用于本地工作，再次发布仍运行`--export-xiaohongshu`生成符合白名单的目录。资源检查、恢复及课程生成均不需要AI补写资源。7份JavaScript开发测试以正常`.js`源码随包保留，不装入资源包；运行它们需要Node和相应测试依赖。它们与面向学习者的20个模型测试案例是不同内容，查看课程仍无需Node。
+
+维护者修改这些原始资源或版本、平台配置后，须在完整源树中运行`python -S scripts/portable_resources.py --refresh`，再做资源与交付校验。不要在已经丢失原文件的旧包上刷新资源记录来掩盖缺失。详细范围见[安装与资源恢复](references/runtime-setup.md)。
 
 ### 2. 在 AI 工具中启用
 

@@ -3,7 +3,7 @@
 // native touch remain separate checks; geometry, timing and handlers run here.
 const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm'),assert=require('node:assert/strict'),os=require('node:os');
 const {spawnSync}=require('node:child_process');
-const {createHarnessFromHtml}=require('./test_interactive_player.cjs');
+const {createHarnessFromHtml}=require('./test_interactive_player.js');
 const source=fs.readFileSync(path.join(__dirname,'../assets/cad-viewer.js'),'utf8');
 const nodes=new Map();let frames=[];const drawn=[];
 const ctx={path:[],save(){},restore(){},setTransform(){},clearRect(){drawn.length=0;},beginPath(){this.path=[];},moveTo(x,y){this.path.push([x,y]);},lineTo(x,y){this.path.push([x,y]);},closePath(){},arc(x,y,r){this.path.push([x,y,r]);},fill(){drawn.push({kind:'fill',style:this.fillStyle,path:this.path.map(p=>p.slice())});},stroke(){drawn.push({kind:'stroke',style:this.strokeStyle,path:this.path.map(p=>p.slice())});},fillText(){},strokeText(){},setLineDash(){}};
