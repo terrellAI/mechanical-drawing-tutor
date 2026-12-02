@@ -1,15 +1,45 @@
 ---
 name: mechanical-drawing-tutor
-description: Use when users study 机械制图、工程制图、画法几何、三视图、投影辅助线、视图补全、截交线、相贯线、实虚线判断，或需要手绘式逐笔作图、跟画投影全过程、三视图与轴测对照、手机交互课件、内嵌可旋转三维、检查作业、分步提示、pythonocc/pyocc建模和STEP导出核验。适用于题目照片、扫描图、PDF、已给几何尺寸或已建立的实体模型。
+description: Use when users study 机械制图、工程制图、画法几何、三视图、投影辅助线、视图补全、截交线、相贯线、实虚线判断，或需要直接打开内置离线HTML、第3—4章基本投影原理教学、20个教材与Skill复杂模型下拉测试、安装后用法示例、点线面三维渲染、手绘式逐笔作图、跟画投影全过程、三视图与轴测对照、手机交互课件、内嵌可旋转三维、检查作业、分步提示、pythonocc/pyocc建模和STEP导出核验。适用于题目照片、扫描图、PDF、已给几何尺寸或已建立的实体模型。
 ---
 
 # 机械制图学习助手
 
+当前更新：`2026.12.02-projection.2`（内置离线双HTML、复杂模型测试与案例用法示例）。
+
 把“这条线从哪里来、为什么画在这里、为什么是实线或虚线”逐笔演示清楚。用同一几何模型生成三视图和可操作三维，在手机交互式 HTML 的同一张图纸上展示四个区域，按真实投影关系模拟落笔，让学习者能够暂停并照着画，再下载对应 STEP 到 CAD 中核对。
+
+## 基本能力：两份随技能安装的离线HTML
+
+以下是技能的内置成品，必须随技能一同安装，不能只留下让AI生成它们的提示词或脚本：
+
+- [直接打开学习入口](assets/builtin/index.html)。
+- [第3—4章投影教学HTML](assets/builtin/projection_teaching_ch3_ch4.html)：36个基础教学单元，点、直线和零厚度面也有真实可操作三维。
+- [20个复杂模型测试HTML](assets/builtin/projection_test_cases_20.html)：12个教材结构、8个Skill模型；下拉切换、逐笔作图、三维操作和已附STEP下载都由文件本身完成。
+
+**查看和使用两份HTML不依赖AI调用、Python、CAD库、服务器、网络或CDN。** 用浏览器直接打开即可。需要交付副本时，按 [projection-teaching.md](references/projection-teaching.md) 复制内置文件，或运行标准库脚本 `scripts/builtin_projection.py --out /absolute/output`；不要默认重新建模、调用AI或安装CAD环境。页面中的AI提问示例仅是额外辅助用法，不是使用课件的前提。
+
+## 安装完成与每次调用：检查文件后给入口
+
+安装完成后，以及每次新的用户级调用开始时，先检查这两份文件是否齐全，可用 `scripts/builtin_projection.py --status` 核验。
+
+- **两份均已存在且完整**：直接给已有入口，并提示“已有投影教学HTML和20个复杂模型测试HTML，要先打开或导出吗？”提供“先查看两份 / 直接处理当前任务”，也可只选一份。不得说成需要先由AI生成。
+- **缺少一份或两份**：明确列出缺少的文件，提示“安装已完成，当前缺少上述HTML。是否先生成缺少的投影教学HTML和20个复杂模型测试HTML？”提供“先生成缺失文件 / 直接处理当前任务”。用户选择生成后，按随附固定生成器补齐并更新清单；已有文件保持原状。
+- **文件存在但校验失败**：说明具体校验问题，询问是否先修复相应文件，不能报成已可用或静默覆盖。
+
+用户本轮已明确要求这两份总览HTML或其中一份、已回答入口选择或明确跳过时，按已有选择直接执行；同一任务的内部步骤与“继续”不重复询问。这是学习顺序选择，不是安装或保存许可。生成缺失文件的确定性程序不调用AI；创建新题或修改模型仍按下面的建模流程执行。
+
+**安装成功后还必须给出实际用法示例。** 从这20个测试模型中选具体案例，至少演示完整补图、仅辅助线、一次提示一笔、检查作业、结构变体练习和STEP导出六种用法；提供可直接复制的完整提问，不只列功能名称。示例可从 `projection_complex_catalog.installation_usage_examples()` 获取；测试HTML中每例也附有六种调用示例。按照 [complex-model-tests.md](references/complex-model-tests.md) 定位案例，保留原例、视图重建和结构变体的来源区别。
+
+## 第3—4章投影规则与三维教学
+
+处理点、线、面、立体、截交、相贯或投影变换，先应用 [projection-chapters-3-4.md](references/projection-chapters-3-4.md)。规则来自用户提供教材第7版印刷页67—175，保留适用前提和页码。以用户指定的图5-46为布局参照，**保留当前坐标系、物理视向与默认轴测，不额外翻转模型**。
+
+基本点、直线、零厚度面也必须有可旋转三维；使用 `model3d.version=2` 的真实primitives，不为显示而制造实体厚度。实体仍使用原BRep/网格/STEP路线。三维辅助投射与原逐笔动作同步；关闭辅助线不能删除最终实体图线。新增脚本支持36个基础教学单元，以及单独的20个复杂模型测试案例；三视图和三维始终同纸，案例下拉不替代视图。
 
 ## 首次使用与安装自检
 
-仅查看已有 HTML 时直接使用浏览器。需要在新环境生成课件或排查安装时，先读 [runtime-setup.md](references/runtime-setup.md)，用本次实际执行脚本的 Python 运行 `scripts/check_environment.py --require cad --require step --json /absolute/output/environment.json`。它会实际建模、投影及 STEP 回读；不能只凭 `import` 成功就宣称可用。
+安装后的基本能力验收使用 `scripts/verify_installation.py --builtin-only --out /absolute/output/installation-check`，只需标准库，核验内置文件、数量和完整性；缺失时按上述规则提示用户。仅查看已有HTML直接使用浏览器。需要在新环境生成新课件或排查建模环境时，再读 [runtime-setup.md](references/runtime-setup.md)，用本次实际执行脚本的Python运行 `scripts/check_environment.py --require cad --require step --json /absolute/output/environment.json`。它会实际建模、投影及STEP回读；不能只凭 `import` 成功就宣称可用。
 
 首次配置优先使用独立 Python 3.12 虚拟环境和随附 `requirements.txt`；安装后运行 `scripts/verify_installation.py --out /absolute/output/installation-check`，一次产出同源 STEP、逐笔三维 HTML、三视图与受限练习版本，并检查附件身份和答案排除。需要 PNG/PDF 时增加 `--with-raster`。使用自己的任务输出目录，不把运行产物放进技能源码。已有通过的环境可直接使用，不重复安装。
 
@@ -54,7 +84,7 @@ description: Use when users study 机械制图、工程制图、画法几何、�
 
 数值计算可用 `scripts/projection_geometry.py`：点投影、45°深度转移，以及两个限定拓扑的解析示例。它不负责从任意图片恢复实体，也不是通用相贯线或隐藏线求解器。
 
-需要三维模型时，按 [cad-step-workflow.md](references/cad-step-workflow.md) 使用 pythonocc-core（`OCC.Core`，pyocc）或现有 OCP/CadQuery 后端建立真实 BRep；探测依赖并如实说明实际后端。已有形状保持其绑定，不混传OCC与OCP对象。以同一最终BRep生成投影、三维显示和STEP，修改模型后重新核对。
+实体零件需要三维模型时，按 [cad-step-workflow.md](references/cad-step-workflow.md) 使用 pythonocc-core（`OCC.Core`，pyocc）或现有 OCP/CadQuery 后端建立真实 BRep；探测依赖并如实说明实际后端。已有形状保持其绑定，不混传OCC与OCP对象。以同一最终BRep生成投影、三维显示和STEP，修改模型后重新核对。基本点、直线、零厚度面使用前述primitives路线，无须也不得为显示而加厚成实体。
 
 检查结构名称与实际形状一致。题意中的加强筋应与基体及被支撑面有面积的接合，不能把仅线接触或点接触当作有效连接；检查筋板没有意外侵入孔槽。要求梯形、三角形等截面时，用真实截面顶点核对。整个零件是一个合法实体，并不能替代这些结构检查；不据此承诺强度或制造可行性。
 
@@ -115,6 +145,9 @@ description: Use when users study 机械制图、工程制图、画法几何、�
 
 ```bash
 python scripts/check_environment.py --require cad --require step --json /absolute/output/environment.json
+python scripts/builtin_projection.py --status
+python scripts/builtin_projection.py --out /absolute/output
+python scripts/verify_installation.py --builtin-only --out /absolute/output/installation-check
 python scripts/verify_installation.py --out /absolute/output/installation-check
 python scripts/example_interactive_lesson.py --out /absolute/output/lesson.html
 python scripts/interactive_lesson.py /absolute/input/lesson.json --out /absolute/output/lesson.html

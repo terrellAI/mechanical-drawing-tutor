@@ -1,7 +1,7 @@
 interface:
   display_name: 机械制图学习助手
-  short_description: 按摆放识别视图，四图同屏逐笔补图，离线旋转三维并导出核验后的STEP
-  default_prompt: 请用 $mechanical-drawing-tutor 按题图确认视图与尺寸，生成四视图同屏的离线手机HTML，逐笔演示投影补图，内嵌可旋转的三维和经回读核验的STEP；无尺寸时说明比例假设。
+  short_description: 内置离线投影教学、20个复杂模型测试与四图同屏逐笔补图
+  default_prompt: 请用 $mechanical-drawing-tutor 先检查两份内置离线HTML；已有时给直接打开或导出的入口，安装完成后若缺失才询问是否先生成（已有选择不重复问）。安装后用测试模型给出六种可复制用法示例；课件本身无需AI、Python或CAD环境即可使用，再按当前任务逐笔补图或核验。
   icon_small: assets/icon.svg
   icon_large: assets/icon.svg
 policy:

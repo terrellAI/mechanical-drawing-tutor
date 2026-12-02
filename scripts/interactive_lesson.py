@@ -18,8 +18,10 @@ import tempfile
 
 try:
     from . import render_scene
+    from .mesh_export import validate_primitives_model, primitive_model_payload
 except ImportError:
     import render_scene
+    from mesh_export import validate_primitives_model, primitive_model_payload
 
 
 VIEW_KEYS = frozenset(("front", "left", "right", "top", "bottom", "rear", "iso", "guide"))
@@ -106,10 +108,22 @@ def validate_lesson(lesson):
         validate_model3d(lesson["model3d"])
         if "iso" not in views:
             raise ValueError("model3d requires an iso region on the same drawing sheet")
+        teaching = (lesson["model3d"] if lesson["model3d"].get("version") == 2
+                    else lesson["model3d"].get("teaching_primitives"))
+        if teaching is not None:
+            timeline = lesson.get("timeline") or _compatibility_timeline(lesson["scene"])
+            action_ids = {action["id"] for action in timeline["actions"]}
+            for kind in ("points", "lines", "faces"):
+                for primitive in teaching[kind]:
+                    if "action_id" in primitive and primitive["action_id"] not in action_ids:
+                        raise ValueError("Teaching primitive action_id must name an existing timeline action")
 
 
 def validate_model3d(model):
     """Validate all mesh and attachment bytes before mode filtering or writes."""
+    if isinstance(model, dict) and model.get("version") == 2:
+        validate_primitives_model(model)
+        return
     if not isinstance(model, dict) or type(model.get("version")) is not int or model.get("version") != 1:
         raise ValueError("model3d.version must be 1")
     for key, multiple in (("positions", 9), ("normals", 9), ("edge_positions", 6)):
@@ -156,6 +170,10 @@ def validate_model3d(model):
             raise ValueError("STEP source_mode mismatch")
         if not isinstance(attachment.get("assumptions",[]),list) or any(not isinstance(s,str) for s in attachment.get("assumptions",[])):
             raise ValueError("STEP assumptions must be strings")
+    if "teaching_primitives" in model:
+        validate_primitives_model(model["teaching_primitives"])
+        if model["teaching_primitives"]["faces"]:
+            raise ValueError("A solid teaching_primitives overlay supports points and lines only")
 
 
 def _validate_timeline(timeline, scene):
@@ -315,11 +333,22 @@ def _prepare_lesson(lesson, mode):
         "note": lesson.get("note", ""), "auxiliary_visible": True,
     }
     if mode in ("full","answer") and "model3d" in lesson:
-        fields=("version","label","positions","normals","edge_positions","bounds","unit","triangle_count","edge_segment_count","source_mode")
-        payload["model3d"]={key:lesson["model3d"][key] for key in fields if key in lesson["model3d"]}
-        if "step_attachment" in lesson["model3d"]:
-            fields=("filename","base64","sha256","byte_count","source_mode","assumptions","verification_status")
-            payload["model3d"]["step_attachment"]={key:lesson["model3d"]["step_attachment"][key] for key in fields if key in lesson["model3d"]["step_attachment"]}
+        if lesson["model3d"].get("version") == 2:
+            model = primitive_model_payload(lesson["model3d"], action_ids={a["id"] for a in actions},
+                                            include_auxiliary=mode == "full")
+            if any(model[kind] for kind in ("points", "lines", "faces")):
+                payload["model3d"] = model
+        else:
+            fields=("version","label","positions","normals","edge_positions","bounds","unit","triangle_count","edge_segment_count","source_mode")
+            payload["model3d"]={key:lesson["model3d"][key] for key in fields if key in lesson["model3d"]}
+            if "step_attachment" in lesson["model3d"]:
+                fields=("filename","base64","sha256","byte_count","source_mode","assumptions","verification_status")
+                payload["model3d"]["step_attachment"]={key:lesson["model3d"]["step_attachment"][key] for key in fields if key in lesson["model3d"]["step_attachment"]}
+            if mode == "full" and "teaching_primitives" in lesson["model3d"]:
+                teaching = primitive_model_payload(lesson["model3d"]["teaching_primitives"],
+                                                   action_ids={a["id"] for a in actions})
+                if teaching["points"] or teaching["lines"]:
+                    payload["model3d"]["teaching_primitives"] = teaching
     return payload
 
 

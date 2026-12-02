@@ -6,6 +6,14 @@
 
 `mechanical-drawing-tutor` 是面向机械制图、工程制图和画法几何学习的 AI Skill。它指导支持 `SKILL.md` 的 AI 工具读题、建立几何模型、解释投影关系，并生成可在手机上查看的单文件 HTML 课件。
 
+## 内置离线功能：安装后直接打开
+
+[打开学习入口](assets/builtin/index.html) · [第3—4章投影教学](assets/builtin/projection_teaching_ch3_ch4.html) · [20个复杂模型测试](assets/builtin/projection_test_cases_20.html)
+
+这两份HTML随技能安装，是可独立使用的成品。基础教学含36单元；复杂模型测试含12个教材结构和8个Skill模型。下载或复制后直接用浏览器打开，逐笔播放、模型切换、三维操作及现成STEP下载不依赖AI调用、Python、CAD软件、服务器或网络。GitHub页面只显示源码时，下载HTML后打开即可。
+
+安装完成后先检查两份文件：已有就给直接入口；如果缺少其中一份或两份，提示用户是否先生成缺失文件。只有补齐内容或创建新题时才需要生成环境，查看课件无需配置环境。
+
 **免费下载 · 免费技术支持**
 
 [下载完整仓库 ZIP](https://github.com/terrellAI/mechanical-drawing-tutor/archive/refs/heads/main.zip) · [三筋支架交互示例](examples/three-rib-bracket.html) · [安装说明](references/runtime-setup.md) · [反馈问题](https://github.com/terrellAI/mechanical-drawing-tutor/issues)
@@ -94,6 +102,27 @@ DRAWING_PYTHON="$PWD/.venv/bin/python"
 自检会实际建模、投影并导出回读 STEP。完整验收会生成交互课件和受限练习版本；需要额外检查 PNG/PDF 时，在验收命令后加 `--with-raster`，并确保系统有合适的中文字体。
 
 ## 第一次使用，可以这样提问
+
+安装成功以及每次新的用户级调用时，先检查两份内置HTML。已有时给直接打开或导出入口；缺失时明确列出文件，并提示是否先生成。可以先查看两份、只选一份或直接处理当前任务，同一任务保留已作出的选择。安装成功后还会用实际测试模型给出补图、辅助线、分步提示、作业检查、变体练习和STEP导出的可复制示例；这些是可选AI用法，不影响内置课件独立运行。
+
+### 第3—4章基础投影课件
+
+```text
+先输出第3—4章的基本投影原理教学 HTML，
+再输出带下拉列表的20个复杂模型测试 HTML，
+使用教材复杂截交/相贯结构及skill已有复杂模型。
+点、直线和零厚度平面也需要可旋转的真实三维图。
+```
+
+也可在已配置好运行环境后直接执行：
+
+```bash
+python scripts/projection_teaching.py --out output/projection-foundations
+```
+
+生成 `projection_teaching_ch3_ch4.html`（36个基础教学单元）和 `projection_test_cases_20.html`（20个复杂模型，含逐例用法）。每个文件可独立离线打开；坐标与默认视角沿用原课件，不另加翻转。课程内容、教材页码、适用条件与核验方法见[生成说明](references/projection-teaching.md)、[第3—4章规则](references/projection-chapters-3-4.md)和[复杂模型目录与调用示例](references/complex-model-tests.md)。
+
+### 上传具体题图
 
 上传清晰题图后，复制下面一段给已启用 Skill 的 AI 工具：
 

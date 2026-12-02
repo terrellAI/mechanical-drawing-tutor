@@ -9,7 +9,159 @@ import copy
 import hashlib
 import json
 import math
+from numbers import Real
 from pathlib import Path
+import re
+
+
+def validate_primitives_model(model):
+    """Validate exact point/line/plane teaching geometry without a CAD runtime.
+
+    Version 2 is deliberately separate from the version-1 BRep mesh contract.
+    Bounds may collapse on any axis, including all three for one point. Screen
+    marker sizes never alter these coordinates or create a geometric solid.
+    Faces are simple convex coplanar polygons, with no repeated closing point.
+    """
+    def number(value, label):
+        if isinstance(value, bool) or not isinstance(value, Real):
+            raise ValueError(f"{label} must be a finite real number")
+        try:
+            value = float(value)
+        except (OverflowError, ValueError):
+            raise ValueError(f"{label} must be a finite real number") from None
+        if not math.isfinite(value):
+            raise ValueError(f"{label} must be a finite real number")
+        return value
+
+    def point(value, label):
+        if not isinstance(value, (list, tuple)) or len(value) != 3:
+            raise ValueError(f"{label} must have three coordinates")
+        return tuple(number(x, label) for x in value)
+
+    def identifier(value, label):
+        if not isinstance(value, str) or not value or re.search(r"\s", value):
+            raise ValueError(f"{label} must be a nonempty ID without whitespace")
+
+    def cross(a, b):
+        return (a[1]*b[2]-a[2]*b[1], a[2]*b[0]-a[0]*b[2], a[0]*b[1]-a[1]*b[0])
+
+    def subtract(a, b):
+        return tuple(x-y for x, y in zip(a, b))
+
+    def dot(a, b):
+        return sum(x*y for x, y in zip(a, b))
+
+    def convex_face(points, label):
+        scale = max(math.dist(points[0], p) for p in points)
+        if not math.isfinite(scale) or scale <= 0:
+            raise ValueError(f"{label} must have nonzero area")
+        normalized = [tuple(x/scale for x in subtract(p, points[0])) for p in points]
+        normal = None
+        for a, b in zip(normalized[1:], normalized[2:]):
+            candidate = cross(a, b)
+            length = math.hypot(*candidate)
+            if length > 1e-10:
+                normal = tuple(x/length for x in candidate)
+                break
+        if normal is None:
+            raise ValueError(f"{label} must have nonzero area")
+        if any(abs(dot(p, normal)) > 1e-7 for p in normalized):
+            raise ValueError(f"{label} must be coplanar")
+        for i, a in enumerate(normalized):
+            b = normalized[(i+1) % len(normalized)]
+            edge = subtract(b, a)
+            if math.hypot(*edge) <= 1e-12:
+                raise ValueError(f"{label} has repeated or degenerate vertices")
+            # Every polygon vertex must be on the same side of every directed
+            # boundary edge. This also rejects self-crossing star polygons.
+            if any(dot(cross(edge, subtract(p, a)), normal) < -1e-8 for p in normalized):
+                raise ValueError(f"{label} must be a simple convex polygon")
+
+    if (not isinstance(model, dict) or type(model.get("version")) is not int
+            or model["version"] != 2 or model.get("kind") != "primitives"):
+        raise ValueError("Teaching model3d requires version 2 and kind primitives")
+    if model.get("unit") != "mm":
+        raise ValueError("Teaching model3d coordinates must use millimetres")
+    if model.get("source_mode") not in ("dimensioned", "proportional"):
+        raise ValueError("Teaching model3d source_mode must be explicit")
+    if "label" in model and not isinstance(model["label"], str):
+        raise ValueError("Teaching model3d label must be text")
+    if "step_attachment" in model:
+        raise ValueError("Primitive teaching geometry cannot claim a verified solid STEP attachment")
+    bounds = model.get("bounds")
+    if not isinstance(bounds, list) or len(bounds) != 6:
+        raise ValueError("Teaching model3d bounds must contain six values")
+    bounds = [number(value, "Teaching model3d bounds") for value in bounds]
+    spans = [bounds[i+3]-bounds[i] for i in range(3)]
+    if any(not math.isfinite(span) or span < 0 for span in spans):
+        raise ValueError("Teaching model3d bounds must have nonnegative finite spans")
+    if not math.isfinite(math.hypot(*spans)):
+        raise ValueError("Teaching model3d bounds are too large")
+    tolerance = max(max(spans), 1)*1e-9
+    identifiers, vertex_count = set(), 0
+    for kind in ("points", "lines", "faces"):
+        primitives = model.get(kind)
+        if not isinstance(primitives, list) or len(primitives) > 10000:
+            raise ValueError(f"Teaching model3d {kind} must be a bounded list")
+        for i, primitive in enumerate(primitives):
+            label = f"Teaching model3d {kind}[{i}]"
+            if not isinstance(primitive, dict):
+                raise ValueError(f"{label} must be an object")
+            identifier(primitive.get("id"), label + ".id")
+            if primitive["id"] in identifiers:
+                raise ValueError("Teaching primitive IDs must be unique across points, lines and faces")
+            identifiers.add(primitive["id"])
+            if primitive.get("role") not in ("object", "projection", "construction"):
+                raise ValueError(f"{label}.role must be object, projection or construction")
+            if "action_id" in primitive:
+                identifier(primitive["action_id"], label + ".action_id")
+            if "label" in primitive and not isinstance(primitive["label"], str):
+                raise ValueError(f"{label}.label must be text")
+            if "color" in primitive and (not isinstance(primitive["color"], str)
+                    or re.fullmatch(r"#[0-9a-fA-F]{6}", primitive["color"]) is None):
+                raise ValueError(f"{label}.color must be a six-digit hex color")
+            for key, maximum in (("size_px", 40), ("width_px", 8), ("opacity", 1)):
+                if key in primitive and not 0 < number(primitive[key], label + "." + key) <= maximum:
+                    raise ValueError(f"{label}.{key} must be positive and at most {maximum}")
+            if kind == "points":
+                coordinates = [point(primitive.get("at"), label + ".at")]
+            else:
+                coordinates = primitive.get("points")
+                minimum = 3 if kind == "faces" else 2
+                if not isinstance(coordinates, list) or not minimum <= len(coordinates) <= 20000:
+                    raise ValueError(f"{label}.points must have between {minimum} and 20000 vertices")
+                coordinates = [point(p, label + ".points") for p in coordinates]
+                if kind == "lines":
+                    length = sum(math.dist(a, b) for a, b in zip(coordinates, coordinates[1:]))
+                    if not math.isfinite(length) or length <= 0:
+                        raise ValueError(f"{label} must have positive finite length")
+                else:
+                    convex_face(coordinates, label)
+            vertex_count += len(coordinates)
+            if vertex_count > 100000:
+                raise ValueError("Teaching model3d has too many vertices for the offline viewer")
+            for coordinate in coordinates:
+                if any(not bounds[j]-tolerance <= value <= bounds[j+3]+tolerance for j, value in enumerate(coordinate)):
+                    raise ValueError(f"{label} coordinates are outside model3d bounds")
+    if not identifiers:
+        raise ValueError("Teaching model3d must contain at least one primitive")
+
+
+def primitive_model_payload(model, *, action_ids=None, include_auxiliary=True):
+    """Copy only viewer-consumed fields and bindings allowed in this export."""
+    result = {key: copy.deepcopy(model[key]) for key in
+              ("version", "kind", "label", "unit", "source_mode", "bounds") if key in model}
+    common = ("id", "role", "color", "action_id")
+    fields = {"points": common + ("at", "label", "size_px"),
+              "lines": common + ("points", "width_px"),
+              "faces": common + ("points", "opacity")}
+    for kind, keys in fields.items():
+        result[kind] = [{key: copy.deepcopy(primitive[key]) for key in keys if key in primitive}
+                        for primitive in model[kind]
+                        if (include_auxiliary or primitive["role"] == "object")
+                        and ("action_id" not in primitive or action_ids is None
+                             or primitive["action_id"] in action_ids)]
+    return result
 
 
 def mesh_from_shape(shape, deflection=None, angular_deflection=0.16):

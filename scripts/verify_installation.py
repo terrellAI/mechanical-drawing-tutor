@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Run the native CAD-to-HTML installation acceptance flow in one command.
+"""Verify bundled offline HTML, optionally followed by the native CAD flow.
 
 Run with the installed environment's Python and an output directory, from any
 working directory. This checks actual generated data and restricted outputs;
@@ -11,6 +11,7 @@ import argparse
 import base64
 import hashlib
 from html.parser import HTMLParser
+import importlib.util
 import json
 import os
 from pathlib import Path
@@ -23,13 +24,17 @@ import time
 ROOT = Path(__file__).resolve().parent.parent
 if __package__:
     from .runtime_support import interpreter_command
+    from .projection_complex_catalog import installation_usage_examples
 else:
     # Only load our bundled helper, even when -I/-P excludes the script directory.
-    import importlib.util
     _runtime_spec = importlib.util.spec_from_file_location("drawing_runtime_support", ROOT/"scripts/runtime_support.py")
     _runtime_module = importlib.util.module_from_spec(_runtime_spec)
     _runtime_spec.loader.exec_module(_runtime_module)
     interpreter_command = _runtime_module.interpreter_command
+    _catalog_spec = importlib.util.spec_from_file_location("drawing_complex_catalog", ROOT/"scripts/projection_complex_catalog.py")
+    _catalog_module = importlib.util.module_from_spec(_catalog_spec)
+    _catalog_spec.loader.exec_module(_catalog_module)
+    installation_usage_examples = _catalog_module.installation_usage_examples
 
 
 class LessonHTML(HTMLParser):
@@ -147,14 +152,17 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--out", required=True, type=Path, help="Directory for actual sample outputs and verification report")
     parser.add_argument("--with-raster", action="store_true", help="Also exercise Chinese PNG/PDF export and the three analytic lessons")
+    parser.add_argument("--builtin-only", action="store_true", help="Verify the installed offline HTML using only the Python standard library; do not load CAD or regenerate files")
     args = parser.parse_args(argv)
+    if args.builtin_only and args.with_raster:
+        parser.error("--builtin-only cannot be combined with --with-raster")
     output = args.out.expanduser().resolve()
     output.mkdir(parents=True, exist_ok=True)
     report_path = output / "verification.json"
     checks = []
     summary = {"schema_version": 1, "status": "running", "python": sys.version,
                "python_executable": sys.executable, "skill_directory": str(ROOT),
-               "scope": "native CAD, generated projections, lesson data, STEP and disclosure filtering",
+               "scope": "bundled offline HTML" if args.builtin_only else "bundled offline HTML, native CAD, generated projections, lesson data, STEP and disclosure filtering",
                "browser": {"status": "not_run", "reason": "Run the real-browser checklist separately; this command does not start a browser."},
                "checks": checks}
 
@@ -174,21 +182,39 @@ def main(argv=None):
         print(f"PASS {name}", flush=True)
 
     try:
-        run("01-environment", "check_environment.py", "--require", "cad", "--require", "step",
-            "--json", output / "environment.json")
-        run("02-full-lesson", "example_interactive_lesson.py", "--out", output / "lesson.html",
-            "--json", output / "lesson.json")
-        for mode in ("construction", "exercise"):
-            run(f"03-{mode}", "interactive_lesson.py", output / "lesson.json", "--out",
-                output / f"lesson-{mode}.html", "--mode", mode)
-        run("04-step-to-views", "four_view_sheet.py", "--step", output / "lesson.step", "--out",
-            output / "four-views", "--formats", "svg,png,pdf" if args.with_raster else "svg")
-        details = verify_generated_data(output)
-        checks.append({"name": "05-output-integrity", "status": "passed", "details": details})
-        print("PASS 05-output-integrity", flush=True)
-        if args.with_raster:
-            run("06-analytic-lessons", "example_lessons.py", "--case", "all", "--mode", "full",
-                "--out", output / "analytic-lessons", "--formats", "svg,png,pdf")
+        builtin_spec = importlib.util.spec_from_file_location("drawing_builtin_projection", ROOT/"scripts/builtin_projection.py")
+        builtin_module = importlib.util.module_from_spec(builtin_spec)
+        builtin_spec.loader.exec_module(builtin_module)
+        builtin = builtin_module.verify_builtin_assets()
+        summary["builtin"] = builtin
+        checks.append({"name": "00-builtin-html", "status": "passed" if builtin["ready"] else "failed", "details": builtin})
+        if not builtin["ready"]:
+            summary["status"] = "needs_builtin_assets"
+            missing_html = [name for name in builtin["missing"] if str(name).endswith(".html")]
+            if missing_html:
+                print("安装文件已就位，缺少内置HTML：" + "、".join(missing_html))
+                print("是否先生成缺少的投影教学HTML和20个复杂模型测试HTML？可选：先生成缺失文件 / 直接处理当前任务。")
+            else:
+                print("内置HTML或校验清单未通过完整性检查：" + "、".join(builtin["invalid"] + builtin["missing"]))
+                print("是否先修复对应文件或校验清单？现有文件未被覆盖。")
+            return 2
+        print("PASS 00-builtin-html：36个教学单元、20个复杂模型；可直接离线打开，无需AI。", flush=True)
+        if not args.builtin_only:
+            run("01-environment", "check_environment.py", "--require", "cad", "--require", "step",
+                "--json", output / "environment.json")
+            run("02-full-lesson", "example_interactive_lesson.py", "--out", output / "lesson.html",
+                "--json", output / "lesson.json")
+            for mode in ("construction", "exercise"):
+                run(f"03-{mode}", "interactive_lesson.py", output / "lesson.json", "--out",
+                    output / f"lesson-{mode}.html", "--mode", mode)
+            run("04-step-to-views", "four_view_sheet.py", "--step", output / "lesson.step", "--out",
+                output / "four-views", "--formats", "svg,png,pdf" if args.with_raster else "svg")
+            details = verify_generated_data(output)
+            checks.append({"name": "05-output-integrity", "status": "passed", "details": details})
+            print("PASS 05-output-integrity", flush=True)
+            if args.with_raster:
+                run("06-analytic-lessons", "example_lessons.py", "--case", "all", "--mode", "full",
+                    "--out", output / "analytic-lessons", "--formats", "svg,png,pdf")
         summary["status"] = "passed"
     except (ValueError, KeyError, TypeError, RuntimeError, OSError, subprocess.TimeoutExpired) as error:
         summary["status"] = "failed"
@@ -198,6 +224,12 @@ def main(argv=None):
         summary["generated_files"] = [str(p.relative_to(output)) for p in sorted(output.rglob("*")) if p.is_file() and p != report_path]
         report_path.write_text(json.dumps(summary, ensure_ascii=False, indent=2), encoding="utf-8")
         print(f"Report: {report_path}")
+    if summary["status"] == "passed":
+        print("内置离线入口：" + str(ROOT/"assets/builtin/index.html"))
+        print("已有投影教学HTML和20个复杂模型测试HTML，要先打开或导出吗？可选：先查看两份 / 直接处理当前任务。")
+        print("安装后的用法示例（均对应20案例下拉列表中的真实模型）：")
+        for item in installation_usage_examples():
+            print(item['label']+'：'+item['prompt'])
     return 0 if summary["status"] == "passed" else 2
 
 

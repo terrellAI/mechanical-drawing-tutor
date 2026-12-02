@@ -78,6 +78,7 @@
     .extra-controls label { min-width: 0; }
     .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
     [hidden] { display: none !important; }
+    @media (max-width: 479px) { .extra-controls { grid-template-columns: minmax(0, 1fr) 100px; } }
     @media (min-width: 680px) { .shell { padding: 20px 20px 24px; } .player { padding-left: 20px; padding-right: 20px; } .canvas-tools { padding-left: 14px; padding-right: 14px; } .extra-controls { grid-template-columns: minmax(0, 1fr) 100px 80px 100px; } }
     @media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; transition: none !important; animation: none !important; } }
   </style>
@@ -396,6 +397,13 @@
       updatePen();
       refreshHighlights(force || changed);
       updateControls();
+      if (cadViewer && typeof cadViewer.setTeachingState === "function") {
+        const progressByActionId = Object.create(null);
+        actions.forEach((item, index) => {
+          progressByActionId[item.id] = index < position.index ? 1 : index === position.index ? position.progress : 0;
+        });
+        cadViewer.setTeachingState({progressByActionId, auxiliary: state.auxiliary});
+      }
     }
     function pause() {
       state.playing = false;
@@ -536,7 +544,9 @@
     byId("timeline-progress").addEventListener("input", event => seek(Number(event.target.value)));
     byId("timeline-progress").addEventListener("change", event => seek(Number(event.target.value)));
     byId("aux-toggle").addEventListener("change", event => setAuxiliary(event.target.checked));
-    byId("aux-toggle").disabled = !records.some(record => auxLayers.has(record.element.layer));
+    const teachingPrimitives = lesson.model3d?.version === 2 ? lesson.model3d : lesson.model3d?.teaching_primitives;
+    const primitiveAuxiliary = teachingPrimitives && ["points", "lines", "faces"].some(kind => teachingPrimitives[kind].some(item => item.role !== "object"));
+    byId("aux-toggle").disabled = !records.some(record => auxLayers.has(record.element.layer)) && !primitiveAuxiliary;
     byId("zoom-in").addEventListener("click", () => zoomBy(1.35));
     byId("zoom-out").addEventListener("click", () => zoomBy(1/1.35));
     byId("fit-view").addEventListener("click", () => { pause(); fitView(); });
@@ -635,7 +645,7 @@
         byId("cad-host").hidden=true;
         byId("drawing-viewport").classList.remove("has-cad-viewer");
         for (const id of ["cad-preset","cad-projection","cad-display","cad-rotate","cad-pan","cad-fit","cad-reset","cad-expand","cad-minus","cad-plus"]) byId(id).disabled=true;
-        byId("cad-status").textContent="三维渲染未能启动；仍可查看线框参考、逐笔作图及下载 STEP。";
+        byId("cad-status").textContent=lesson.model3d.version===2?"三维教学画布未能启动；仍可查看轴测参考和逐笔作图。":"三维渲染未能启动；仍可查看线框参考、逐笔作图及下载 STEP。";
         console.error(error);
       }
     }

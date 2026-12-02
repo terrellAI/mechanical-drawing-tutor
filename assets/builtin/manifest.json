@@ -1,0 +1,19 @@
+{
+  "schema_version": 1,
+  "skill_version": "2026.12.02-projection.2",
+  "generated_at_utc": "2026-12-02T04:10:16+00:00",
+  "files": {
+    "projection_teaching_ch3_ch4.html": {
+      "edition": "teaching",
+      "sha256": "11e10539441a4f548b15230e8b70d7ebaa6babc12f8e6bedb28e77fac1ff5efc",
+      "bytes": 7350475,
+      "case_count": 36
+    },
+    "projection_test_cases_20.html": {
+      "edition": "regression",
+      "sha256": "a578c6367020c3ade58ec8f5bd2375e5da300550e1f6d5da47909c47da155112",
+      "bytes": 11288956,
+      "case_count": 20
+    }
+  }
+}

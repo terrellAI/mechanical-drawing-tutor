@@ -1,0 +1,427 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; frame-src 'self' about:; img-src data:; font-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta name="color-scheme" content="light">
+  <title>机械制图 · 投影原理</title>
+  <style>
+    :root { color-scheme: light; --page: #f5f5f7; --paper: #fff; --ink: #1d1d1f; --muted: #65656d; --blue: #0071e3; --line: #e3e3e8; }
+    * { box-sizing: border-box; }
+    html { background: var(--page); }
+    body { margin: 0; min-width: 0; color: var(--ink); background: var(--page); }
+    body, button, select, input { font: 400 16px/1.55 -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif; }
+    button, select { -webkit-tap-highlight-color: transparent; }
+    button { color: inherit; cursor: pointer; }
+    button:disabled { cursor: default; color: #98989e; background: #f0f0f3; border-color: #ececf0; }
+    button:focus-visible, select:focus-visible, summary:focus-visible, iframe:focus-visible { outline: 3px solid var(--blue); outline-offset: 3px; }
+    h1, h2, h3, p { overflow-wrap: anywhere; }
+    h1 { margin: 0; font-size: clamp(27px, 4vw, 40px); font-weight: 650; line-height: 1.2; letter-spacing: -.035em; }
+    h2 { margin: 0; font-size: 22px; font-weight: 620; line-height: 1.35; letter-spacing: -.015em; }
+    h3 { margin: 0 0 8px; font-size: 18px; font-weight: 600; }
+    p { margin: 0; }
+    .course { width: min(1200px, 100%); margin: 0 auto; padding: 26px 12px max(28px, env(safe-area-inset-bottom)); }
+    .course-header { padding: 0 3px 20px; }
+    .eyebrow { margin: 0 0 9px; color: var(--blue); font-size: 16px; font-weight: 600; }
+    .subtitle { max-width: 70ch; margin-top: 10px; color: var(--muted); line-height: 1.65; }
+    .source-note { margin-top: 10px; color: var(--muted); font-size: 16px; line-height: 1.6; }
+    .chooser { padding: 14px; background: var(--paper); border: 1px solid var(--line); border-radius: 18px; }
+    .case-field { display: block; min-width: 0; }
+    .case-field-label { display: block; margin-bottom: 7px; font-size: 16px; font-weight: 550; }
+    #case-select { display: block; width: 100%; min-width: 0; max-width: 100%; min-height: 48px; padding: 10px 34px 10px 12px; border: 1px solid #d4d4db; border-radius: 12px; background: #fff; color: var(--ink); font-size: 16px; text-overflow: ellipsis; }
+    .case-navigation { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 8px; margin-top: 10px; }
+    .nav-button { min-width: 0; min-height: 46px; padding: 9px 12px; border: 1px solid #dce4ed; border-radius: 11px; background: #f0f6fe; color: #0068cf; font-weight: 550; white-space: nowrap; }
+    .case-count { min-width: 64px; padding: 0 4px; text-align: center; color: var(--muted); font-variant-numeric: tabular-nums; font-size: 16px; }
+    .lesson-panel { margin-top: 18px; overflow: hidden; border: 1px solid var(--line); border-radius: 20px; background: var(--paper); }
+    .case-heading { padding: 18px 16px 14px; border-bottom: 1px solid #ededf1; }
+    .case-meta { display: flex; flex-wrap: wrap; gap: 5px 15px; margin-bottom: 7px; color: var(--muted); font-size: 16px; line-height: 1.6; }
+    .case-number { color: var(--blue); font-weight: 600; }
+    .model-summary { display: grid; gap: 14px; margin: 17px 0 0; padding-top: 16px; border-top: 1px solid #ededf1; }
+    .model-summary > div { display: grid; grid-template-columns: 5em minmax(0, 1fr); gap: 10px; min-width: 0; }
+    .model-summary dt { margin: 0; color: var(--muted); font-weight: 550; font-size: 16px; line-height: 1.7; }
+    .model-summary dd { min-width: 0; margin: 0; line-height: 1.7; }
+    .model-source-basis { margin-top: 6px; color: var(--muted); }
+    .model-list { margin: 0; padding-left: 19px; }
+    .model-list li { overflow-wrap: anywhere; }
+    .model-list li + li { margin-top: 5px; }
+    .frame-shell { position: relative; min-width: 0; background: #f5f5f7; }
+    /* The child lesson uses a 100vh app and its own scrolling content area.
+       Keep a bounded viewport; never feed its scrollHeight back into height. */
+    #lesson-frame { display: block; width: 100%; max-width: 100%; height: clamp(680px, 86vh, 940px); height: clamp(680px, 86svh, 940px); border: 0; background: #f5f5f7; }
+    .loading { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; padding: 24px; background: #f8f9fb; text-align: center; color: var(--muted); z-index: 2; }
+    .loading-symbol { width: 42px; height: 42px; border: 3px solid #dce9f8; border-top-color: var(--blue); border-radius: 50%; animation: loading-spin 1.1s linear infinite; }
+    .loading.is-error .loading-symbol { display: none; }
+    .retry-button { min-height: 46px; padding: 10px 18px; border: 1px solid #d0ddee; border-radius: 12px; background: #fff; color: #0068cf; font-size: 16px; }
+    .reading { display: grid; gap: 14px; margin-top: 18px; }
+    .reading-card { min-width: 0; padding: 18px; border: 1px solid var(--line); border-radius: 18px; background: var(--paper); }
+    .reading-card h2 { margin-bottom: 10px; font-size: 20px; }
+    .reading-card p { line-height: 1.8; }
+    .principle-paragraph + .principle-paragraph { margin-top: 12px; }
+    .goal-card { background: #f0f6ff; border-color: #dce9f9; }
+    .pitfall-card { background: #fbfbfd; }
+    .pitfall-card h2 { color: #5c5662; }
+    .checks { margin-top: 14px; padding: 0 18px; border: 1px solid var(--line); border-radius: 18px; background: #fff; }
+    .checks > summary { min-height: 58px; padding: 14px 0; cursor: pointer; font-size: 17px; font-weight: 550; overflow-wrap: anywhere; }
+    .checks-total { display: block; margin: 3px 0 0 19px; color: var(--muted); font-size: 16px; font-weight: 400; }
+    .checks-list { padding: 0; margin: 2px 0 16px; list-style: none; }
+    .check-item { min-width: 0; padding: 14px 0; border-top: 1px solid #ededf1; }
+    .check-heading { display: flex; align-items: flex-start; gap: 9px; min-width: 0; margin-bottom: 9px; }
+    .check-name { min-width: 0; margin: 0; font-size: 16px; font-weight: 550; overflow-wrap: anywhere; }
+    .check-badge { flex: 0 0 auto; padding: 2px 8px; border-radius: 7px; font-size: 16px; white-space: nowrap; background: #f3f3f6; color: #65656d; }
+    .check-badge.pass { background: #edf7ef; color: #297342; }
+    .check-badge.review { background: #fff4df; color: #8b611c; }
+    .check-values { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin: 0; }
+    .check-values > div { min-width: 0; padding: 10px 12px; border-radius: 10px; background: #f7f7fa; }
+    .check-values dt { margin: 0 0 4px; color: var(--muted); font-size: 16px; }
+    .check-values dd { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; word-break: break-word; font-size: 16px; }
+    .parameters { margin-bottom: 18px; }
+    .parameters pre { max-width: 100%; margin: 0; padding: 12px; border-radius: 10px; background: #f7f7fa; white-space: pre-wrap; overflow-wrap: anywhere; word-break: break-word; font: inherit; }
+    .usage-examples { margin-top: 14px; padding: 0 18px; border: 1px solid var(--line); border-radius: 18px; background: var(--paper); }
+    .usage-examples > summary { min-height: 58px; padding: 14px 0; cursor: pointer; font-size: 17px; font-weight: 550; overflow-wrap: anywhere; }
+    .usage-count { display: block; margin: 3px 0 0 19px; color: var(--muted); font-size: 16px; font-weight: 400; }
+    .usage-item { min-width: 0; padding: 16px 0; border-top: 1px solid #ededf1; }
+    .usage-heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
+    .usage-heading h3 { min-width: 0; flex: 1 1 150px; margin: 0; font-size: 17px; }
+    .copy-prompt { flex: 0 0 auto; min-width: 96px; min-height: 44px; padding: 8px 13px; border: 1px solid #dce4ed; border-radius: 10px; background: #f0f6fe; color: #0068cf; font-size: 16px; }
+    .usage-prompt { padding: 12px 14px; border-radius: 12px; background: #f7f7fa; white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.75; -webkit-user-select: text; user-select: text; }
+    .usage-status { margin-top: 9px; color: var(--muted); font-size: 16px; line-height: 1.6; }
+    .course-footer { margin: 18px 3px 0; color: var(--muted); line-height: 1.7; font-size: 16px; }
+    .sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
+    [hidden] { display: none !important; }
+    @keyframes loading-spin { to { transform: rotate(360deg); } }
+    @media (min-width: 800px) {
+      .course { padding: 36px 24px 40px; }
+      .chooser { display: grid; grid-template-columns: minmax(0, 1fr) minmax(290px, 340px); align-items: end; gap: 20px; padding: 18px; }
+      .case-navigation { margin: 0; padding-bottom: 1px; }
+      .case-heading { padding: 20px 22px 17px; }
+      .model-summary { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 1fr); gap: 22px; }
+      .model-summary > div { display: block; }
+      .model-summary dt { margin-bottom: 7px; }
+      .reading { grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); align-items: start; }
+      .principles-card { grid-column: 1; grid-row: 1 / span 2; }
+      .goal-card, .pitfall-card { grid-column: 2; }
+      .reading-card { padding: 22px; }
+    }
+    @media (max-width: 420px) {
+      .course { padding-left: 10px; padding-right: 10px; }
+      .chooser { padding: 12px; }
+      .nav-button { padding-left: 8px; padding-right: 8px; }
+      .case-heading { padding-left: 14px; padding-right: 14px; }
+      .check-values { grid-template-columns: minmax(0, 1fr); }
+      #lesson-frame { height: clamp(680px, 90vh, 860px); height: clamp(680px, 90svh, 860px); }
+    }
+    @media (prefers-reduced-motion: reduce) { .loading-symbol { animation: none; } }
+  </style>
+</head>
+<body>
+  <main class="course">
+    <header class="course-header">
+      <p class="eyebrow" id="course-edition">机械制图 · 投影原理</p>
+      <h1 id="course-title">投影原理课件</h1>
+      <p class="subtitle" id="course-subtitle"></p>
+      <p class="source-note" id="course-source"></p>
+    </header>
+    <section class="chooser" aria-label="选择投影案例">
+      <label class="case-field" for="case-select"><span class="case-field-label" id="case-select-label">选择案例</span><select id="case-select" aria-describedby="case-count"></select></label>
+      <div class="case-navigation" aria-label="切换案例">
+        <button id="case-prev" class="nav-button" type="button">← 上一案例</button>
+        <span id="case-count" class="case-count">0 / 0</span>
+        <button id="case-next" class="nav-button" type="button">下一案例 →</button>
+      </div>
+    </section>
+    <section class="lesson-panel" aria-labelledby="case-title">
+      <header class="case-heading">
+        <p class="case-meta"><span class="case-number" id="case-number"></span><span id="case-section"></span><span id="case-pages"></span></p>
+        <h2 id="case-title">正在准备案例</h2>
+        <dl class="model-summary" id="case-model-summary" hidden>
+          <div><dt>模型来源</dt><dd><p id="case-source-label"></p><p class="model-source-basis" id="case-source-basis" hidden></p></dd></div>
+          <div><dt>结构特征</dt><dd><ul class="model-list" id="case-complexity"></ul></dd></div>
+          <div><dt>测试重点</dt><dd><ul class="model-list" id="case-test-focus"></ul></dd></div>
+        </dl>
+      </header>
+      <div class="frame-shell" id="frame-shell" aria-busy="true">
+        <iframe id="lesson-frame" title="当前案例的四区投影与可旋转三维" sandbox="allow-scripts allow-same-origin allow-downloads" referrerpolicy="no-referrer"></iframe>
+        <div id="loading-state" class="loading" role="status" aria-live="polite">
+          <span class="loading-symbol" aria-hidden="true"></span>
+          <p id="loading-text">正在准备投影课件…</p>
+          <button id="case-reload" class="retry-button" type="button" hidden>重新载入案例</button>
+        </div>
+      </div>
+    </section>
+    <div class="reading">
+      <section class="reading-card goal-card" aria-labelledby="goal-title"><h2 id="goal-title">学习目标</h2><p id="case-goal"></p></section>
+      <section class="reading-card principles-card" aria-labelledby="principles-title"><h2 id="principles-title">关键原理</h2><div id="case-explanation"></div></section>
+      <aside class="reading-card pitfall-card" aria-labelledby="pitfall-title"><h2 id="pitfall-title">易错提醒</h2><p id="case-pitfall"></p></aside>
+    </div>
+    <details class="checks" id="case-checks">
+      <summary>查看实际核验结果<span class="checks-total" id="checks-summary"></span></summary>
+      <ul class="checks-list" id="checks-list"></ul>
+      <section class="parameters" id="parameters-box" hidden><h3>本例参数</h3><pre id="case-parameters"></pre></section>
+    </details>
+    <details class="usage-examples" id="case-usage" hidden>
+      <summary>用本案例调用 Skill<span class="usage-count" id="usage-count"></span></summary>
+      <div id="usage-list"></div>
+    </details>
+    <p class="course-footer" id="course-footer">这些示例依据教材规则独立建模，用同一组空间几何生成投影与三维教学图。选择新案例后，从作图起点重新开始；可随时暂停、跟画和旋转三维观察。</p>
+    <p class="sr-only" id="case-announcement" aria-live="polite" aria-atomic="true"></p>
+    <noscript><p class="course-footer">请在支持 JavaScript 的浏览器中打开本文件，以选择案例和操作课件。</p></noscript>
+  </main>
+  <script type="application/json" id="course-data">__COURSE_DATA__</script>
+  <script>
+  "use strict";
+  (() => {
+    const byId = id => document.getElementById(id);
+    const text = value => value === undefined || value === null ? "" : String(value);
+    const pages = value => Array.isArray(value) ? value.map(text).join("、") : text(value);
+    const formatValue = value => value === undefined ? "未提供" : typeof value === "string" ? value : JSON.stringify(value, null, 2);
+    let data, cases, index = -1, loading = false, frame = byId("lesson-frame"), loadNumber = 0, slowTimer = null;
+
+    function showLoadError(message, allowRetry) {
+      loading = false;
+      byId("frame-shell").setAttribute("aria-busy", "false");
+      byId("loading-state").hidden = false;
+      byId("loading-state").classList.add("is-error");
+      byId("loading-text").textContent = message;
+      byId("case-reload").hidden = !allowRetry;
+    }
+    try {
+      data = JSON.parse(byId("course-data").textContent);
+      if (!data || !Array.isArray(data.cases) || !data.cases.length) throw new Error("No cases");
+      cases = data.cases;
+      const ids = new Set();
+      for (const item of cases) {
+        if (!item || typeof item.id !== "string" || !item.id || ids.has(item.id) || typeof item.title !== "string" || typeof item.document !== "string" || !item.document.trim()) throw new Error("Invalid case");
+        ids.add(item.id);
+      }
+    } catch (_) {
+      byId("case-title").textContent = "课件数据暂不可用";
+      for (const id of ["case-select", "case-prev", "case-next"]) byId(id).disabled = true;
+      showLoadError("文件中的案例数据不完整，请重新生成或重新获取课件文件。", false);
+      return;
+    }
+
+    const edition = data.edition === "regression" ? "regression" : "teaching";
+    const isRegression = edition === "regression";
+    byId("course-edition").textContent = isRegression ? "机械制图 · 复杂模型测试" : "机械制图 · 投影原理";
+    byId("course-title").textContent = text(data.title) || "投影原理课件";
+    byId("course-subtitle").textContent = text(data.subtitle);
+    document.title = (text(data.title) || "投影原理课件") + " · 机械制图";
+    const source = data.source || {};
+    const sourceParts = [text(source.title), pages(source.printed_pages) ? "印刷页 " + pages(source.printed_pages) : ""].filter(Boolean);
+    byId("course-source").textContent = sourceParts.length ? (isRegression ? "投影规则依据：" : "教材依据：") + sourceParts.join(" · ") : isRegression ? "模型来源与结构改编关系见各案例标题卡。" : "示例依据教材投影规则独立建模。";
+    if (isRegression) {
+      byId("case-select-label").textContent = "选择测试模型";
+      byId("case-prev").textContent = "← 上一模型";
+      byId("case-next").textContent = "下一模型 →";
+      byId("goal-title").textContent = "验收目标";
+      byId("principles-title").textContent = "模型验收说明";
+      byId("pitfall-title").textContent = "复核提醒";
+      byId("course-footer").textContent = "请结合三视图、可旋转三维与实际核验记录检查本例模型；来源和结构改编关系见标题卡。切换模型后，播放器与三维视角从起点重置。";
+    }
+    let optionGroup = null, optionGroupLabel = "";
+    cases.forEach((item, position) => {
+      const option = document.createElement("option");
+      option.value = item.id;
+      option.textContent = String(position + 1).padStart(2, "0") + " · " + text(item.title).replace(/^\d{2}\s*·\s*/, "");
+      const groupLabel = isRegression ? text(item.source_group).trim() : "";
+      // Group consecutive cases so the native list and previous/next controls
+      // retain the exact order of the supplied case data.
+      if (groupLabel && (!optionGroup || groupLabel !== optionGroupLabel)) {
+        optionGroup = document.createElement("optgroup");
+        optionGroup.label = groupLabel;
+        byId("case-select").appendChild(optionGroup);
+      }
+      if (!groupLabel) optionGroup = null;
+      optionGroupLabel = groupLabel;
+      (optionGroup || byId("case-select")).appendChild(option);
+    });
+
+    function updateModelSummary(item) {
+      byId("case-model-summary").hidden = !isRegression;
+      if (!isRegression) return;
+      byId("case-source-label").textContent = text(item.source_label).trim() || text(item.source_group).trim() || "本例未附模型来源说明";
+      const basis = text(item.source_basis).trim();
+      byId("case-source-basis").textContent = basis;
+      byId("case-source-basis").hidden = !basis;
+      for (const [id, value, fallback] of [
+        ["case-complexity", item.complexity_features, "本例未附结构特征说明"],
+        ["case-test-focus", item.test_focus, text(item.goal).trim() || "本例未附测试重点说明"]
+      ]) {
+        const list = byId(id);
+        list.replaceChildren();
+        const entries = Array.isArray(value) ? value.map(text).map(entry => entry.trim()).filter(Boolean) : [];
+        (entries.length ? entries : [fallback]).forEach(entry => {
+          const row = document.createElement("li");
+          row.textContent = entry;
+          list.appendChild(row);
+        });
+      }
+    }
+
+    async function copyUsagePrompt(paragraph, button, status) {
+      try {
+        if (!navigator.clipboard || typeof navigator.clipboard.writeText !== "function") throw new Error("Clipboard unavailable");
+        await navigator.clipboard.writeText(paragraph.textContent);
+        if (!button.isConnected) return;
+        button.textContent = "已复制";
+        status.textContent = "已复制完整提问，可直接粘贴。";
+      } catch (_) {
+        if (!button.isConnected) return;
+        const selection = window.getSelection();
+        if (selection) {
+          const range = document.createRange();
+          range.selectNodeContents(paragraph);
+          selection.removeAllRanges();
+          selection.addRange(range);
+          button.textContent = "提问已选中";
+          status.textContent = "已选中完整提问，请使用浏览器或系统的“复制”。";
+        } else {
+          status.textContent = "请长按或选中下方完整提问，再选择“复制”。";
+        }
+      }
+      status.hidden = false;
+    }
+
+    function updateUsageExamples(item) {
+      const panel = byId("case-usage"), list = byId("usage-list");
+      const examples = Array.isArray(item.usage_examples) ? item.usage_examples.filter(example => example && text(example.prompt).trim()) : [];
+      panel.open = false;
+      panel.hidden = !isRegression || !examples.length;
+      list.replaceChildren();
+      byId("usage-count").textContent = examples.length ? examples.length + " 种用法 · 展开后复制完整提问" : "";
+      if (panel.hidden) return;
+      examples.forEach((example, position) => {
+        const section = document.createElement("section"); section.className = "usage-item";
+        const heading = document.createElement("div"); heading.className = "usage-heading";
+        const title = document.createElement("h3"); title.textContent = text(example.label).trim() || "用法 " + (position + 1);
+        const button = document.createElement("button"); button.className = "copy-prompt"; button.type = "button"; button.textContent = "复制提问";
+        button.setAttribute("aria-label", "复制“" + title.textContent + "”的完整提问");
+        const paragraph = document.createElement("p"); paragraph.className = "usage-prompt"; paragraph.textContent = text(example.prompt);
+        const status = document.createElement("p"); status.className = "usage-status"; status.hidden = true; status.setAttribute("role", "status"); status.setAttribute("aria-live", "polite");
+        button.addEventListener("click", () => copyUsagePrompt(paragraph, button, status));
+        heading.appendChild(title); heading.appendChild(button);
+        section.appendChild(heading); section.appendChild(paragraph); section.appendChild(status);
+        list.appendChild(section);
+      });
+    }
+
+    function updateChecks(item) {
+      const checks = Array.isArray(item.checks) ? item.checks : [];
+      const passed = checks.filter(check => check.passed === true).length;
+      const review = checks.filter(check => check.passed === false).length;
+      const unjudged = checks.length - passed - review;
+      byId("checks-summary").textContent = !checks.length ? "本例未附自动核验记录" : passed + " / " + checks.length + " 项通过" + (review ? " · " + review + " 项待复核" : "") + (unjudged ? " · " + unjudged + " 项未判定" : "");
+      const list = byId("checks-list");
+      list.replaceChildren();
+      checks.forEach(check => {
+        const row = document.createElement("li"); row.className = "check-item";
+        const heading = document.createElement("div"); heading.className = "check-heading";
+        const badge = document.createElement("span");
+        badge.className = "check-badge" + (check.passed === true ? " pass" : check.passed === false ? " review" : "");
+        badge.textContent = check.passed === true ? "通过" : check.passed === false ? "待复核" : "未判定";
+        const name = document.createElement("p"); name.className = "check-name"; name.textContent = text(check.name);
+        heading.appendChild(badge); heading.appendChild(name); row.appendChild(heading);
+        const values = document.createElement("dl"); values.className = "check-values";
+        for (const [label, value] of [["实际结果", check.measured], ["预期条件", check.expected]]) {
+          const cell = document.createElement("div"), term = document.createElement("dt"), detail = document.createElement("dd");
+          term.textContent = label; detail.textContent = formatValue(value); cell.appendChild(term); cell.appendChild(detail); values.appendChild(cell);
+        }
+        row.appendChild(values); list.appendChild(row);
+      });
+      byId("case-checks").open = false;
+      const hasParameters = item.parameters !== undefined && item.parameters !== null;
+      byId("parameters-box").hidden = !hasParameters;
+      byId("case-parameters").textContent = hasParameters ? formatValue(item.parameters) : "";
+    }
+
+    function loadCaseDocument(item) {
+      const thisLoad = ++loadNumber;
+      if (slowTimer !== null) clearTimeout(slowTimer);
+      loading = true;
+      byId("frame-shell").setAttribute("aria-busy", "true");
+      byId("loading-state").hidden = false;
+      byId("loading-state").classList.remove("is-error");
+      byId("loading-text").textContent = "正在加载第 " + (index + 1) + " 个案例…";
+      byId("case-reload").hidden = true;
+      // Replace the browsing context, not just its drawing data. All previous
+      // player timers, camera state, controls and pointer captures are released.
+      const nextFrame = frame.cloneNode(false);
+      nextFrame.removeAttribute("srcdoc");
+      nextFrame.title = item.title + " · 四区投影与可旋转三维";
+      nextFrame.dataset.caseId = item.id;
+      nextFrame.addEventListener("load", () => {
+        if (thisLoad !== loadNumber || nextFrame !== frame) return;
+        if (slowTimer !== null) clearTimeout(slowTimer);
+        slowTimer = null;
+        try {
+          if (!nextFrame.contentWindow.mechanicalLesson) {
+            showLoadError("案例已载入，但交互播放器尚未启动。请重新载入，或在浏览器中重新打开本文件。", true);
+            return;
+          }
+        } catch (_) {
+          // A browser may isolate local frames. The child keeps its own error
+          // and static-reference handling; origin restrictions are not a failure.
+        }
+        loading = false;
+        byId("loading-state").hidden = true;
+        byId("frame-shell").setAttribute("aria-busy", "false");
+        byId("case-announcement").textContent = "已载入第 " + (index + 1) + " 个案例：" + item.title + "。";
+      });
+      nextFrame.addEventListener("error", () => {
+        if (thisLoad !== loadNumber) return;
+        if (slowTimer !== null) clearTimeout(slowTimer);
+        showLoadError("暂时无法载入这个案例，请重新载入。", true);
+      });
+      nextFrame.srcdoc = item.document;
+      frame.replaceWith(nextFrame);
+      frame = nextFrame;
+      slowTimer = setTimeout(() => {
+        if (thisLoad !== loadNumber || !loading) return;
+        byId("loading-text").textContent = "案例仍在准备中；如长时间没有显示，可重新载入。";
+        byId("case-reload").hidden = false;
+      }, 6000);
+    }
+
+    function selectCase(value) {
+      const position = typeof value === "string" ? cases.findIndex(item => item.id === value) : value;
+      if (!Number.isInteger(position) || position < 0 || position >= cases.length) throw new RangeError("Unknown course case");
+      index = position;
+      const item = cases[index];
+      byId("case-select").value = item.id;
+      byId("case-count").textContent = (index + 1) + " / " + cases.length;
+      byId("case-number").textContent = "案例 " + String(index + 1).padStart(2, "0");
+      byId("case-section").textContent = text(item.section);
+      byId("case-pages").textContent = pages(item.source_pages) ? "教材印刷页 " + pages(item.source_pages) : "";
+      byId("case-title").textContent = item.title;
+      updateModelSummary(item);
+      byId("case-goal").textContent = text(item.goal);
+      byId("case-pitfall").textContent = text(item.pitfall);
+      const explanation = byId("case-explanation"); explanation.replaceChildren();
+      const paragraphs = Array.isArray(item.explanation) ? item.explanation : [item.explanation];
+      paragraphs.filter(value => text(value).trim()).forEach(value => {
+        const paragraph = document.createElement("p"); paragraph.className = "principle-paragraph"; paragraph.textContent = text(value); explanation.appendChild(paragraph);
+      });
+      byId("case-prev").disabled = index === 0;
+      byId("case-next").disabled = index === cases.length - 1;
+      updateChecks(item);
+      updateUsageExamples(item);
+      loadCaseDocument(item);
+      return item.id;
+    }
+    function previousCase() { if (index > 0) return selectCase(index - 1); return cases[index].id; }
+    function nextCase() { if (index + 1 < cases.length) return selectCase(index + 1); return cases[index].id; }
+    function reloadCase() { return selectCase(index); }
+    byId("case-select").addEventListener("change", event => selectCase(event.target.value));
+    byId("case-prev").addEventListener("click", previousCase);
+    byId("case-next").addEventListener("click", nextCase);
+    byId("case-reload").addEventListener("click", reloadCase);
+    window.projectionCourse = Object.freeze({
+      selectCase, previousCase, nextCase, reloadCase,
+      getState: () => ({edition, index, caseId: index < 0 ? null : cases[index].id, count: cases.length, loading})
+    });
+    selectCase(0);
+  })();
+  </script>
+</body>
+</html>

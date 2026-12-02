@@ -2,7 +2,17 @@
 
 ## 先区分查看和生成
 
-收到已经生成的单文件 HTML 后，直接在现代浏览器打开即可；手机和电脑**不需要 Python、CadQuery、pythonocc 或网络连接**。实际 WebGL、触摸和文件下载能力仍由浏览器决定。
+安装包内已包含两份成品HTML：打开 `assets/builtin/index.html` 即可进入36单元投影教学或20复杂模型测试。也可分别打开或复制两份HTML。它们在浏览器内独立运行，**不需要AI调用、Python、CadQuery、pythonocc或网络连接**。实际WebGL、触摸和文件下载能力由浏览器决定。
+
+安装完成先检查两份成品；缺失时列明文件并提示用户是否先生成，不把内置查看能力误判为必须先安装CAD。可选的标准库检查与导出命令为：
+
+```bash
+python scripts/builtin_projection.py --status
+python scripts/builtin_projection.py --out /absolute/output
+python scripts/verify_installation.py --builtin-only --out /absolute/output/installation-check
+```
+
+仅在补齐缺失HTML、改动模型或生成新课件时，才需要下面的生成环境。补齐方法见 [内置教学与测试](projection-teaching.md)；固定生成程序不调用AI。
 
 生成课件分为以下能力：
 

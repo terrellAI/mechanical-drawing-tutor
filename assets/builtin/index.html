@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+  <meta name="color-scheme" content="light">
+  <title>机械制图 · 内置课件</title>
+  <style>
+    :root { color-scheme: light; --page: #f5f5f7; --paper: #fff; --ink: #1d1d1f; --muted: #626269; --blue: #0071e3; --line: #e3e3e8; }
+    * { box-sizing: border-box; }
+    html { background: var(--page); }
+    body { margin: 0; color: var(--ink); background: var(--page); font: 400 16px/1.65 -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif; }
+    h1, h2, p, li, a { overflow-wrap: anywhere; }
+    h1, h2, p { margin: 0; }
+    h1 { max-width: 18em; font-size: clamp(30px, 5vw, 44px); font-weight: 650; line-height: 1.2; letter-spacing: -.035em; }
+    h2 { font-size: 25px; font-weight: 620; line-height: 1.35; letter-spacing: -.02em; }
+    .hub { width: min(1060px, 100%); margin: 0 auto; padding: 36px 16px max(32px, env(safe-area-inset-bottom)); }
+    .intro { margin-bottom: 24px; padding: 0 3px; }
+    .eyebrow { margin-bottom: 9px; color: var(--blue); font-weight: 600; }
+    .lead { max-width: 48em; margin-top: 14px; color: var(--muted); }
+    .ready { margin-top: 12px; color: #35627f; }
+    .courses { display: grid; gap: 16px; }
+    .course-card { min-width: 0; display: flex; flex-direction: column; padding: 22px; border: 1px solid var(--line); border-radius: 22px; background: var(--paper); }
+    .kind { align-self: flex-start; margin-bottom: 16px; padding: 4px 11px; border-radius: 20px; color: #0068cf; background: #f0f6ff; font-weight: 550; }
+    .count { margin-top: 8px; color: var(--muted); }
+    .description { margin-top: 18px; }
+    .features { margin: 15px 0 24px; padding-left: 1.2em; color: var(--muted); }
+    .features li + li { margin-top: 6px; }
+    .open-course { min-height: 48px; display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: auto; padding: 11px 16px; border-radius: 12px; color: #fff; background: var(--blue); text-decoration: none; font-weight: 550; -webkit-tap-highlight-color: transparent; }
+    .open-course:hover { background: #0077ed; }
+    .open-course:focus-visible { outline: 3px solid var(--blue); outline-offset: 4px; }
+    .open-course span { flex: 0 0 auto; font-size: 20px; line-height: 1; }
+    .usage-note { margin-top: 24px; padding: 0 3px; color: var(--muted); }
+    .usage-note p + p { margin-top: 10px; }
+    .usage-note strong { color: var(--ink); font-weight: 550; }
+    @media (min-width: 760px) {
+      .hub { padding: 58px 24px 46px; }
+      .intro { margin-bottom: 30px; }
+      .courses { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
+      .course-card { padding: 28px; }
+    }
+    @media (max-width: 359px) {
+      .hub { padding-left: 12px; padding-right: 12px; }
+      .course-card { padding: 19px; }
+      h2 { font-size: 23px; }
+    }
+  </style>
+</head>
+<body>
+  <main class="hub">
+    <header class="intro">
+      <p class="eyebrow">机械制图 · 内置课件</p>
+      <h1>打开课件，开始学习</h1>
+      <p class="lead">两份完整课件随 Skill 提供。选择一份，在浏览器中学习投影关系、播放逐笔作图过程，或旋转三维模型观察结构。</p>
+      <p class="ready">现成课件 · 离线运行 · 无需 AI 调用</p>
+    </header>
+
+    <section class="courses" aria-label="选择内置课件">
+      <article class="course-card" aria-labelledby="teaching-title">
+        <p class="kind">基础教学</p>
+        <h2 id="teaching-title">第3—4章基本投影原理</h2>
+        <p class="count">36 个教学单元</p>
+        <p class="description">从点、线、面到立体的截交与相贯，逐步理解长对正、高平齐和宽相等。</p>
+        <ul class="features">
+          <li>下拉切换单元，播放、暂停、逐笔前后与重播</li>
+          <li>辅助线开关，三视图与可旋转三维同屏观察</li>
+        </ul>
+        <a class="open-course" href="projection_teaching_ch3_ch4.html">打开投影教学<span aria-hidden="true">→</span></a>
+      </article>
+
+      <article class="course-card" aria-labelledby="testing-title">
+        <p class="kind">复杂模型测试</p>
+        <h2 id="testing-title">20 个复杂模型案例</h2>
+        <p class="count">12 个教材模型 · 8 个 Skill 模型</p>
+        <p class="description">查看模型来源、结构特征和测试重点，结合三视图、三维模型与实际核验记录检查结果。</p>
+        <ul class="features">
+          <li>下拉切换案例，逐笔补图与三维旋转观察</li>
+          <li>查看核验结果，直接下载已附的 STEP 模型</li>
+        </ul>
+        <a class="open-course" href="projection_test_cases_20.html">打开复杂模型测试<span aria-hidden="true">→</span></a>
+      </article>
+    </section>
+
+    <footer class="usage-note">
+      <p><strong>学习功能已经在页面内。</strong>单元与案例切换、播放控制、三维操作和已附 STEP 下载均可离线使用，无需 AI、Python、CAD、CDN 或网络。</p>
+      <p>课件中的 AI 用法提问仅供扩展：需要处理新题目、修改模型或生成其他练习时，可以再使用；打开和使用这两份课件不以 AI 调用为前提。</p>
+      <p>用普通浏览器打开本页即可。请将本页与两份 HTML 课件保留在同一文件夹，以便直接进入。</p>
+    </footer>
+  </main>
+</body>
+</html>
