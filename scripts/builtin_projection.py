@@ -27,6 +27,8 @@ BUILTIN_FILES = (
 TEXTBOOK_NUMBERS = {f"3-{number}" for number in range(1, 24)} | {f"4-{number}" for number in range(1, 18)}
 EDITIONS = ("both", "all", "teaching", "regression", "textbook")
 MANIFEST_NAME = "manifest.json"
+MAX_FILE_BYTES = 10_000_000
+EDITION_SPECS = {edition: (name, count) for name, edition, count in BUILTIN_FILES}
 
 
 class BuiltinAssetsError(RuntimeError):
@@ -78,6 +80,87 @@ def _nonempty_text(value):
     return isinstance(value, str) and bool(value.strip())
 
 
+def _safe_html_filename(value):
+    """Accept only a same-directory ASCII HTML basename, never a URL or path."""
+    return isinstance(value, str) and re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_-]*\.html", value) is not None
+
+
+def _declared_files(course):
+    packaging = course.get("packaging") if isinstance(course, dict) else None
+    parts = packaging.get("parts") if isinstance(packaging, dict) else None
+    if not isinstance(parts, list):
+        return []
+    return [part["file"] for part in parts
+            if isinstance(part, dict) and _safe_html_filename(part.get("file"))]
+
+
+def _inspect_packaging(course, record, cases):
+    errors, owners = record["errors"], {}
+    packaging = course.get("packaging")
+    if not isinstance(packaging, dict):
+        errors.append("课程缺少 packaging 分册声明")
+        return owners
+    entry = EDITION_SPECS[record["edition"]][0]
+    if type(packaging.get("schema_version")) is not int or packaging["schema_version"] != 1:
+        errors.append("packaging.schema_version 必须为 1")
+    if packaging.get("entry") != entry:
+        errors.append("packaging.entry 必须为本课程入口 " + entry)
+    if packaging.get("current") != record["file"]:
+        errors.append("packaging.current 必须与当前文件名一致")
+    if type(packaging.get("max_file_bytes")) is not int or packaging["max_file_bytes"] != MAX_FILE_BYTES:
+        errors.append("packaging.max_file_bytes 必须为 10000000")
+    parts = packaging.get("parts")
+    if not isinstance(parts, list) or not parts:
+        errors.append("packaging.parts 必须是非空分册列表")
+        return owners
+    record["entry"] = entry
+    record["part_count"] = len(parts)
+    if type(packaging.get("part_count")) is not int or packaging["part_count"] != len(parts):
+        errors.append("packaging.part_count 与 parts 数量不一致")
+    filenames, flattened = [], []
+    for position, part in enumerate(parts, 1):
+        label = "分册 " + str(position) + "："
+        if not isinstance(part, dict):
+            errors.append(label + "必须是对象")
+            continue
+        filename = part.get("file")
+        if not _safe_html_filename(filename):
+            errors.append(label + "file 必须是安全的同目录 ASCII HTML 文件名")
+        elif filename in filenames:
+            errors.append(label + "文件名重复")
+        else:
+            filenames.append(filename)
+        if position == 1 and filename != entry:
+            errors.append("首册必须使用原课程入口文件名 " + entry)
+        if filename == record["file"]:
+            record["part_index"] = position
+        if not _nonempty_text(part.get("title")):
+            errors.append(label + "title 必须为非空文本")
+        ids = part.get("case_ids")
+        if not isinstance(ids, list) or not ids or any(not _nonempty_text(value) for value in ids):
+            errors.append(label + "case_ids 必须为非空案例 ID 列表")
+            continue
+        start, end = len(flattened)+1, len(flattened)+len(ids)
+        if type(part.get("case_start")) is not int or part["case_start"] != start:
+            errors.append(label + "case_start 必须延续上一册的全局顺序")
+        if type(part.get("case_end")) is not int or part["case_end"] != end:
+            errors.append(label + "case_end 与连续案例范围不一致")
+        for case_id in ids:
+            if case_id in owners:
+                errors.append(label + "案例 ID 重复分配：" + case_id)
+            elif _safe_html_filename(filename):
+                owners[case_id] = filename
+        flattened.extend(ids)
+    expected_ids = [case.get("id") if isinstance(case, dict) else None for case in cases]
+    if flattened != expected_ids:
+        errors.append("packaging.parts 必须按完整目录顺序唯一覆盖每个案例")
+    if record["file"] not in filenames:
+        errors.append("packaging.parts 未记录当前文件")
+    if type(packaging.get("part_index")) is not int or packaging["part_index"] != record["part_index"]:
+        errors.append("packaging.part_index 与当前分册位置不一致")
+    return owners
+
+
 def _embedded_model_present(model, edition):
     if not isinstance(model, dict):
         return False
@@ -95,17 +178,19 @@ def _inspect_course(raw, record, expected_count):
         course = _embedded_json(raw.decode("utf-8-sig"), "course-data")
     except (UnicodeError, ValueError) as error:
         errors.append("HTML 课程数据无效：" + str(error))
-        return
+        return None
     edition = record["edition"]
     if course.get("edition") != edition:
         errors.append("course-data.edition 应为 " + edition)
     cases = course.get("cases")
     if not isinstance(cases, list):
         errors.append("course-data.cases 必须是案例列表")
-        return
-    record["case_count"] = len(cases)
+        return course
+    record["catalog_case_count"] = len(cases)
+    record["case_count"] = record["local_case_count"] = 0
     if len(cases) != expected_count:
         errors.append("实际案例数应为 " + str(expected_count) + "，得到 " + str(len(cases)))
+    owners = _inspect_packaging(course, record, cases)
     ids = set()
     groups = Counter()
     textbook_numbers = []
@@ -119,16 +204,28 @@ def _inspect_course(raw, record, expected_count):
             errors.append(label + "id 缺失或重复")
         else:
             ids.add(case_id)
-        document = case.get("document")
-        try:
-            if not _nonempty_text(document):
-                raise ValueError("缺少内嵌 document")
-            lesson = _embedded_json(document, "lesson-data")
-            if not _embedded_model_present(lesson.get("model3d"), edition):
-                raise ValueError("缺少有效的内嵌 model3d 数据")
-            record["model3d_count"] += 1
-        except ValueError as error:
-            errors.append(label + str(error))
+        if not _nonempty_text(case.get("title")):
+            errors.append(label + "title 缺失")
+        part_file = case.get("part_file")
+        if not _safe_html_filename(part_file):
+            errors.append(label + "part_file 必须是安全的同目录 ASCII HTML 文件名")
+        elif not isinstance(case_id, str) or owners.get(case_id) != part_file:
+            errors.append(label + "part_file 与分册声明不一致")
+        if part_file == record["file"]:
+            record["case_count"] += 1
+            record["local_case_count"] += 1
+            try:
+                document = case.get("document")
+                if not _nonempty_text(document):
+                    raise ValueError("本册案例缺少内嵌 document")
+                lesson = _embedded_json(document, "lesson-data")
+                if not _embedded_model_present(lesson.get("model3d"), edition):
+                    raise ValueError("缺少有效的内嵌 model3d 数据")
+                record["model3d_count"] += 1
+            except ValueError as error:
+                errors.append(label + str(error))
+        elif "document" in case:
+            errors.append(label + "外册案例不得重复内嵌 document")
         if edition == "textbook":
             example_number = case.get("example_number")
             if _nonempty_text(example_number):
@@ -181,6 +278,7 @@ def _inspect_course(raw, record, expected_count):
                 expected = {f"{chapter}-{number}" for number in range(1, count+1)}
                 if not isinstance(numbers, list) or len(numbers) != count or not all(isinstance(n, str) for n in numbers) or set(numbers) != expected:
                     errors.append("coverage." + field + " 未完整记录相应章节编号例题")
+    return course
 
 
 def _read_manifest(root, missing, errors):
@@ -194,32 +292,83 @@ def _read_manifest(root, missing, errors):
         errors[MANIFEST_NAME] = ["清单不可读取或 JSON 无效：" + str(error)]
         return None
     problems = []
-    if not isinstance(manifest, dict) or type(manifest.get("schema_version")) is not int or manifest["schema_version"] != 1:
-        problems.append("清单 schema_version 必须为 1")
-    files = manifest.get("files") if isinstance(manifest, dict) else None
-    if not isinstance(files, dict) or set(files) != {name for name, _, _ in BUILTIN_FILES}:
-        problems.append("清单必须且只能记录固定的三份 HTML 文件")
+    if not isinstance(manifest, dict):
+        errors[MANIFEST_NAME] = ["清单必须是 JSON 对象"]
+        return None
+    if type(manifest.get("schema_version")) is not int or manifest["schema_version"] != 2:
+        problems.append("清单 schema_version 必须为 2；维护者需先完成分册迁移再刷新清单")
+    if type(manifest.get("max_file_bytes")) is not int or manifest["max_file_bytes"] != MAX_FILE_BYTES:
+        problems.append("清单 max_file_bytes 必须为 10000000")
+    editions = manifest.get("editions")
+    files = manifest.get("files")
+    assignments = {}
+    if not isinstance(editions, dict) or set(editions) != set(EDITION_SPECS):
+        problems.append("清单 editions 必须记录 teaching、regression、textbook 三类课程")
     else:
-        for name, edition, count in BUILTIN_FILES:
-            entry = files[name]
+        for edition, (entry_name, count) in EDITION_SPECS.items():
+            entry = editions[edition]
             if not isinstance(entry, dict):
-                problems.append(name + " 的清单记录必须是对象")
+                problems.append(edition + " 的课程记录必须是对象")
                 continue
-            digest = entry.get("sha256")
+            if entry.get("entry") != entry_name or type(entry.get("case_count")) is not int or entry["case_count"] != count:
+                problems.append(edition + " 的 entry 或全局 case_count 无效")
+            parts = entry.get("parts")
+            if not isinstance(parts, list) or not parts or any(not _safe_html_filename(name) for name in parts):
+                problems.append(edition + " 的 parts 必须为安全的同目录 HTML 文件名列表")
+                continue
+            if parts[0] != entry_name:
+                problems.append(edition + " 的 parts 必须从原入口开始")
+            for position, name in enumerate(parts, 1):
+                if name in assignments:
+                    problems.append(name + " 在清单中重复或跨课程分配")
+                else:
+                    assignments[name] = (edition, count, position, len(parts))
+    if not isinstance(files, dict) or set(files) != set(assignments):
+        problems.append("清单 files 必须与 editions 声明的全部分册一一对应")
+    if isinstance(files, dict):
+        local_counts = Counter()
+        for name, record in files.items():
+            if not _safe_html_filename(name):
+                problems.append(str(name) + " 不是安全的同目录 ASCII HTML 文件名")
+            if not isinstance(record, dict):
+                problems.append(str(name) + " 的清单记录必须是对象")
+                continue
+            digest = record.get("sha256")
             if not isinstance(digest, str) or not re.fullmatch(r"[0-9a-fA-F]{64}", digest):
                 problems.append(name + " 的 SHA-256 无效")
-            if type(entry.get("bytes")) is not int or entry["bytes"] <= 0:
-                problems.append(name + " 的字节数无效")
-            if entry.get("edition") != edition or type(entry.get("case_count")) is not int or entry["case_count"] != count:
-                problems.append(name + " 的 edition 或 case_count 无效")
+            size = record.get("bytes")
+            if type(size) is not int or size <= 0:
+                problems.append(name + " 的字节数必须为正整数")
+            elif size >= MAX_FILE_BYTES:
+                problems.append(name + " 的清单字节数为 " + str(size)
+                                + "；单文件必须严格小于 10000000 字节，请拆分为多个严格小于10MB的文件")
+            if name not in assignments:
+                continue
+            edition, count, position, part_count = assignments[name]
+            if record.get("edition") != edition:
+                problems.append(name + " 的 edition 与课程映射不一致")
+            for field, expected in (("catalog_case_count", count), ("part_index", position), ("part_count", part_count)):
+                if type(record.get(field)) is not int or record[field] != expected:
+                    problems.append(name + " 的 " + field + " 与课程映射不一致")
+            local_count = record.get("local_case_count")
+            if type(local_count) is not int or not 0 < local_count <= count:
+                problems.append(name + " 的 local_case_count 无效")
+            else:
+                local_counts[edition] += local_count
+            if type(record.get("case_count")) is not int or record["case_count"] != local_count:
+                problems.append(name + " 的 case_count 必须等于 local_case_count")
+        for edition, (_, count) in EDITION_SPECS.items():
+            if local_counts[edition] != count:
+                problems.append(edition + " 的各册 local_case_count 合计必须为 " + str(count))
     if problems:
         errors[MANIFEST_NAME] = problems
         return None
     return manifest
 
 
-def _commands(root, affected_files):
-    editions = [edition for name, edition, _ in BUILTIN_FILES if name in affected_files]
+def _commands(root, affected_files, records):
+    affected_editions = {record["edition"] for record in records if record["file"] in affected_files}
+    editions = [edition for _, edition, _ in BUILTIN_FILES if edition in affected_editions]
     if len(editions) == 3:
         selected = ["all"]
     elif set(editions) == {"teaching", "regression"}:
@@ -237,52 +386,149 @@ def _commands(root, affected_files):
 
 def _inspect_assets(asset_root=None, check_manifest=True):
     root = Path(asset_root).resolve() if asset_root is not None else DEFAULT_ASSET_ROOT
-    missing, errors, files, contents = [], {}, [], {}
+    missing, errors, contents, courses, records = [], {}, {}, {}, {}
     manifest = _read_manifest(root, missing, errors) if check_manifest else None
-    for name, edition, count in BUILTIN_FILES:
+
+    def read_file(name, edition, count):
+        if name in records:
+            return records[name]
         path = root / name
         record = dict(file=name, path=str(path), edition=edition, status="missing", sha256=None,
-                      bytes=None, case_count=None, model3d_count=0, source_group_count=0,
+                      bytes=None, case_count=None, local_case_count=None, catalog_case_count=None,
+                      entry=EDITION_SPECS[edition][0], part_index=None, part_count=None,
+                      model3d_count=0, source_group_count=0,
                       usage_example_count=0, source_groups={}, numbered_example_count=0,
                       supplemental_family_count=0, errors=[])
-        files.append(record)
+        records[name] = record
+        if path.is_symlink():
+            record["errors"].append("内置分册不能使用符号链接；文件必须实际位于课程目录")
+            return record
         try:
             raw = path.read_bytes()
         except FileNotFoundError:
             missing.append(name)
-            continue
+            return record
         except OSError as error:
             record["errors"].append("文件不可读取：" + str(error))
         else:
             contents[name] = raw
             record["bytes"] = len(raw)
             record["sha256"] = hashlib.sha256(raw).hexdigest()
-            _inspect_course(raw, record, count)
+            if len(raw) >= MAX_FILE_BYTES:
+                record["errors"].append(name + " 实际为 " + str(len(raw))
+                                        + " 字节；单文件必须严格小于 10,000,000 字节，请拆分为多个严格小于10MB的文件")
+            else:
+                courses[name] = _inspect_course(raw, record, count)
             if manifest is not None:
-                expected = manifest["files"][name]
-                if record["sha256"] != expected["sha256"].lower():
-                    record["errors"].append("SHA-256 与 manifest.json 不一致")
-                if record["bytes"] != expected["bytes"]:
-                    record["errors"].append("字节数与 manifest.json 不一致")
+                expected = manifest["files"].get(name)
+                if expected is None:
+                    record["errors"].append("课程声明的分册未列入 manifest.json")
+                else:
+                    if record["sha256"] != expected["sha256"].lower():
+                        record["errors"].append("SHA-256 与 manifest.json 不一致")
+                    for field in ("bytes", "edition", "case_count", "local_case_count", "catalog_case_count", "part_index", "part_count"):
+                        if record[field] != expected[field]:
+                            record["errors"].append(field + " 与 manifest.json 不一致")
+                    if isinstance(courses.get(name), dict) and _declared_files(courses[name]) != manifest["editions"][edition]["parts"]:
+                        record["errors"].append("packaging.parts 与 manifest.json 的课程分册映射不一致")
+        return record
+
+    # Reserve the three entry names before following any declarative links. A
+    # damaged course must not relabel another edition's healthy entry file.
+    ownership = {name: edition for name, edition, _ in BUILTIN_FILES}
+    if manifest is not None:
+        ownership.update({name: value["edition"] for name, value in manifest["files"].items()})
+    for name, edition, count in BUILTIN_FILES:
+        read_file(name, edition, count)
+    edition_records = {}
+    ordered_names = []
+    for entry, edition, count in BUILTIN_FILES:
+        declared = _declared_files(courses.get(entry))
+        listed = manifest["editions"][edition]["parts"] if manifest is not None else []
+        primary = declared or listed or [entry]
+        names = list(dict.fromkeys([entry, *primary, *listed]))
+        edition_records[edition] = dict(entry=entry, case_count=count, parts=primary)
+        for name in names:
+            if name in ownership and ownership[name] != edition:
+                records[entry]["errors"].append("分册 " + name + " 已属于 " + ownership[name] + "，不能跨课程引用")
+                continue
+            ownership[name] = edition
+            read_file(name, edition, count)
+            ordered_names.append(name)
+
+    # All copies of a catalog describe the same ordered cases and assignments.
+    # Prefer an already valid copy so a damaged entry does not falsely condemn
+    # otherwise healthy siblings. Missing files are reported as missing only.
+    for entry, edition, _ in BUILTIN_FILES:
+        available = [name for name in ordered_names if records[name]["edition"] == edition
+                     and isinstance(courses.get(name), dict) and isinstance(courses[name].get("cases"), list)]
+        if not available:
+            continue
+        reference = next((name for name in available if not records[name]["errors"]), available[0])
+        baseline = courses[reference]
+
+        def catalog(course):
+            return ({key: value for key, value in course.items() if key not in ("cases", "packaging")},
+                    [{key: value for key, value in case.items() if key != "document"}
+                     if isinstance(case, dict) else case for case in course["cases"]])
+
+        def packaging(course):
+            value = course.get("packaging")
+            return ({key: item for key, item in value.items() if key not in ("current", "part_index")}
+                    if isinstance(value, dict) else value)
+
+        baseline_catalog, baseline_packaging = catalog(baseline), packaging(baseline)
+        document_files = {}
+        for name in available:
+            course = courses[name]
+            if catalog(course) != baseline_catalog:
+                records[name]["errors"].append("完整案例目录、元数据或顺序与同课程其他分册不一致")
+            if packaging(course) != baseline_packaging:
+                records[name]["errors"].append("packaging 全局分册声明与同课程其他分册不一致")
+            for case in course["cases"]:
+                if isinstance(case, dict) and _nonempty_text(case.get("id")) and _nonempty_text(case.get("document")):
+                    document_files.setdefault(case["id"], []).append(name)
+        for case in baseline["cases"]:
+            if not isinstance(case, dict) or not _nonempty_text(case.get("id")):
+                continue
+            owner = case.get("part_file")
+            if not isinstance(owner, str) or owner not in available:
+                # Missing/corrupt owners already have a precise file-level
+                # result; absence must not turn every existing part invalid.
+                continue
+            locations = document_files.get(case["id"], [])
+            if not locations:
+                records[owner]["errors"].append("案例 " + case["id"] + " 缺少唯一的本册 document")
+            elif len(locations) != 1:
+                affected = [name for name in locations if name != owner] or [owner]
+                for name in affected:
+                    records[name]["errors"].append("案例 " + case["id"] + " 的 document 在分册间重复")
+
+    files = [records[name] for name in ordered_names]
+    for record in files:
+        name = record["file"]
         if record["errors"]:
+            record["errors"] = list(dict.fromkeys(record["errors"]))
             record["status"] = "invalid"
             errors[name] = record["errors"]
-        else:
+        elif name in contents:
             record["status"] = "ready" if manifest is not None or not check_manifest else "unverified"
+    missing = list(dict.fromkeys(missing))
     status = "invalid" if errors else "missing" if missing else "ready"
     message = {
-        "ready": "三份内置 HTML 已完整，可直接打开；正常使用无需调用 AI、CAD 或联网。",
+        "ready": "三类内置课程及全部 HTML 分册已完整，可直接打开；正常使用无需调用 AI、CAD 或联网。",
         "missing": "内置 HTML 资源不完整，是否先生成缺失的 HTML？",
         "invalid": "内置 HTML 或校验清单存在破损，是否先修复？",
     }[status]
     affected_files = set(missing) | set(errors)
-    commands = _commands(root, affected_files)
+    commands = _commands(root, affected_files, files)
     if status != "ready" and commands["generation_command"] is None:
-        message = ("三份内置 HTML 均已存在且内容有效，缺少校验清单；请补齐校验清单后直接打开。"
+        message = ("三类内置课程及全部分册均已存在且内容有效，缺少校验清单；请补齐校验清单后直接打开。"
                    if MANIFEST_NAME in missing else
-                   "三份内置 HTML 均已存在且内容有效，但校验清单损坏，是否先修复校验清单？")
+                   "三类内置课程及全部分册均已存在且内容有效，但校验清单损坏，是否先修复校验清单？")
     report = dict(ready=status == "ready", status=status, asset_root=str(root), missing=missing,
-                  invalid=list(errors), errors=errors, files=files, message=message,
+                  invalid=list(errors), errors=errors, files=files, editions=edition_records, message=message,
+                  max_file_bytes=MAX_FILE_BYTES,
                   manifest_path=str(root / MANIFEST_NAME), **commands)
     if manifest is not None:
         report["skill_version"] = manifest.get("skill_version", "")
@@ -295,8 +541,9 @@ def _inspect_assets(asset_root=None, check_manifest=True):
 def verify_builtin_assets(asset_root=None):
     """Return a read-only report with ready/status, missing/invalid and files.
 
-    ``files`` always lists all three fixed documents with measured sha256, bytes and
-    case_count (None when unavailable). ``invalid`` contains filenames; details
+    ``files`` lists physical parts with measured sha256, bytes, local case_count
+    and global catalog_case_count (None when unavailable). ``editions`` records
+    the three complete catalogs. ``invalid`` contains filenames; details
     are in ``errors`` and each file's ``errors``. Invalid takes precedence over
     missing if the installation has both kinds of problems.
     """
@@ -327,8 +574,9 @@ def copy_builtin_assets(out, edition="both", asset_root=None):
     if not report["ready"]:
         raise BuiltinAssetsError(report)
     destination = Path(out).resolve()
-    selected = [name for name, kind, _ in BUILTIN_FILES
-                if edition == "all" or edition == kind or edition == "both" and kind in ("teaching", "regression")]
+    selected = [record["file"] for record in report["files"]
+                if edition == "all" or edition == record["edition"]
+                or edition == "both" and record["edition"] in ("teaching", "regression")]
     destination.mkdir(parents=True, exist_ok=True)
     staged = []
     try:
@@ -348,7 +596,7 @@ def copy_builtin_assets(out, edition="both", asset_root=None):
 
 
 def refresh_builtin_manifest(asset_root=None):
-    """Explicit maintainer action after generating all three static HTML files."""
+    """Explicit maintainer action after validating every declared static part."""
     report, _ = _inspect_assets(asset_root, check_manifest=False)
     if not report["ready"]:
         raise BuiltinAssetsError(report)
@@ -357,9 +605,13 @@ def refresh_builtin_manifest(asset_root=None):
         version = re.search(r"当前更新[：:]\s*`([^`]+)`", instructions)
     except OSError:
         version = None
-    manifest = dict(schema_version=1, skill_version=version.group(1) if version else "unversioned",
+    manifest = dict(schema_version=2, skill_version=version.group(1) if version else "unversioned",
                     generated_at_utc=datetime.now(timezone.utc).isoformat(timespec="seconds"),
-                    files={record["file"]: {key: record[key] for key in ("edition", "sha256", "bytes", "case_count")}
+                    max_file_bytes=MAX_FILE_BYTES, file_size_rule="bytes < 10000000",
+                    editions=report["editions"],
+                    files={record["file"]: {key: record[key] for key in ("edition", "sha256", "bytes", "case_count",
+                                                                        "local_case_count", "catalog_case_count",
+                                                                        "part_index", "part_count")}
                            for record in report["files"]})
     target = Path(report["manifest_path"])
     temporary = _stage_bytes(target, (json.dumps(manifest, ensure_ascii=False, indent=2) + "\n").encode("utf-8"))
@@ -376,7 +628,9 @@ def _print_status(report):
         if "entry_path" in report:
             print("打开入口：" + report["entry_path"])
         for record in report["files"]:
-            print("打开文件：" + record["path"] + "（" + str(record["case_count"]) + " 个案例）")
+            print("打开分册：" + record["path"] + "（本册 " + str(record["case_count"])
+                  + " 个案例，完整目录 " + str(record["catalog_case_count"]) + " 个）")
+        print("请将同一课程的全部分册保留在同一目录；下拉列表可切换完整课程。")
         return
     if report["missing"]:
         print("缺失文件：" + "、".join(report["missing"]))
@@ -399,7 +653,7 @@ def main(argv=None):
     action.add_argument("--out", type=Path, help="验证后逐字节复制选中的内置 HTML")
     action.add_argument("--refresh-manifest", action="store_true", help="维护者：检查静态文件后明确更新清单")
     parser.add_argument("--edition", choices=EDITIONS, default="both",
-                        help="both 保留原两份；all 复制三份；textbook 仅复制68组教材完整例题与方法")
+                        help="both 复制教学与复杂模型的全部分册；all 复制三类课程全部分册；textbook 复制68组教材全部分册")
     parser.add_argument("--asset-root", type=Path, help="指定内置资源目录；默认相对本脚本定位 assets/builtin")
     args = parser.parse_args(argv)
     try:

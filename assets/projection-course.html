@@ -15,7 +15,7 @@
     button, select { -webkit-tap-highlight-color: transparent; }
     button { color: inherit; cursor: pointer; }
     button:disabled { cursor: default; color: #98989e; background: #f0f0f3; border-color: #ececf0; }
-    button:focus-visible, select:focus-visible, summary:focus-visible, iframe:focus-visible { outline: 3px solid var(--blue); outline-offset: 3px; }
+    button:focus-visible, select:focus-visible, summary:focus-visible, iframe:focus-visible, a:focus-visible { outline: 3px solid var(--blue); outline-offset: 3px; }
     h1, h2, h3, p { overflow-wrap: anywhere; }
     h1 { margin: 0; font-size: clamp(27px, 4vw, 40px); font-weight: 650; line-height: 1.2; letter-spacing: -.035em; }
     h2 { margin: 0; font-size: 22px; font-weight: 620; line-height: 1.35; letter-spacing: -.015em; }
@@ -26,6 +26,12 @@
     .eyebrow { margin: 0 0 9px; color: var(--blue); font-size: 16px; font-weight: 600; }
     .subtitle { max-width: 70ch; margin-top: 10px; color: var(--muted); line-height: 1.65; }
     .source-note { margin-top: 10px; color: var(--muted); font-size: 16px; line-height: 1.6; }
+    .course-parts { margin-bottom: 14px; padding: 15px 18px; border: 1px solid var(--line); border-radius: 16px; background: var(--paper); }
+    .part-status { font-weight: 600; color: var(--blue); }
+    .part-note { margin-top: 6px; color: var(--muted); font-size: 15px; }
+    .part-links { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+    .part-links a { display: block; max-width: 100%; min-height: 44px; padding: 10px 12px; border: 1px solid #dce4ed; border-radius: 10px; color: #0068cf; background: #f0f6fe; text-decoration: none; overflow-wrap: anywhere; font-size: 15px; }
+    .part-links a[aria-current="page"] { color: #fff; background: var(--blue); border-color: var(--blue); }
     .chooser { padding: 14px; background: var(--paper); border: 1px solid var(--line); border-radius: 18px; }
     .case-field { display: block; min-width: 0; }
     .case-field-label { display: block; margin-bottom: 7px; font-size: 16px; font-weight: 550; }
@@ -132,6 +138,11 @@
       <p class="subtitle" id="course-subtitle"></p>
       <p class="source-note" id="course-source"></p>
     </header>
+    <section class="course-parts" id="course-parts" aria-label="课程分册" hidden>
+      <p class="part-status" id="part-status"></p>
+      <p class="part-note">下拉列表保留全部案例；跨册选择会打开对应文件。请把本课程的全部分册放在同一文件夹，每册均可离线学习本册内容。</p>
+      <nav class="part-links" id="part-links" aria-label="打开课程分册"></nav>
+    </section>
     <section class="chooser" aria-label="选择投影案例">
       <label class="case-field" for="case-select"><span class="case-field-label" id="case-select-label">选择案例</span><select id="case-select" aria-describedby="case-count"></select></label>
       <div class="case-navigation" aria-label="切换案例">
@@ -186,7 +197,8 @@
     const pages = value => Array.isArray(value) ? value.map(text).join("、") : text(value);
     const textList = value => (Array.isArray(value) ? value : []).map(text).map(item => item.trim()).filter(Boolean);
     const formatValue = value => value === undefined ? "未提供" : typeof value === "string" ? value : JSON.stringify(value, null, 2);
-    let data, cases, index = -1, loading = false, frame = byId("lesson-frame"), loadNumber = 0, slowTimer = null;
+    const safePartName = value => typeof value === "string" && /^[A-Za-z0-9][A-Za-z0-9_-]*\.html$/.test(value);
+    let data, cases, packaging = null, localCases, index = -1, loading = false, frame = byId("lesson-frame"), loadNumber = 0, slowTimer = null;
 
     function showLoadError(message, allowRetry) {
       loading = false;
@@ -202,9 +214,32 @@
       cases = data.cases;
       const ids = new Set();
       for (const item of cases) {
-        if (!item || typeof item.id !== "string" || !item.id || ids.has(item.id) || typeof item.title !== "string" || typeof item.document !== "string" || !item.document.trim()) throw new Error("Invalid case");
+        if (!item || typeof item.id !== "string" || !item.id || ids.has(item.id) || typeof item.title !== "string") throw new Error("Invalid case");
         ids.add(item.id);
       }
+      if (data.packaging !== undefined) {
+        packaging = data.packaging;
+        if (!packaging || packaging.schema_version !== 1 || packaging.max_file_bytes !== 10000000 || !Array.isArray(packaging.parts) || !packaging.parts.length || packaging.part_count !== packaging.parts.length || !Number.isInteger(packaging.part_index) || packaging.part_index < 1 || packaging.part_index > packaging.part_count || !safePartName(packaging.entry) || !safePartName(packaging.current)) throw new Error("Invalid volumes");
+        const names = new Set(), ordered = [], owner = new Map();
+        for (const part of packaging.parts) {
+          if (!part || !safePartName(part.file) || names.has(part.file) || !Array.isArray(part.case_ids) || !part.case_ids.length || part.case_start !== ordered.length + 1 || part.case_end !== ordered.length + part.case_ids.length) throw new Error("Invalid volume mapping");
+          names.add(part.file);
+          for (const id of part.case_ids) {
+            if (!ids.has(id) || owner.has(id)) throw new Error("Invalid volume case");
+            ordered.push(id); owner.set(id, part.file);
+          }
+        }
+        if (packaging.parts[0].file !== packaging.entry || packaging.parts[packaging.part_index - 1].file !== packaging.current || ordered.length !== cases.length || cases.some((item, position) => item.id !== ordered[position])) throw new Error("Invalid catalog order");
+        for (const item of cases) {
+          if (!safePartName(item.part_file) || item.part_file !== owner.get(item.id)) throw new Error("Invalid case location");
+          const local = item.part_file === packaging.current;
+          if (local ? typeof item.document !== "string" || !item.document.trim() : Object.prototype.hasOwnProperty.call(item, "document")) throw new Error("Invalid local lesson");
+        }
+      } else if (cases.some(item => typeof item.document !== "string" || !item.document.trim())) {
+        throw new Error("Missing lesson");
+      }
+      localCases = cases.filter(item => typeof item.document === "string" && item.document.trim());
+      if (!localCases.length) throw new Error("Empty volume");
     } catch (_) {
       byId("case-title").textContent = "课件数据暂不可用";
       for (const id of ["case-select", "case-prev", "case-next"]) byId(id).disabled = true;
@@ -216,6 +251,17 @@
     const isRegression = edition === "regression";
     const isTextbook = edition === "textbook";
     const hasSourceSummary = isRegression || isTextbook;
+    if (packaging && packaging.part_count > 1) {
+      byId("course-parts").hidden = false;
+      byId("part-status").textContent = "第 " + packaging.part_index + " / " + packaging.part_count + " 册 · 本册 " + localCases.length + " 个案例 · 全目录 " + cases.length + " 项";
+      packaging.parts.forEach((part, position) => {
+        const link = document.createElement("a");
+        link.href = part.file + "#case=" + encodeURIComponent(part.case_ids[0]);
+        link.textContent = "第 " + (position + 1) + " 册 · " + text(part.title) + " · " + part.case_start + "–" + part.case_end;
+        if (part.file === packaging.current) link.setAttribute("aria-current", "page");
+        byId("part-links").appendChild(link);
+      });
+    }
     byId("course-edition").textContent = isRegression ? "机械制图 · 复杂模型测试" : isTextbook ? "机械制图 · 教材完整例题" : "机械制图 · 投影原理";
     byId("course-title").textContent = text(data.title) || "投影原理课件";
     byId("course-subtitle").textContent = text(data.subtitle);
@@ -248,6 +294,7 @@
       const option = document.createElement("option");
       option.value = item.id;
       option.textContent = String(position + 1).padStart(2, "0") + " · " + text(item.title).replace(/^\d{2}\s*·\s*/, "");
+      if (packaging && packaging.part_count > 1) option.textContent += " · 第" + (packaging.parts.findIndex(part => part.file === item.part_file) + 1) + "册";
       const groupLabel = hasSourceSummary ? text(item.source_group).trim() : "";
       // Group consecutive cases so the native list and previous/next controls
       // retain the exact order of the supplied case data.
@@ -445,11 +492,31 @@
       }, 6000);
     }
 
-    function selectCase(value) {
+    function caseFromHash() {
+      const value = new URLSearchParams(window.location.hash.slice(1)).get("case");
+      return cases.some(item => item.id === value) ? value : null;
+    }
+    function selectCase(value, historyMode = "push") {
       const position = typeof value === "string" ? cases.findIndex(item => item.id === value) : value;
       if (!Number.isInteger(position) || position < 0 || position >= cases.length) throw new RangeError("Unknown course case");
       index = position;
       const item = cases[index];
+      if (packaging && item.part_file !== packaging.current) {
+        loading = true;
+        byId("case-select").value = item.id;
+        byId("loading-state").hidden = false;
+        byId("loading-text").textContent = "正在打开对应分册…请将全部分册保存在同一文件夹。";
+        const target = item.part_file + "#case=" + encodeURIComponent(item.id);
+        if (historyMode === "replace") window.location.replace(target);
+        else window.location.assign(target);
+        return item.id;
+      }
+      const hash = "#case=" + encodeURIComponent(item.id);
+      if (historyMode !== "none" && window.location.hash !== hash) {
+        // Fragment-only history works under file:// and needs no server.
+        try { window.history[historyMode === "replace" ? "replaceState" : "pushState"](null, "", hash); }
+        catch (_) { /* Isolated file viewers can still use the in-page selector. */ }
+      }
       byId("case-select").value = item.id;
       byId("case-count").textContent = (index + 1) + " / " + cases.length;
       byId("case-number").textContent = isTextbook && text(item.example_number).trim() ? "例 " + text(item.example_number).trim() : (isTextbook ? "补充方法 " : "案例 ") + String(index + 1).padStart(2, "0");
@@ -474,16 +541,31 @@
     }
     function previousCase() { if (index > 0) return selectCase(index - 1); return cases[index].id; }
     function nextCase() { if (index + 1 < cases.length) return selectCase(index + 1); return cases[index].id; }
-    function reloadCase() { return selectCase(index); }
+    function reloadCase() { return selectCase(index, "none"); }
     byId("case-select").addEventListener("change", event => selectCase(event.target.value));
     byId("case-prev").addEventListener("click", previousCase);
     byId("case-next").addEventListener("click", nextCase);
     byId("case-reload").addEventListener("click", reloadCase);
     window.projectionCourse = Object.freeze({
       selectCase, previousCase, nextCase, reloadCase,
-      getState: () => ({edition, index, caseId: index < 0 ? null : cases[index].id, count: cases.length, loading})
+      getState: () => ({edition, index, caseId: index < 0 ? null : cases[index].id, count: cases.length, loading,
+        part: packaging ? packaging.part_index : 1, partCount: packaging ? packaging.part_count : 1, localCount: localCases.length})
     });
-    selectCase(0);
+    const restoreCase = () => {
+      const requested = caseFromHash() || localCases[0].id;
+      if (index < 0 || cases[index].id !== requested) selectCase(requested, "none");
+      else byId("case-select").value = requested;
+    };
+    const restoreHistory = () => {
+      restoreCase();
+      // Browsers restore persisted form values after pageshow/popstate. Keep
+      // the selector aligned with the URL and lesson after that restoration.
+      window.setTimeout(restoreCase, 0);
+    };
+    window.addEventListener("pageshow", restoreHistory);
+    window.addEventListener("popstate", restoreHistory);
+    window.addEventListener("hashchange", restoreHistory);
+    selectCase(caseFromHash() || localCases[0].id, "replace");
   })();
   </script>
 </body>

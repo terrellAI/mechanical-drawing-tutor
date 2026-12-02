@@ -12,8 +12,6 @@ Regression specimens reuse or adapt identified complex textbook/skill models.
 from __future__ import annotations
 import argparse
 from copy import deepcopy
-import hashlib
-from html.parser import HTMLParser
 import json
 import math
 from pathlib import Path
@@ -21,7 +19,8 @@ import tempfile
 
 from projection_curriculum import curriculum_specs, regression_specs
 from projection_geometry import project_point, miter_route
-from interactive_lesson import write_lesson, validate_lesson, _safe_json
+from interactive_lesson import write_lesson, validate_lesson
+from course_packaging import read_course_payload, write_course_bundle, validation_report
 
 ROOT = Path(__file__).resolve().parent.parent
 BLACK, BLUE, ORANGE = '#18212b', '#1678b9', '#c88122'
@@ -549,26 +548,7 @@ def write_course(specs,out_path,edition='teaching'):
                        coverage=dict(numbered_examples=len(numbers),supplemental_families=len(cases)-len(numbers),
                                      chapter3_numbers=[n for n in numbers if n.startswith('3-')],
                                      chapter4_numbers=[n for n in numbers if n.startswith('4-')]))
-    template=(ROOT/'assets/projection-course.html').read_text(encoding='utf-8')
-    if template.count('__COURSE_DATA__')!=1:raise ValueError('The course template data marker must be unique')
-    output=Path(out_path);output.parent.mkdir(parents=True,exist_ok=True)
-    output.write_text(template.replace('__COURSE_DATA__',_safe_json(payload)),encoding='utf-8')
-    return output
-
-
-class _CourseParser(HTMLParser):
-    def __init__(self):super().__init__();self.capture=False;self.parts=[]
-    def handle_starttag(self,tag,attrs):
-        if tag=='script' and dict(attrs).get('id')=='course-data':self.capture=True
-    def handle_endtag(self,tag):
-        if tag=='script':self.capture=False
-    def handle_data(self,data):
-        if self.capture:self.parts.append(data)
-
-
-def read_course_payload(path):
-    parser=_CourseParser();parser.feed(Path(path).read_text(encoding='utf-8'))
-    return json.loads(''.join(parser.parts))
+    return write_course_bundle(payload, out_path)[0]
 
 
 def main(argv=None):
@@ -584,12 +564,7 @@ def main(argv=None):
     if args.edition in ('all','textbook'):
         from projection_textbook_cases import textbook_specs
         outputs.append(write_course(textbook_specs(),args.out/'projection_textbook_cases_ch3_ch4.html','textbook'))
-    report=dict(status='passed',source_printed_pages=[67,175],coordinate_convention='existing skill: x right, y back, z up',outputs=[])
-    for path in outputs:
-        data=read_course_payload(path)
-        report['outputs'].append(dict(file=path.name,bytes=path.stat().st_size,sha256=hashlib.sha256(path.read_bytes()).hexdigest(),
-                                      case_count=len(data['cases']),check_count=sum(len(c['checks']) for c in data['cases']),
-                                      all_checks_passed=all(c['passed'] for case in data['cases'] for c in case['checks'])))
+    report=validation_report(outputs)
     (args.out/'projection_validation.json').write_text(json.dumps(report,ensure_ascii=False,indent=2),encoding='utf-8')
     print(json.dumps(report,ensure_ascii=False,indent=2),flush=True)
     return 0

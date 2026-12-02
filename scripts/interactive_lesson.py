@@ -19,9 +19,11 @@ import tempfile
 try:
     from . import render_scene
     from .mesh_export import validate_primitives_model, primitive_model_payload
+    from .course_packaging import MAX_FILE_BYTES
 except ImportError:
     import render_scene
     from mesh_export import validate_primitives_model, primitive_model_payload
+    from course_packaging import MAX_FILE_BYTES
 
 
 VIEW_KEYS = frozenset(("front", "left", "right", "top", "bottom", "rear", "iso", "guide"))
@@ -390,15 +392,20 @@ def write_lesson(lesson, out_path, mode="full"):
         raise RuntimeError("interactive template must contain exactly one viewer marker")
     viewer=(template.parent/"cad-viewer.js").read_text(encoding="utf-8") if "model3d" in payload else ""
     html=html.replace(viewer_marker,viewer)
+    raw = html.encode("utf-8")
+    size = len(raw)
+    if size >= MAX_FILE_BYTES:
+        raise ValueError(f"文件 {Path(out_path).name} 为 {size:,} 字节，达到或超过10,000,000字节（10MB）。"
+                         "请按教学阶段拆分为多个严格小于10MB的文件，再导出。")
     target = Path(out_path)
     if not target.name:
         raise ValueError("out_path must name an HTML file")
     target.parent.mkdir(parents=True, exist_ok=True)
     temporary = None
     try:
-        with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", prefix=".interactive-", suffix=".html", dir=target.parent, delete=False) as handle:
+        with tempfile.NamedTemporaryFile(mode="wb", prefix=".interactive-", suffix=".html", dir=target.parent, delete=False) as handle:
             temporary = Path(handle.name)
-            handle.write(html)
+            handle.write(raw)
         temporary.replace(target)
     finally:
         if temporary is not None and temporary.exists():

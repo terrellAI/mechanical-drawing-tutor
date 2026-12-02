@@ -6,23 +6,34 @@
 
 `mechanical-drawing-tutor` 是面向机械制图、工程制图和画法几何学习的 AI Skill。它指导支持 `SKILL.md` 的 AI 工具读题、建立几何模型、解释投影关系，并生成可在手机上查看的单文件 HTML 课件。
 
-当前版本：`2026.12.02-projection.3`。三份随附课件可独立离线使用；固定课程的本地生成同样不调用 AI。
+当前版本：`2026.12.02-projection.4`。三类随附课程分为六个HTML分册，每个文件严格小于10MB；查看和使用均可离线完成，固定课程的本地生成同样不调用 AI。
 
 ## 内置离线功能：安装后直接打开
 
 [打开学习入口](assets/builtin/index.html) · [第3—4章投影教学](assets/builtin/projection_teaching_ch3_ch4.html) · [教材完整例题与方法](assets/builtin/projection_textbook_cases_ch3_ch4.html) · [20个复杂模型测试](assets/builtin/projection_test_cases_20.html)
 
-三份HTML随技能安装，是可独立使用的成品：
+三类课程随技能安装，直接打开即可学习：
 
-| 课件 | 内容 |
+| 课件 | 内容 | 分册 |
+| --- | --- | --- |
+| 基础投影教学 | 原有36个知识点单元，包含真实点、直线和零厚度平面三维。 | 1册：36个单元 |
+| 教材完整例题与方法 | 40道完整编号例题＋28组补充方法，共68个任务族。 | 3册：第3章39组、第4章上14组、第4章下15组 |
+| 复杂模型测试 | 原有20个复杂实体：12个教材结构、8个Skill模型。 | 2册：教材模型12例、Skill模型8例 |
+
+下载或复制后直接用浏览器打开，逐笔播放、案例切换、三维操作及已附STEP下载均不依赖AI调用、Python、CAD软件、服务器或网络。GitHub页面只显示源码时，下载对应HTML分册后打开即可。教材例题与复杂模型各自有独立入口，新增基础题不会替代20个复杂实体。
+
+**每个交付文件必须严格小于10MB（10,000,000字节）；达到或超过该字节数均不得交付。** 每册保留所属课程的完整下拉目录：复杂模型仍为20项，教材例题仍为68项。选到其他册的案例时，页面会打开同文件夹里的对应HTML并定位案例；本册案例的三维、逐笔过程和已附STEP全部内嵌。请将同课程的全部分册保留在同一文件夹；单独一册可使用本册案例。
+
+| 文件 | 内嵌案例 |
 | --- | --- |
-| 基础投影教学 | 原有36个知识点单元，包含真实点、直线和零厚度平面三维。 |
-| 教材完整例题与方法 | 40道完整编号例题＋28组补充方法，共68个任务族。 |
-| 复杂模型测试 | 原有20个复杂实体：12个教材结构、8个Skill模型。 |
+| [projection_teaching_ch3_ch4.html](assets/builtin/projection_teaching_ch3_ch4.html) | 教学单元1—36 |
+| [projection_textbook_cases_ch3_ch4.html](assets/builtin/projection_textbook_cases_ch3_ch4.html) | 教材目录1—39：第3章 |
+| [projection_textbook_cases_ch3_ch4_part_02.html](assets/builtin/projection_textbook_cases_ch3_ch4_part_02.html) | 教材目录40—53：例4-1至4-14 |
+| [projection_textbook_cases_ch3_ch4_part_03.html](assets/builtin/projection_textbook_cases_ch3_ch4_part_03.html) | 教材目录54—68：例4-15至4-17及12组补充方法 |
+| [projection_test_cases_20.html](assets/builtin/projection_test_cases_20.html) | 复杂模型1—12：教材来源 |
+| [projection_test_cases_20_part_02.html](assets/builtin/projection_test_cases_20_part_02.html) | 复杂模型13—20：Skill来源 |
 
-下载或复制后直接用浏览器打开，逐笔播放、案例切换、三维操作及已附STEP下载均不依赖AI调用、Python、CAD软件、服务器或网络。GitHub页面只显示源码时，下载HTML后打开即可。教材例题页和复杂模型页各自独立，新增基础题不会替代20个复杂实体。
-
-安装完成及每次新的用户级调用时先检查三份文件：已有就给直接入口；缺失则列出具体文件，未授权补齐时提示是否补齐。本轮已明确请求打开、导出或生成的，直接执行，不重复询问。固定课程由已安装依赖环境中的本地程序生成，不调用AI、在线API或CDN；查看成品无需配置生成环境。
+安装完成及每次新的用户级调用时先检查三个课程入口、全部分册和校验清单：完整就给直接入口；缺失则列出具体文件，未授权补齐时提示是否补齐。本轮已明确请求打开、导出或生成的，直接执行，不重复询问。固定课程由已安装依赖环境中的本地程序生成，不调用AI、在线API或CDN；查看成品无需配置生成环境。
 
 若要用标准库脚本导出副本：
 
@@ -32,7 +43,7 @@ python -S scripts/builtin_projection.py --out output/courses --edition all
 python -S scripts/builtin_projection.py --out output/textbook --edition textbook
 ```
 
-不传`--edition`或使用`both`继续只导出原36教学与20模型两份。直接通过文件管理器复制HTML也可，无需Python。
+`all`导出三类课程的全部六册；`textbook`导出教材三册。不传`--edition`或使用`both`继续选择原36教学与20复杂模型两类课程，并带齐所需三册。直接通过文件管理器复制同课程的全部HTML也可，无需Python。
 
 **免费下载 · 免费技术支持**
 
@@ -59,7 +70,7 @@ python -S scripts/builtin_projection.py --out output/textbook --edition textbook
 - **辅助线**：默认保留，可随时关闭；实体虚线和中心线继续显示。
 - **三维操作**：旋转、平移、缩放、适应全图、七个常用视向、正交/透视切换。
 - **三维显示**：银灰着色带边线、着色、线框；采用常见 CAD 视窗风格。
-- **离线查看**：图形、数据、渲染代码和对应 STEP 附件内嵌于一个 HTML，不依赖 CDN 或旁边的模型文件。
+- **离线查看**：每册的图形、数据、渲染代码和对应 STEP 附件内嵌于本册 HTML；多案例课程自动分册，每个文件严格小于10MB，不依赖 CDN 或旁边的模型文件。
 - **教材核对**：题号、图号、印刷页、已知条件、作图步骤、可展开答案和几何核验随例显示。
 - **逐次换面**：选择每轮三维结果，重放真实新面立起与投射；二维保留显式投影轴、逐点有向量距及逆传。
 
@@ -126,7 +137,7 @@ DRAWING_PYTHON="$PWD/.venv/bin/python"
 
 ## 第一次使用，可以这样提问
 
-安装成功以及每次新的用户级调用时，先检查三份内置HTML。已有时给直接入口；缺失且尚未授权补齐时提示是否补齐。同一任务保留已作出的选择。安装成功后还会用实际测试模型给出补图、辅助线、分步提示、作业检查、变体练习和STEP导出的可复制示例；这些是可选AI用法，使用课件本身无需AI。
+安装成功以及每次新的用户级调用时，先检查三类课程的入口、全部分册与校验清单。完整时给直接入口；尚无具体选择时提示是否先打开投影教学、教材例题或20模型测试；缺失且尚未授权补齐时提示是否补齐。同一任务保留已作出的选择。安装成功后还会用实际测试模型给出补图、辅助线、分步提示、作业检查、变体练习和STEP导出的可复制示例；这些是可选AI用法，使用课件本身无需AI。
 
 ### 第3—4章基础投影课件
 
@@ -135,6 +146,7 @@ DRAWING_PYTHON="$PWD/.venv/bin/python"
 再输出带下拉列表的20个复杂模型测试 HTML，
 使用教材复杂截交/相贯结构及skill已有复杂模型。
 点、直线和零厚度平面也需要可旋转的真实三维图。
+每个文件严格小于10MB，带齐分册并保留完整案例下拉列表。
 ```
 
 也可在已配置好运行环境后直接执行：
@@ -143,7 +155,7 @@ DRAWING_PYTHON="$PWD/.venv/bin/python"
 python scripts/projection_teaching.py --out output/projection-foundations
 ```
 
-生成 `projection_teaching_ch3_ch4.html`（36个基础教学单元）和 `projection_test_cases_20.html`（20个复杂模型，含逐例用法）。每个文件可独立离线打开；坐标与默认视角沿用原课件，不另加翻转。课程内容、教材页码、适用条件与核验方法见[生成说明](references/projection-teaching.md)、[第3—4章规则](references/projection-chapters-3-4.md)和[复杂模型目录与调用示例](references/complex-model-tests.md)。
+生成 `projection_teaching_ch3_ch4.html`（36个基础教学单元），以及 `projection_test_cases_20.html`、`projection_test_cases_20_part_02.html`（合计20个复杂模型，含逐例用法）。每个文件严格小于10MB，本册案例可独立离线打开，跨册选题需要相邻分册；坐标与默认视角沿用原课件，不另加翻转。课程内容、教材页码、适用条件与核验方法见[生成说明](references/projection-teaching.md)、[第3—4章规则](references/projection-chapters-3-4.md)和[复杂模型目录与调用示例](references/complex-model-tests.md)。
 
 ### 教材完整例题：68个任务族
 

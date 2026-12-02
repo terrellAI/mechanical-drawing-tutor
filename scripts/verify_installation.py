@@ -226,7 +226,7 @@ def main(argv=None):
         print(f"Report: {report_path}")
     if summary["status"] == "passed":
         print("内置离线入口：" + str(ROOT/"assets/builtin/index.html"))
-        print("三份内置HTML已齐全：36单元投影教学、68组教材例题与方法、20个复杂模型。本轮有明确请求时直接打开或导出对应文件；否则可选择先查看哪一份。")
+        print("三类课程入口及全部分册已齐全：36单元投影教学、68组教材例题与方法、20个复杂模型。请将同一课程的完整分册保留在同一目录；本轮有明确请求时直接打开或导出对应课程。")
         print("安装后的用法示例（均对应20案例下拉列表中的真实模型）：")
         for item in installation_usage_examples():
             print(item['label']+'：'+item['prompt'])

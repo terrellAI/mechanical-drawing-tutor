@@ -1,6 +1,6 @@
 # 第3—4章教材完整例题与换面作图
 
-版本：`2026.12.02-projection.3`。本页说明68个教材任务族的来源、作图约束与使用入口；逐题条件见[公开来源索引](textbook-source-index.json)。
+版本：`2026.12.02-projection.4`。本页说明68个教材任务族的来源、作图约束与分册入口；逐题条件见[公开来源索引](textbook-source-index.json)。
 
 ## 目录
 
@@ -15,7 +15,7 @@
 
 ## 范围与计数
 
-保留原36单元基础教学和20个复杂实体模型，新增独立的教材例题页：
+保留原36单元基础教学和20个复杂实体模型，教材例题有独立入口，按三册提供：
 
 | 范围 | 完整编号例题 | 补充方法/构造 | 任务族合计 |
 | --- | --- | --- | --- |
@@ -31,7 +31,15 @@
 
 直接打开 [教材完整例题HTML](../assets/builtin/projection_textbook_cases_ch3_ch4.html)，或从[统一学习入口](../assets/builtin/index.html)进入。下拉列表按来源分组；标题卡显示教材页码、图号、已知条件和核验重点。正文列出作图步骤，最终答案默认收起，按需展开。
 
-安装完成及每次新的用户级调用先检查三份固定HTML：
+| 分册 | 内嵌范围 | 文件 |
+| --- | --- | --- |
+| 第1册：第3章 | 目录1—39：23道编号题与16组补充方法 | [projection_textbook_cases_ch3_ch4.html](../assets/builtin/projection_textbook_cases_ch3_ch4.html) |
+| 第2册：第4章上 | 目录40—53：例4-1至4-14 | [projection_textbook_cases_ch3_ch4_part_02.html](../assets/builtin/projection_textbook_cases_ch3_ch4_part_02.html) |
+| 第3册：第4章下 | 目录54—68：例4-15至4-17及12组补充方法 | [projection_textbook_cases_ch3_ch4_part_03.html](../assets/builtin/projection_textbook_cases_ch3_ch4_part_03.html) |
+
+每册严格小于10MB（10,000,000字节），达到或超过阈值均须拆分后再交付。各册保留完整68项目录、原顺序和案例说明。选到其他册案例时，自动打开同目录对应文件并定位案例；请将三册放在同一文件夹。单册内嵌本册的逐笔过程、三维和已附STEP，可直接离线使用本册案例。
+
+安装完成及每次新的用户级调用先检查三个课程入口、所有分册和校验清单：
 
 ```bash
 python -S scripts/builtin_projection.py --status
@@ -39,7 +47,7 @@ python -S scripts/builtin_projection.py --out output/textbook --edition textbook
 python -S scripts/builtin_projection.py --out output/courses --edition all
 ```
 
-`both`及默认导出继续只复制原36教学与20复杂模型两份；`all`复制三份；`textbook`只复制68任务族页。导出是校验后的原字节复制，只需标准库，也可直接用文件管理器复制。用户已明确要求打开、导出或补齐时直接执行；同一任务不重复询问。缺失且尚未授权补齐时才提示是否补齐具体文件。
+`both`及默认导出继续选择原36教学与20复杂模型两类课程，复制其全部三册；`all`复制三类课程的全部六册；`textbook`复制教材全部三册。导出是校验后的原字节复制，只需标准库，也可直接用文件管理器复制。用户已明确要求打开、导出或补齐时直接执行；同一任务不重复询问。缺失且尚未授权补齐时才提示是否补齐具体分册或清单。
 
 课件运行不需要AI、服务器、Python、CAD库或网络。固定课程的维护生成同样使用本地确定性程序，不调用AI、在线API或CDN；生成前须已经安装所需依赖。页面内的三条教材用法提问只是额外辅导入口。
 
@@ -174,7 +182,7 @@ python scripts/projection_teaching.py --edition all --out output/all-courses
 | `projection_textbook_ch3_basic.basic_cases()` | 第3章前12题，含子问与两解 |
 | `projection_textbook_ch3_transform.transform_cases()` | 后半章编号题、换面/旋转方法及直接度量构型 |
 | `projection_plane_change.change_plane / inverse_change` | 通用当前体系换面与逆传 |
-| `builtin_projection.verify_builtin_assets()` | 标准库只读校验三份固定课程与清单 |
+| `builtin_projection.verify_builtin_assets()` | 标准库只读校验三类课程全部分册严格小于10MB、案例归属与清单 |
 
 逐题核验几何关系、真实曲面/有限域、解支、投影对应、换面有向距离和逆传闭环。再分别验证课程封装、播放器、三维逐轮结果及手机布局。数值检查通过不等于真实浏览器或手机实机验收；课程外壳的独立浏览器测试也不代替实际几何课件检查。
 

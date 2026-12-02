@@ -2,7 +2,9 @@
 import hashlib
 import importlib.util
 import json
+from copy import deepcopy
 from pathlib import Path
+import re
 import subprocess
 import sys
 import tempfile
@@ -14,6 +16,10 @@ TEACHING = "projection_teaching_ch3_ch4.html"
 REGRESSION = "projection_test_cases_20.html"
 TEXTBOOK = "projection_textbook_cases_ch3_ch4.html"
 ALL_FILES = (TEACHING, REGRESSION, TEXTBOOK)
+REGRESSION_2 = "projection_test_cases_20_part_02.html"
+TEXTBOOK_2 = "projection_textbook_cases_ch3_ch4_part_02.html"
+TEXTBOOK_3 = "projection_textbook_cases_ch3_ch4_part_03.html"
+SPLIT_FILES = (TEACHING, REGRESSION, REGRESSION_2, TEXTBOOK, TEXTBOOK_2, TEXTBOOK_3)
 TEXTBOOK_NUMBERS = [f"3-{n}" for n in range(1, 24)] + [f"4-{n}" for n in range(1, 18)]
 
 
@@ -46,21 +52,59 @@ def course_fixture(edition):
     return course
 
 
-def write_bundle(root, payloads=None):
+def fixture_payload(path):
+    text = path.read_text(encoding="utf-8")
+    return json.loads(re.search(r'id="course-data">(.*?)</script>', text, re.S)[1])
+
+
+def split_fixture(entry, payload, sizes):
+    parts, start = [], 0
+    for index, size in enumerate(sizes, 1):
+        filename = entry if index == 1 else entry[:-5] + f"_part_{index:02d}.html"
+        parts.append(dict(file=filename, title="分册 " + str(index),
+                          case_ids=[case["id"] for case in payload["cases"][start:start+size]],
+                          case_start=start+1, case_end=start+size))
+        start += size
+    assert start == len(payload["cases"])
+    assigned = {case_id: part["file"] for part in parts for case_id in part["case_ids"]}
+    output = {}
+    for index, part in enumerate(parts, 1):
+        course = deepcopy(payload)
+        course["packaging"] = dict(schema_version=1, entry=entry, current=part["file"],
+                                   part_index=index, part_count=len(parts), max_file_bytes=10_000_000,
+                                   parts=deepcopy(parts))
+        for case in course["cases"]:
+            case["part_file"] = assigned[case["id"]]
+            if case["part_file"] != part["file"]:
+                case.pop("document", None)
+        output[part["file"]] = course
+    return output
+
+
+def write_bundle(root, payloads=None, part_sizes=None):
     root.mkdir(parents=True, exist_ok=True)
     payloads = {TEACHING: course_fixture("teaching"), REGRESSION: course_fixture("regression"),
                 TEXTBOOK: course_fixture("textbook"), **(payloads or {})}
     for name, payload in payloads.items():
-        (root / name).write_bytes(embedded_document("course-data", payload).encode("utf-8"))
+        sizes = (part_sizes or {}).get(payload["edition"], [len(payload["cases"])])
+        for filename, part in split_fixture(name, payload, sizes).items():
+            (root / filename).write_bytes(embedded_document("course-data", part).encode("utf-8"))
     write_fixture_manifest(root)
 
 
 def write_fixture_manifest(root):
-    files = {}
+    files, editions = {}, {}
     for name, edition, count in ((TEACHING, "teaching", 36), (REGRESSION, "regression", 20), (TEXTBOOK, "textbook", 68)):
-        data = (root / name).read_bytes()
-        files[name] = {"edition": edition, "sha256": hashlib.sha256(data).hexdigest(), "bytes": len(data), "case_count": count}
-    manifest = {"schema_version": 1, "skill_version": "fixture", "files": files}
+        parts = fixture_payload(root / name)["packaging"]["parts"]
+        editions[edition] = dict(entry=name, case_count=count, parts=[part["file"] for part in parts])
+        for index, part in enumerate(parts, 1):
+            data = (root / part["file"]).read_bytes()
+            local_count = len(part["case_ids"])
+            files[part["file"]] = dict(edition=edition, sha256=hashlib.sha256(data).hexdigest(), bytes=len(data),
+                                      case_count=local_count, local_case_count=local_count, catalog_case_count=count,
+                                      part_index=index, part_count=len(parts))
+    manifest = {"schema_version": 2, "skill_version": "fixture", "max_file_bytes": 10_000_000,
+                "editions": editions, "files": files}
     (root / "manifest.json").write_text(json.dumps(manifest, ensure_ascii=False), encoding="utf-8")
 
 
@@ -359,6 +403,211 @@ class BuiltinProjectionTests(unittest.TestCase):
         self.assertNotEqual(copied.returncode, 0)
         self.assertNotIn("Traceback", copied.stdout + copied.stderr)
         self.assertFalse(out.exists())
+
+    def write_split_bundle(self):
+        write_bundle(self.assets, part_sizes={"regression": [12, 8], "textbook": [39, 14, 15]})
+
+    def rewrite_part(self, name, payload, update_hash=True):
+        path = self.assets / name
+        path.write_bytes(embedded_document("course-data", payload).encode("utf-8"))
+        if update_hash:
+            manifest_path = self.assets / "manifest.json"
+            manifest = json.loads(manifest_path.read_text())
+            raw = path.read_bytes()
+            manifest["files"][name].update(sha256=hashlib.sha256(raw).hexdigest(), bytes=len(raw))
+            manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
+
+    def test_split_bundle_reports_physical_cases_and_preserves_global_catalogs(self):
+        self.write_split_bundle()
+        report = self.api.verify_builtin_assets(self.assets)
+        self.assertTrue(report["ready"], report)
+        self.assertEqual([record["file"] for record in report["files"]], list(SPLIT_FILES))
+        self.assertEqual([record["case_count"] for record in report["files"]], [36, 12, 8, 39, 14, 15])
+        self.assertEqual([record["catalog_case_count"] for record in report["files"]], [36, 20, 20, 68, 68, 68])
+        self.assertEqual([record["model3d_count"] for record in report["files"]], [36, 12, 8, 39, 14, 15])
+        self.assertEqual(report["editions"]["regression"]["case_count"], 20)
+        self.assertEqual(report["editions"]["textbook"]["parts"], [TEXTBOOK, TEXTBOOK_2, TEXTBOOK_3])
+
+    def test_split_copy_includes_every_selected_part_and_exact_bytes(self):
+        self.write_split_bundle()
+        selections = (("both", SPLIT_FILES[:3]), ("textbook", SPLIT_FILES[3:]), ("all", SPLIT_FILES))
+        for edition, expected in selections:
+            with self.subTest(edition=edition):
+                out = self.root / ("split-copy-" + edition)
+                paths = self.api.copy_builtin_assets(out, edition=edition, asset_root=self.assets)
+                self.assertEqual([Path(path).name for path in paths], list(expected))
+                self.assertEqual({path.name for path in out.iterdir()}, set(expected))
+                for path in paths:
+                    self.assertEqual(Path(path).read_bytes(), (self.assets / Path(path).name).read_bytes())
+
+    def test_declared_partition_counts_are_not_hardcoded(self):
+        write_bundle(self.assets, part_sizes={"teaching": [18, 18], "regression": [7, 7, 6], "textbook": [34, 34]})
+        report = self.api.verify_builtin_assets(self.assets)
+        self.assertTrue(report["ready"], report)
+        self.assertEqual([record["case_count"] for record in report["files"]], [18, 18, 7, 7, 6, 34, 34])
+        paths = self.api.copy_builtin_assets(self.root / "dynamic-parts", edition="all", asset_root=self.assets)
+        self.assertEqual(len(paths), 7)
+
+    def test_missing_part_is_named_without_marking_present_parts_invalid(self):
+        self.write_split_bundle()
+        (self.assets / TEXTBOOK_2).unlink()
+        manifest_before = (self.assets / "manifest.json").read_bytes()
+        report = self.api.verify_builtin_assets(self.assets)
+        self.assertEqual(report["status"], "missing", report)
+        self.assertEqual(report["missing"], [TEXTBOOK_2])
+        self.assertEqual(report["invalid"], [])
+        self.assertEqual([f["file"] for f in report["files"] if f["status"] == "missing"], [TEXTBOOK_2])
+        self.assertEqual(len(report["generation_commands"]), 1)
+        self.assertIn("--edition textbook", report["generation_command"])
+        with self.assertRaises(self.api.BuiltinAssetsError):
+            self.api.copy_builtin_assets(self.root / "missing-copy", edition="textbook", asset_root=self.assets)
+        self.assertFalse((self.root / "missing-copy").exists())
+        self.assertEqual((self.assets / "manifest.json").read_bytes(), manifest_before)
+
+    def test_manifest_keeps_siblings_discoverable_when_entry_is_missing(self):
+        self.write_split_bundle()
+        (self.assets / TEXTBOOK).unlink()
+        report = self.api.verify_builtin_assets(self.assets)
+        self.assertEqual(report["status"], "missing", report)
+        self.assertEqual(report["missing"], [TEXTBOOK])
+        self.assertEqual(report["invalid"], [])
+        present = {f["file"]: f for f in report["files"]}
+        self.assertEqual(present[TEXTBOOK_2]["status"], "ready")
+        self.assertEqual(present[TEXTBOOK_3]["status"], "ready")
+
+    def test_local_documents_must_be_present_once_in_the_declared_owner(self):
+        for damage in ("missing", "duplicate", "wrong-owner", "empty", "model"):
+            with self.subTest(damage=damage):
+                self.write_split_bundle()
+                course = fixture_payload(self.assets / REGRESSION_2)
+                if damage == "missing":
+                    course["cases"][12].pop("document")
+                elif damage == "duplicate":
+                    course["cases"][0]["document"] = course["cases"][12]["document"]
+                elif damage == "wrong-owner":
+                    course["cases"][12]["part_file"] = REGRESSION
+                elif damage == "empty":
+                    course["cases"][12]["document"] = ""
+                else:
+                    course["cases"][12]["document"] = embedded_document("lesson-data", {"model3d": {}})
+                self.rewrite_part(REGRESSION_2, course)
+                before = (self.assets / "manifest.json").read_bytes()
+                report = self.api.verify_builtin_assets(self.assets)
+                self.assertIn(REGRESSION_2, report["invalid"])
+                with self.assertRaises(self.api.BuiltinAssetsError):
+                    self.api.refresh_builtin_manifest(self.assets)
+                self.assertEqual((self.assets / "manifest.json").read_bytes(), before)
+
+    def test_full_catalog_and_packaging_must_agree_across_parts(self):
+        for damage in ("metadata", "missing-case", "case-order", "coverage", "range", "part-index"):
+            with self.subTest(damage=damage):
+                self.write_split_bundle()
+                course = fixture_payload(self.assets / TEXTBOOK_2)
+                if damage == "metadata":
+                    course["cases"][0]["title"] += " changed"
+                elif damage == "missing-case":
+                    course["cases"].pop()
+                elif damage == "case-order":
+                    course["cases"][0], course["cases"][1] = course["cases"][1], course["cases"][0]
+                elif damage == "coverage":
+                    course["packaging"]["parts"][1]["case_ids"][0] = course["packaging"]["parts"][0]["case_ids"][0]
+                elif damage == "range":
+                    course["packaging"]["parts"][1]["case_start"] -= 1
+                else:
+                    course["packaging"]["part_index"] = 1
+                self.rewrite_part(TEXTBOOK_2, course)
+                report = self.api.verify_builtin_assets(self.assets)
+                self.assertIn(TEXTBOOK_2, report["invalid"])
+                before = (self.assets / "manifest.json").read_bytes()
+                with self.assertRaises(self.api.BuiltinAssetsError):
+                    self.api.refresh_builtin_manifest(self.assets)
+                self.assertEqual((self.assets / "manifest.json").read_bytes(), before)
+
+    def test_cross_edition_references_are_rejected_without_reading_as_the_wrong_course(self):
+        for foreign_file in (TEXTBOOK, TEXTBOOK_2):
+            with self.subTest(foreign_file=foreign_file):
+                self.write_split_bundle()
+                course = fixture_payload(self.assets / REGRESSION)
+                course["packaging"]["parts"][1]["file"] = foreign_file
+                for case in course["cases"][12:]:
+                    case["part_file"] = foreign_file
+                self.rewrite_part(REGRESSION, course)
+                report = self.api.verify_builtin_assets(self.assets)
+                self.assertIn(REGRESSION, report["invalid"])
+                textbook = next(f for f in report["files"] if f["file"] == foreign_file)
+                self.assertEqual(textbook["edition"], "textbook")
+                self.assertEqual(textbook["status"], "ready")
+
+    def test_unsafe_part_names_are_rejected_before_path_or_url_access(self):
+        for name in ("../escape.html", "/tmp/escape.html", "https://example.com/course.html", "x\\escape.html", "中文.html", "part.html?x=1"):
+            with self.subTest(name=name):
+                self.write_split_bundle()
+                course = fixture_payload(self.assets / REGRESSION)
+                course["packaging"]["parts"][1]["file"] = name
+                for case in course["cases"][12:]:
+                    case["part_file"] = name
+                self.rewrite_part(REGRESSION, course)
+                report = self.api.verify_builtin_assets(self.assets)
+                self.assertIn(REGRESSION, report["invalid"])
+                self.assertNotIn(name, report["missing"])
+                self.assertTrue(all(Path(f["path"]).parent == self.assets for f in report["files"]))
+
+    def test_size_limit_is_enforced_even_with_matching_manifest_hash(self):
+        self.write_split_bundle()
+        path = self.assets / REGRESSION_2
+        raw = path.read_bytes()
+        path.write_bytes(raw + b" " * (10_000_001-len(raw)))
+        write_fixture_manifest(self.assets)
+        before = (self.assets / "manifest.json").read_bytes()
+        report = self.api.verify_builtin_assets(self.assets)
+        self.assertIn(REGRESSION_2, report["invalid"])
+        self.assertTrue(any("10,000,000" in error or "10000000" in error for error in report["errors"][REGRESSION_2]))
+        guidance = "；".join(report["errors"][REGRESSION_2])
+        self.assertIn(REGRESSION_2, guidance)
+        self.assertIn("10000001", guidance)
+        self.assertIn("请拆分为多个严格小于10MB的文件", guidance)
+        result = self.cli("--status")
+        self.assertIn("请拆分为多个严格小于10MB的文件", result.stdout)
+        with self.assertRaises(self.api.BuiltinAssetsError):
+            self.api.refresh_builtin_manifest(self.assets)
+        self.assertEqual((self.assets / "manifest.json").read_bytes(), before)
+
+    def test_exact_size_limit_is_rejected(self):
+        self.write_split_bundle()
+        path = self.assets / REGRESSION_2
+        raw = path.read_bytes()
+        path.write_bytes(raw + b" " * (10_000_000-len(raw)))
+        write_fixture_manifest(self.assets)
+        report = self.api.verify_builtin_assets(self.assets)
+        self.assertFalse(report["ready"], report)
+        self.assertIn(REGRESSION_2, report["invalid"])
+        self.assertTrue(any("10,000,000" in error for error in report["errors"][REGRESSION_2]))
+        self.assertTrue(any("请拆分为多个严格小于10MB的文件" in error for error in report["errors"][REGRESSION_2]))
+
+    def test_manifest_partition_map_cannot_omit_a_declared_part(self):
+        self.write_split_bundle()
+        path = self.assets / "manifest.json"
+        manifest = json.loads(path.read_text())
+        manifest["editions"]["regression"]["parts"].pop()
+        manifest["files"].pop(REGRESSION_2)
+        manifest["files"][REGRESSION].update(case_count=20, local_case_count=20, part_count=1)
+        path.write_text(json.dumps(manifest), encoding="utf-8")
+        report = self.api.verify_builtin_assets(self.assets)
+        self.assertFalse(report["ready"])
+        self.assertIn(REGRESSION, report["invalid"])
+        self.assertIn(REGRESSION_2, [f["file"] for f in report["files"]])
+
+    def test_refresh_writes_v2_logical_and_physical_counts(self):
+        self.write_split_bundle()
+        (self.assets / "manifest.json").unlink()
+        report = self.api.refresh_builtin_manifest(self.assets)
+        self.assertTrue(report["ready"], report)
+        manifest = json.loads((self.assets / "manifest.json").read_text())
+        self.assertEqual(manifest["schema_version"], 2)
+        self.assertEqual(manifest["editions"]["textbook"]["case_count"], 68)
+        self.assertEqual(manifest["files"][TEXTBOOK_2]["local_case_count"], 14)
+        self.assertEqual(manifest["files"][TEXTBOOK_2]["catalog_case_count"], 68)
+        self.assertEqual(set(manifest["files"]), set(SPLIT_FILES))
 
 
 if __name__ == "__main__":

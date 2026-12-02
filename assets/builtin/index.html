@@ -31,6 +31,11 @@
     .open-course:hover { background: #0077ed; }
     .open-course:focus-visible { outline: 3px solid var(--blue); outline-offset: 4px; }
     .open-course span { flex: 0 0 auto; font-size: 20px; line-height: 1; }
+    .part-links { display: grid; gap: 8px; margin: 12px 0 0; padding: 0; list-style: none; }
+    .part-links a { display: block; min-height: 44px; padding: 9px 12px; border: 1px solid var(--line); border-radius: 10px; color: #0068cf; background: #f8fafc; text-decoration: none; }
+    .part-links a:hover { background: #f0f6ff; }
+    .part-links a:focus-visible { outline: 3px solid var(--blue); outline-offset: 3px; }
+    .part-note { margin-top: 12px; font-size: 14px; color: var(--muted); }
     .usage-note { margin-top: 24px; padding: 0 3px; color: var(--muted); }
     .usage-note p + p { margin-top: 10px; }
     .usage-note strong { color: var(--ink); font-weight: 550; }
@@ -56,52 +61,62 @@
     <header class="intro">
       <p class="eyebrow">机械制图 · 内置课件</p>
       <h1>打开课件，开始学习</h1>
-      <p class="lead">三份完整课件随 Skill 提供。学习基本投影关系，按教材完整例题练习作图，或用复杂模型检查三视图与三维结构。</p>
-      <p class="ready">现成课件 · 离线运行 · 无需 AI 调用</p>
+      <p class="lead">三类课程随 Skill 提供。学习基本投影关系，按教材完整例题练习作图，或用复杂模型检查三视图与三维结构。</p>
+      <p class="ready">现成课件 · 离线运行 · 无需 AI 调用 · 每册严格小于 10MB</p>
     </header>
 
     <section class="courses" aria-label="选择内置课件">
       <article class="course-card" aria-labelledby="teaching-title">
         <p class="kind">基础教学</p>
         <h2 id="teaching-title">第3—4章基本投影原理</h2>
-        <p class="count">36 个教学单元</p>
+        <p class="count">36 个教学单元 · 1 册</p>
         <p class="description">从点、线、面到立体的截交与相贯，逐步理解长对正、高平齐和宽相等。</p>
         <ul class="features">
           <li>下拉切换单元，播放、暂停、逐笔前后与重播</li>
           <li>辅助线开关，三视图与可旋转三维同屏观察</li>
         </ul>
         <a class="open-course" href="projection_teaching_ch3_ch4.html">打开投影教学<span aria-hidden="true">→</span></a>
+        <p class="part-note">本册内含全部 36 个教学单元。</p>
       </article>
 
       <article class="course-card" aria-labelledby="textbook-title">
         <p class="kind">教材完整例题</p>
         <h2 id="textbook-title">第3—4章解答与方法</h2>
-        <p class="count">40 道编号例题 · 28 组补充方法</p>
+        <p class="count">40 道编号例题 · 28 组补充方法 · 3 册</p>
         <p class="description">按教材题号、图号和印刷页选择例题，查看已知条件、分步作图、空间关系与实际几何核验。</p>
         <ul class="features">
           <li>覆盖例 3-1—3-23、例 4-1—4-17，共 68 组可选测试</li>
           <li>区分换面与旋转，保留解支、逐级回传和有限范围条件</li>
         </ul>
-        <a class="open-course" href="projection_textbook_cases_ch3_ch4.html">打开教材完整例题<span aria-hidden="true">→</span></a>
+        <a class="open-course" href="projection_textbook_cases_ch3_ch4.html">第1册 · 第3章 39 组<span aria-hidden="true">→</span></a>
+        <ul class="part-links" aria-label="教材例题其他分册">
+          <li><a href="projection_textbook_cases_ch3_ch4_part_02.html">第2册 · 第4章上，例4-1—4-14</a></li>
+          <li><a href="projection_textbook_cases_ch3_ch4_part_03.html">第3册 · 第4章下，例4-15—4-17及补充</a></li>
+        </ul>
+        <p class="part-note">每册保留完整 68 项目录，选题时自动切换分册。</p>
       </article>
 
       <article class="course-card" aria-labelledby="testing-title">
         <p class="kind">复杂模型测试</p>
         <h2 id="testing-title">20 个复杂模型案例</h2>
-        <p class="count">12 个教材模型 · 8 个 Skill 模型</p>
+        <p class="count">12 个教材模型 · 8 个 Skill 模型 · 2 册</p>
         <p class="description">查看模型来源、结构特征和测试重点，结合三视图、三维模型与实际核验记录检查结果。</p>
         <ul class="features">
           <li>下拉切换案例，逐笔补图与三维旋转观察</li>
           <li>查看核验结果，直接下载已附的 STEP 模型</li>
         </ul>
-        <a class="open-course" href="projection_test_cases_20.html">打开复杂模型测试<span aria-hidden="true">→</span></a>
+        <a class="open-course" href="projection_test_cases_20.html">第1册 · 教材模型 01—12<span aria-hidden="true">→</span></a>
+        <ul class="part-links" aria-label="复杂模型其他分册">
+          <li><a href="projection_test_cases_20_part_02.html">第2册 · Skill 模型 13—20</a></li>
+        </ul>
+        <p class="part-note">每册保留完整 20 项目录，选题时自动切换分册。</p>
       </article>
     </section>
 
     <footer class="usage-note">
       <p><strong>学习功能已经在页面内。</strong>单元与案例切换、播放控制、三维操作和已附 STEP 下载均可离线使用，无需 AI、Python、CAD、CDN 或网络。</p>
-      <p>课件中的 AI 用法提问仅供扩展：需要处理新题目、修改模型或生成其他练习时，可以再使用；打开和使用三份课件均不以 AI 调用为前提。</p>
-      <p>用普通浏览器打开本页即可。请将本页与三份 HTML 课件保留在同一文件夹，以便直接进入。</p>
+      <p>课件中的 AI 用法提问仅供扩展：需要处理新题目、修改模型或生成其他练习时，可以再使用；打开和使用课程均不以 AI 调用为前提。</p>
+      <p><strong>三类课程共六册，请将本页与全部分册保留在同一文件夹。</strong>各册可独立学习本册案例；跨册选题需要对应分册文件，保留原文件名即可自动定位。每个文件必须严格小于 10MB（10,000,000 字节），达到或超过阈值须拆分后再交付。</p>
     </footer>
   </main>
 </body>

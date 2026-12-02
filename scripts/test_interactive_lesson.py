@@ -10,6 +10,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
@@ -85,6 +86,19 @@ class ParsedHTML(HTMLParser):
 
 
 class InteractiveLessonTests(unittest.TestCase):
+    def test_actual_utf8_file_size_must_be_strictly_below_limit(self):
+        lesson = lesson_fixture()
+        lesson["title"] = "中文字节与换行\n严格限制"
+        self.write_lesson(lesson, self.out)
+        original = self.out.read_bytes()
+        with patch("interactive_lesson.MAX_FILE_BYTES", len(original)):
+            with self.assertRaisesRegex(ValueError, "达到或超过10,000,000"):
+                self.write_lesson(lesson, self.out)
+        self.assertEqual(self.out.read_bytes(), original, "An invalid export must leave the old file intact")
+        with patch("interactive_lesson.MAX_FILE_BYTES", len(original) + 1):
+            self.write_lesson(lesson, self.out)
+        self.assertEqual(self.out.read_bytes(), original)
+
     def setUp(self):
         self.assertIsNotNone(importlib.util.find_spec("interactive_lesson"), "interactive_lesson.py has not been implemented")
         from interactive_lesson import write_lesson
