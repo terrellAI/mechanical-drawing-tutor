@@ -162,7 +162,7 @@ def main(argv=None):
     checks = []
     summary = {"schema_version": 1, "status": "running", "python": sys.version,
                "python_executable": sys.executable, "skill_directory": str(ROOT),
-               "scope": "bundled offline HTML" if args.builtin_only else "bundled offline HTML, native CAD, generated projections, lesson data, STEP and disclosure filtering",
+               "scope": "bundled offline HTML and complete installation size" if args.builtin_only else "bundled offline HTML, complete installation size, native CAD, generated projections, lesson data, STEP and disclosure filtering",
                "browser": {"status": "not_run", "reason": "Run the real-browser checklist separately; this command does not start a browser."},
                "checks": checks}
 
@@ -191,7 +191,14 @@ def main(argv=None):
         if not builtin["ready"]:
             summary["status"] = "needs_builtin_assets"
             missing_html = [name for name in builtin["missing"] if str(name).endswith(".html")]
-            if missing_html:
+            budget = builtin.get("project_size_budget", {})
+            if budget and not budget.get("ready"):
+                summary["status"] = "needs_size_optimization"
+                print("项目体积未通过约束：单文件必须严格小于10MB，整个安装项目不得超过30MB。")
+                for error in budget.get("errors", []):
+                    print(error)
+                print("请先无损优化HTML和重复资源，保留全部案例、三维和教学步骤；仅拆分文件不会减少总量。")
+            elif missing_html:
                 print("安装文件已就位，缺少内置HTML：" + "、".join(missing_html))
                 print("是否先补齐上面列出的内置HTML？已有文件可直接打开；本轮已授权补齐时直接执行。")
             else:
@@ -199,6 +206,9 @@ def main(argv=None):
                 print("是否先修复对应文件或校验清单？现有文件未被覆盖。")
             return 2
         print("PASS 00-builtin-html：36个教学单元、68组教材完整例题与方法、20个复杂模型；可直接离线打开，无需AI。", flush=True)
+        budget = builtin["project_size_budget"]
+        print("PASS 00-project-size：完整安装项目 " + str(budget["total_bytes"]) + " 字节，"
+              + str(budget["file_count"]) + " 个文件；总量不超过30MB、单文件严格小于10MB。", flush=True)
         if not args.builtin_only:
             run("01-environment", "check_environment.py", "--require", "cad", "--require", "step",
                 "--json", output / "environment.json")
@@ -226,7 +236,7 @@ def main(argv=None):
         print(f"Report: {report_path}")
     if summary["status"] == "passed":
         print("内置离线入口：" + str(ROOT/"assets/builtin/index.html"))
-        print("三类课程入口及全部分册已齐全：36单元投影教学、68组教材例题与方法、20个复杂模型。请将同一课程的完整分册保留在同一目录；本轮有明确请求时直接打开或导出对应课程。")
+        print("三类课程入口及所需文件已齐全：36单元投影教学、68组教材例题与方法、20个复杂模型。本轮有明确请求时直接打开或导出对应课程。")
         print("安装后的用法示例（均对应20案例下拉列表中的真实模型）：")
         for item in installation_usage_examples():
             print(item['label']+'：'+item['prompt'])

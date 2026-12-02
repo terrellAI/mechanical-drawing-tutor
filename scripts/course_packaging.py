@@ -15,10 +15,17 @@ from pathlib import Path
 import re
 import tempfile
 
+try:
+    from .lesson_codec import ENCODING_FIELDS, decode_case_document, decoded_case, encode_case_document
+    from .size_budget import MAX_PROJECT_BYTES, validate_planned_writes
+except ImportError:
+    from lesson_codec import ENCODING_FIELDS, decode_case_document, decoded_case, encode_case_document
+    from size_budget import MAX_PROJECT_BYTES, validate_planned_writes
+
 
 ROOT = Path(__file__).resolve().parent.parent
 MAX_FILE_BYTES = 10_000_000  # Exclusive threshold: every file must be smaller.
-TARGET_FILE_BYTES = 9_500_000
+TARGET_FILE_BYTES = MAX_FILE_BYTES - 1
 COURSE_ENTRIES = {
     "teaching": "projection_teaching_ch3_ch4.html",
     "regression": "projection_test_cases_20.html",
@@ -61,10 +68,10 @@ class _CourseParser(HTMLParser):
             self.blocks[-1].append(data)
 
 
-def read_course_payload(path):
-    """Read one physical HTML file; remote catalog entries have no document."""
+def course_payload_from_html(document):
+    """Read the stored catalog, without eagerly expanding every lesson."""
     parser = _CourseParser()
-    parser.feed(Path(path).read_text(encoding="utf-8-sig"))
+    parser.feed(document.decode("utf-8-sig") if isinstance(document, bytes) else document)
     parser.close()
     if len(parser.blocks) != 1 or parser.closed != 1:
         raise ValueError("Expected exactly one complete course-data block")
@@ -72,6 +79,11 @@ def read_course_payload(path):
     if not isinstance(value, dict) or not isinstance(value.get("cases"), list):
         raise ValueError("Invalid course payload")
     return value
+
+
+def read_course_payload(path):
+    """Read one physical HTML file; compressed documents remain encoded here."""
+    return course_payload_from_html(Path(path).read_bytes())
 
 
 def _catalog(payload):
@@ -84,6 +96,7 @@ def read_course_bundle(entry_path):
     first = read_course_payload(entry_path)
     packaging = first.get("packaging")
     if packaging is None:
+        first = dict(first, cases=[decoded_case(case) for case in first["cases"]])
         _validate_complete_payload(first)
         return first
     if not isinstance(packaging, dict) or packaging.get("schema_version") != 1:
@@ -135,7 +148,7 @@ def read_course_bundle(entry_path):
                     raise ValueError("Missing local lesson: " + case["id"])
                 if case["id"] in documents:
                     raise ValueError("Duplicate local lesson: " + case["id"])
-                documents[case["id"]] = document
+                documents[case["id"]] = decode_case_document(case)
             elif "document" in case:
                 raise ValueError("Remote case must not duplicate its lesson: " + case["id"])
     assembled = {k: deepcopy(v) for k, v in first.items() if k not in ("cases", "packaging")}
@@ -143,6 +156,8 @@ def read_course_bundle(entry_path):
     for case_id in ids:
         case = records[case_id]
         case.pop("part_file", None)
+        for field in ENCODING_FIELDS:
+            case.pop(field, None)
         case["document"] = documents[case_id]
         assembled["cases"].append(case)
     _validate_complete_payload(assembled)
@@ -190,7 +205,7 @@ def _parts_for(chunks, entry_name, edition):
     return parts
 
 
-def _volume_payload(payload, parts, index, include_documents=True):
+def _volume_payload(payload, parts, index, encoded, include_documents=True):
     current = parts[index]
     owners = {case_id: part["file"] for part in parts for case_id in part["case_ids"]}
     result = {k: v for k, v in payload.items() if k not in ("cases", "packaging")}
@@ -199,10 +214,11 @@ def _volume_payload(payload, parts, index, include_documents=True):
                                parts=parts)
     result["cases"] = []
     for source in payload["cases"]:
-        case = {k: v for k, v in source.items() if k not in ("document", "part_file")}
+        case = {k: v for k, v in source.items() if k not in ("document", "part_file", *ENCODING_FIELDS)}
+        case.update({key: value for key, value in encoded[source["id"]].items() if key != "document"})
         case["part_file"] = owners[case["id"]]
         if include_documents and case["part_file"] == current["file"]:
-            case["document"] = source["document"]
+            case["document"] = encoded[source["id"]]["document"]
         result["cases"].append(case)
     return result
 
@@ -210,34 +226,44 @@ def _volume_payload(payload, parts, index, include_documents=True):
 def render_course_volumes(payload, entry_name, template=None, target_bytes=TARGET_FILE_BYTES):
     """Return (filename, bytes) pairs, checking every byte limit before writing.
 
-    Natural chapter/source boundaries are retained when a course needs multiple
-    volumes. Each volume keeps the full catalog; only its local documents are
-    embedded. Conservative catalog overhead leaves room for routing metadata.
+    Partition using actual compressed UTF-8 file bytes. A course is a single
+    complete HTML whenever it fits; growing courses retain chapter/source
+    boundaries when necessary. Original lesson bytes are restored on selection.
     """
     _validate_complete_payload(payload)
+    payload = dict(payload, cases=[decoded_case(case) for case in payload["cases"]])
     if not safe_html_name(entry_name):
         raise ValueError("The course entry must use a plain ASCII HTML filename")
     if type(target_bytes) is not int or not 1 <= target_bytes < MAX_FILE_BYTES:
         raise ValueError("target_bytes must be smaller than 10,000,000 bytes")
     if template is None:
         template = (ROOT / "assets" / "projection-course.html").read_text(encoding="utf-8")
+    fallback_marker = "/*__GZIP_INFLATE_JS__*/"
+    if fallback_marker in template:
+        if template.count(fallback_marker) != 1:
+            raise ValueError("The gzip fallback marker must be unique")
+        vendor = ROOT / "assets" / "vendor"
+        license_text = (vendor / "pako.LICENSE").read_text(encoding="utf-8")
+        inflater = (vendor / "pako_inflate.min.js").read_text(encoding="utf-8")
+        template = template.replace(fallback_marker, "/*\n" + license_text.replace("*/", "* /") + "\n*/\n" + inflater)
     if template.count("__COURSE_DATA__") != 1:
         raise ValueError("The course template must contain exactly one data marker")
     render = lambda value: template.replace("__COURSE_DATA__", _safe_json(value)).encode("utf-8")
     cases, edition = payload["cases"], payload.get("edition", "teaching")
+    encoded = {case["id"]: encode_case_document(case["document"], case["id"]) for case in cases}
     one_part = _parts_for([cases], entry_name, edition)
-    whole = render(_volume_payload(payload, one_part, 0))
+    whole = render(_volume_payload(payload, one_part, 0, encoded))
     if len(whole) <= target_bytes:
         return [(entry_name, whole)]
     # A singleton mapping is larger than any contiguous grouping's routing
     # table, so using it as overhead makes the initial packing conservative.
     singleton_parts = _parts_for([[case] for case in cases], entry_name, edition)
-    overhead = len(render(_volume_payload(payload, singleton_parts, 0, include_documents=False)))
+    overhead = len(render(_volume_payload(payload, singleton_parts, 0, encoded, include_documents=False)))
     budget = target_bytes - overhead
     chunks, chunk, weight, previous_key = [], [], 0, None
     for case in cases:
         key = _semantic_key(case, edition)
-        document_weight = len(_safe_json({"document": case["document"]}).encode("utf-8")) - 1
+        document_weight = len(_safe_json({"document": encoded[case["id"]]["document"]}).encode("utf-8")) - 1
         if chunk and (key != previous_key or weight + document_weight > budget):
             chunks.append(chunk)
             chunk, weight = [], 0
@@ -247,7 +273,7 @@ def render_course_volumes(payload, entry_name, template=None, target_bytes=TARGE
     if chunk:
         chunks.append(chunk)
     parts = _parts_for(chunks, entry_name, edition)
-    outputs = [(part["file"], render(_volume_payload(payload, parts, index)))
+    outputs = [(part["file"], render(_volume_payload(payload, parts, index, encoded)))
                for index, part in enumerate(parts)]
     for name, raw in outputs:
         if len(raw) >= MAX_FILE_BYTES:
@@ -267,9 +293,9 @@ def _owned_volume(path, entry_name, edition):
         return False
 
 
-def write_course_bundle(payload, entry_path, template=None, target_bytes=TARGET_FILE_BYTES):
-    """Atomically replace each validated volume; no oversized file is written."""
-    entry_path = Path(entry_path)
+def _prepare_course_plan(payload, entry_path, template=None, target_bytes=TARGET_FILE_BYTES):
+    """Prepare all bytes and owned stale volumes without changing any file."""
+    entry_path = Path(entry_path).absolute()
     outputs = render_course_volumes(payload, entry_path.name, template, target_bytes)
     edition = payload.get("edition", "teaching")
     # A newly required sibling filename may already hold an unrelated user
@@ -291,50 +317,107 @@ def write_course_bundle(payload, entry_path, template=None, target_bytes=TARGET_
                                  re.escape(entry_path.stem) + r"_part_[0-9]{2,}\.html", p["file"]))}
         except (OSError, UnicodeError, ValueError, TypeError):
             pass
-    entry_path.parent.mkdir(parents=True, exist_ok=True)
+    stale = [entry_path.parent / name for name in old_parts - {name for name, _ in outputs}
+             if _owned_volume(entry_path.parent / name, entry_path.name, edition)]
+    return dict(entry=entry_path, edition=edition, outputs=outputs, removals=stale)
+
+
+def _project_root(output_folder, project_root=None):
+    if project_root is not None:
+        return Path(project_root).absolute()
+    output_folder = Path(output_folder).absolute()
+    return ROOT if output_folder.is_relative_to(ROOT) else output_folder
+
+
+def _publish_plans(plans, project_root, extra_files=None):
+    """Validate the entire replacement before staging or publishing any file."""
+    project_root = Path(project_root).absolute()
+    writes = {}
+    removals = []
+    for plan in plans:
+        for name, raw in plan["outputs"]:
+            target = plan["entry"].parent / name
+            writes[target.relative_to(project_root)] = raw
+        removals.extend(path.relative_to(project_root) for path in plan["removals"])
+    for target, raw in (extra_files or {}).items():
+        writes[Path(target).absolute().relative_to(project_root)] = raw
+    validate_planned_writes(project_root, writes, removals)
+    def verify_removal_ownership():
+        for plan in plans:
+            for stale in plan["removals"]:
+                if not _owned_volume(stale, plan["entry"].name, plan["edition"]):
+                    raise FileExistsError("A stale volume changed while preparing the export: " + str(stale))
+
+    verify_removal_ownership()
     staged = []
     try:
-        for name, raw in outputs:
-            with tempfile.NamedTemporaryFile(prefix=".course-", suffix=".tmp", dir=entry_path.parent, delete=False) as handle:
-                staged.append((Path(handle.name), entry_path.parent / name))
+        for relative, raw in writes.items():
+            target = project_root / relative
+            target.parent.mkdir(parents=True, exist_ok=True)
+            with tempfile.NamedTemporaryFile(prefix=".course-", suffix=".tmp", dir=target.parent, delete=False) as handle:
+                staged.append((Path(handle.name), target))
                 handle.write(raw)
-        # Publish sibling volumes first, then the entry that points to them.
-        for temporary, target in staged[1:] + staged[:1]:
+        # Recheck after staging: a file edited while the export was preparing
+        # must not be counted as removable or deleted. Temporary files created
+        # above are explicitly removed from the projected delivery size.
+        verify_removal_ownership()
+        validate_planned_writes(project_root, writes,
+                                [*removals, *(temporary.relative_to(project_root) for temporary, _ in staged)])
+        entries = {plan["entry"] for plan in plans}
+        # Publish sibling volumes before the entries that point to them.
+        for temporary, target in sorted(staged, key=lambda item: item[1] in entries):
             temporary.replace(target)
-        for name in old_parts - {name for name, _ in outputs}:
-            stale = entry_path.parent / name
-            if _owned_volume(stale, entry_path.name, edition):
+        for plan in plans:
+            for stale in plan["removals"]:
+                if not _owned_volume(stale, plan["entry"].name, plan["edition"]):
+                    raise FileExistsError("A stale volume changed before removal; it was preserved: " + str(stale))
                 stale.unlink(missing_ok=True)
     finally:
         for temporary, _ in staged:
             temporary.unlink(missing_ok=True)
-    return [entry_path.parent / name for name, _ in outputs]
+    return [plan["entry"].parent / name for plan in plans for name, _ in plan["outputs"]]
 
 
-def validation_report(entry_paths):
+def write_course_bundle(payload, entry_path, template=None, target_bytes=TARGET_FILE_BYTES, project_root=None):
+    """Write a lossless course only if both the file and complete-folder budgets fit."""
+    plan = _prepare_course_plan(payload, entry_path, template, target_bytes)
+    return _publish_plans([plan], _project_root(plan["entry"].parent, project_root))
+
+
+def _planned_validation_report(plans):
     report = dict(status="passed", max_file_bytes=MAX_FILE_BYTES, file_size_rule="bytes < 10000000",
+                  max_project_bytes=MAX_PROJECT_BYTES, project_size_rule="total_bytes <= 30000000",
+                  document_storage="gzip-base64; exact original UTF-8 size and SHA-256 verified",
                   source_printed_pages=[67, 175],
                   coordinate_convention="existing skill: x right, y back, z up", outputs=[], courses=[])
-    for entry in map(Path, entry_paths):
-        assembled = read_course_bundle(entry)
-        first = read_course_payload(entry)
-        parts = first.get("packaging", {}).get("parts", [{"file": entry.name}])
-        report["courses"].append(dict(edition=assembled["edition"], entry=entry.name,
-                                      case_count=len(assembled["cases"]), part_count=len(parts),
-                                      check_count=sum(len(c.get("checks", [])) for c in assembled["cases"])))
-        for part in parts:
-            path = entry.parent / part["file"]
-            raw = path.read_bytes()
-            data = read_course_payload(path)
+    for plan in plans:
+        first = course_payload_from_html(plan["outputs"][0][1])
+        report["courses"].append(dict(edition=first["edition"], entry=plan["entry"].name,
+                                      case_count=len(first["cases"]), part_count=len(plan["outputs"]),
+                                      check_count=sum(len(c.get("checks", [])) for c in first["cases"])))
+        for name, raw in plan["outputs"]:
+            data = course_payload_from_html(raw)
             local = [case for case in data["cases"] if "document" in case]
             checks = [check for case in local for check in case.get("checks", [])]
             if len(raw) >= MAX_FILE_BYTES or any(check.get("passed") is not True for check in checks):
-                raise ValueError("Course validation failed: " + path.name)
-            report["outputs"].append(dict(file=path.name, edition=assembled["edition"], bytes=len(raw),
+                raise ValueError("Course validation failed: " + name)
+            for case in local:
+                decode_case_document(case)
+            report["outputs"].append(dict(file=name, edition=first["edition"], bytes=len(raw),
                                           sha256=hashlib.sha256(raw).hexdigest(), case_count=len(local),
                                           catalog_case_count=len(data["cases"]), check_count=len(checks),
                                           all_checks_passed=True))
     return report
+
+
+def validation_report(entry_paths):
+    plans = []
+    for entry in map(Path, entry_paths):
+        read_course_bundle(entry)
+        first = read_course_payload(entry)
+        parts = first.get("packaging", {}).get("parts", [{"file": entry.name}])
+        plans.append(dict(entry=entry, outputs=[(part["file"], (entry.parent / part["file"]).read_bytes()) for part in parts]))
+    return _planned_validation_report(plans)
 
 
 def main(argv=None):
@@ -342,21 +425,17 @@ def main(argv=None):
     parser.add_argument("--source", type=Path, default=ROOT / "assets" / "builtin", help="Folder containing course entry files")
     parser.add_argument("--out", type=Path, required=True, help="Destination folder, possibly the same as --source")
     parser.add_argument("--edition", choices=("both", "all", *COURSE_ENTRIES), default="all")
+    parser.add_argument("--project-root", type=Path, help="Complete delivered project root; defaults to the skill root or output folder")
     args = parser.parse_args(argv)
     selected = [edition for edition in COURSE_ENTRIES if args.edition == "all" or args.edition == edition
                 or args.edition == "both" and edition in ("teaching", "regression")]
     # Read/validate all selected inputs and check sizes before replacing any.
     payloads = [(COURSE_ENTRIES[edition], read_course_bundle(args.source / COURSE_ENTRIES[edition])) for edition in selected]
-    for name, payload in payloads:
-        render_course_volumes(payload, name)
-    entries = []
-    for name, payload in payloads:
-        entry = args.out / name
-        write_course_bundle(payload, entry)
-        entries.append(entry)
-    report = validation_report(entries)
-    report_path = args.out / "projection_validation.json"
-    report_path.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    plans = [_prepare_course_plan(payload, args.out / name) for name, payload in payloads]
+    report = _planned_validation_report(plans)
+    report_raw = (json.dumps(report, ensure_ascii=False, indent=2) + "\n").encode("utf-8")
+    _publish_plans(plans, _project_root(args.out, args.project_root),
+                   {args.out / "projection_validation.json": report_raw})
     print(json.dumps(report, ensure_ascii=False, indent=2))
     return 0
 

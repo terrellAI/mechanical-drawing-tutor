@@ -9,6 +9,7 @@ from collections import Counter
 from datetime import datetime, timezone
 import hashlib
 from html.parser import HTMLParser
+import importlib.util
 import json
 from pathlib import Path
 import re
@@ -27,8 +28,26 @@ BUILTIN_FILES = (
 TEXTBOOK_NUMBERS = {f"3-{number}" for number in range(1, 24)} | {f"4-{number}" for number in range(1, 18)}
 EDITIONS = ("both", "all", "teaching", "regression", "textbook")
 MANIFEST_NAME = "manifest.json"
-MAX_FILE_BYTES = 10_000_000
 EDITION_SPECS = {edition: (name, count) for name, edition, count in BUILTIN_FILES}
+PROJECT_BUDGET_KEY = "project_size_budget"
+
+# Also support direct file loading and isolated Python (-I/-P): do not import
+# an unrelated module from the current working directory by accident.
+if __package__:
+    from .lesson_codec import decode_case_document
+    from .size_budget import MAX_FILE_BYTES, MAX_PROJECT_BYTES, SizeBudgetError, measure_project, validate_planned_writes
+else:
+    def _bundled_helper(name):
+        spec = importlib.util.spec_from_file_location("drawing_builtin_" + name, SKILL_ROOT / "scripts" / (name + ".py"))
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        return module
+    _codec = _bundled_helper("lesson_codec")
+    decode_case_document = _codec.decode_case_document
+    _budget = _bundled_helper("size_budget")
+    MAX_FILE_BYTES, MAX_PROJECT_BYTES = _budget.MAX_FILE_BYTES, _budget.MAX_PROJECT_BYTES
+    SizeBudgetError = _budget.SizeBudgetError
+    measure_project, validate_planned_writes = _budget.measure_project, _budget.validate_planned_writes
 
 
 class BuiltinAssetsError(RuntimeError):
@@ -211,17 +230,29 @@ def _inspect_course(raw, record, expected_count):
             errors.append(label + "part_file 必须是安全的同目录 ASCII HTML 文件名")
         elif not isinstance(case_id, str) or owners.get(case_id) != part_file:
             errors.append(label + "part_file 与分册声明不一致")
+        encoding = case.get("document_encoding")
+        if encoding is not None:
+            if encoding != "gzip-base64":
+                errors.append(label + "document_encoding 必须为 gzip-base64，旧版原始HTML省略该字段")
+            size, digest = case.get("document_bytes"), case.get("document_sha256")
+            if type(size) is not int or not 0 < size < MAX_FILE_BYTES:
+                errors.append(label + "document_bytes 必须记录严格小于10MB的原始UTF-8字节数")
+            if not isinstance(digest, str) or not re.fullmatch(r"[0-9a-fA-F]{64}", digest):
+                errors.append(label + "document_sha256 必须记录原始课件的SHA-256")
         if part_file == record["file"]:
             record["case_count"] += 1
             record["local_case_count"] += 1
             try:
-                document = case.get("document")
-                if not _nonempty_text(document):
+                if not _nonempty_text(case.get("document")):
                     raise ValueError("本册案例缺少内嵌 document")
+                document = decode_case_document(case)
                 lesson = _embedded_json(document, "lesson-data")
                 if not _embedded_model_present(lesson.get("model3d"), edition):
                     raise ValueError("缺少有效的内嵌 model3d 数据")
                 record["model3d_count"] += 1
+                record["decoded_document_bytes"] += len(document.encode("utf-8"))
+                if encoding == "gzip-base64":
+                    record["compressed_case_count"] += 1
             except ValueError as error:
                 errors.append(label + str(error))
         elif "document" in case:
@@ -299,6 +330,8 @@ def _read_manifest(root, missing, errors):
         problems.append("清单 schema_version 必须为 2；维护者需先完成分册迁移再刷新清单")
     if type(manifest.get("max_file_bytes")) is not int or manifest["max_file_bytes"] != MAX_FILE_BYTES:
         problems.append("清单 max_file_bytes 必须为 10000000")
+    if type(manifest.get("max_project_bytes")) is not int or manifest["max_project_bytes"] != MAX_PROJECT_BYTES:
+        problems.append("清单 max_project_bytes 必须为 30000000")
     editions = manifest.get("editions")
     files = manifest.get("files")
     assignments = {}
@@ -384,9 +417,26 @@ def _commands(root, affected_files, records):
     }
 
 
+def _project_root(root):
+    return SKILL_ROOT if root.resolve() == DEFAULT_ASSET_ROOT.resolve() else root
+
+
+def _budget_failure_report(report, budget):
+    updated = dict(report)
+    updated["ready"], updated["status"] = False, "invalid"
+    updated["project_size_budget"] = budget
+    updated["errors"] = {**report["errors"], PROJECT_BUDGET_KEY: budget["errors"]}
+    updated["invalid"] = list(dict.fromkeys([*report["invalid"], PROJECT_BUDGET_KEY]))
+    updated["message"] = "项目体积未通过约束，请先优化HTML与重复资源，再交付或导出。"
+    return updated
+
+
 def _inspect_assets(asset_root=None, check_manifest=True):
-    root = Path(asset_root).resolve() if asset_root is not None else DEFAULT_ASSET_ROOT
+    root = Path(asset_root).expanduser().absolute() if asset_root is not None else DEFAULT_ASSET_ROOT
     missing, errors, contents, courses, records = [], {}, {}, {}, {}
+    budget = measure_project(_project_root(root))
+    if not budget["ready"]:
+        errors[PROJECT_BUDGET_KEY] = budget["errors"]
     manifest = _read_manifest(root, missing, errors) if check_manifest else None
 
     def read_file(name, edition, count):
@@ -396,7 +446,7 @@ def _inspect_assets(asset_root=None, check_manifest=True):
         record = dict(file=name, path=str(path), edition=edition, status="missing", sha256=None,
                       bytes=None, case_count=None, local_case_count=None, catalog_case_count=None,
                       entry=EDITION_SPECS[edition][0], part_index=None, part_count=None,
-                      model3d_count=0, source_group_count=0,
+                      model3d_count=0, compressed_case_count=0, decoded_document_bytes=0, source_group_count=0,
                       usage_example_count=0, source_groups={}, numbered_example_count=0,
                       supplemental_family_count=0, errors=[])
         records[name] = record
@@ -516,19 +566,22 @@ def _inspect_assets(asset_root=None, check_manifest=True):
     missing = list(dict.fromkeys(missing))
     status = "invalid" if errors else "missing" if missing else "ready"
     message = {
-        "ready": "三类内置课程及全部 HTML 分册已完整，可直接打开；正常使用无需调用 AI、CAD 或联网。",
+        "ready": "三类内置课程及所需 HTML 已完整，可直接打开；正常使用无需调用 AI、CAD 或联网。",
         "missing": "内置 HTML 资源不完整，是否先生成缺失的 HTML？",
         "invalid": "内置 HTML 或校验清单存在破损，是否先修复？",
     }[status]
     affected_files = set(missing) | set(errors)
     commands = _commands(root, affected_files, files)
-    if status != "ready" and commands["generation_command"] is None:
+    if not budget["ready"]:
+        message = "项目体积未通过约束，请先优化HTML与重复资源；仅拆分文件不能减少项目总量。"
+    elif status != "ready" and commands["generation_command"] is None:
         message = ("三类内置课程及全部分册均已存在且内容有效，缺少校验清单；请补齐校验清单后直接打开。"
                    if MANIFEST_NAME in missing else
                    "三类内置课程及全部分册均已存在且内容有效，但校验清单损坏，是否先修复校验清单？")
     report = dict(ready=status == "ready", status=status, asset_root=str(root), missing=missing,
                   invalid=list(errors), errors=errors, files=files, editions=edition_records, message=message,
-                  max_file_bytes=MAX_FILE_BYTES,
+                  max_file_bytes=MAX_FILE_BYTES, max_project_bytes=MAX_PROJECT_BYTES,
+                  project_size_budget=budget,
                   manifest_path=str(root / MANIFEST_NAME), **commands)
     if manifest is not None:
         report["skill_version"] = manifest.get("skill_version", "")
@@ -561,7 +614,7 @@ def _stage_bytes(path, data):
     return temporary
 
 
-def copy_builtin_assets(out, edition="both", asset_root=None):
+def copy_builtin_assets(out, edition="both", asset_root=None, project_root=None):
     """Validate the entire bundle, then copy selected original bytes.
 
     The verified in-memory bytes are the bytes written, so a source file change
@@ -573,10 +626,17 @@ def copy_builtin_assets(out, edition="both", asset_root=None):
     report, contents = _inspect_assets(asset_root)
     if not report["ready"]:
         raise BuiltinAssetsError(report)
-    destination = Path(out).resolve()
+    destination = Path(out).expanduser().absolute()
     selected = [record["file"] for record in report["files"]
                 if edition == "all" or edition == record["edition"]
                 or edition == "both" and record["edition"] in ("teaching", "regression")]
+    source_project = Path(report["project_size_budget"]["root"])
+    budget_root = (Path(project_root).expanduser().absolute() if project_root is not None else
+                   source_project if destination.is_relative_to(source_project) else destination)
+    try:
+        validate_planned_writes(budget_root, {(destination / name).relative_to(budget_root): contents[name] for name in selected})
+    except SizeBudgetError as error:
+        raise BuiltinAssetsError(_budget_failure_report(report, error.report)) from error
     destination.mkdir(parents=True, exist_ok=True)
     staged = []
     try:
@@ -608,13 +668,21 @@ def refresh_builtin_manifest(asset_root=None):
     manifest = dict(schema_version=2, skill_version=version.group(1) if version else "unversioned",
                     generated_at_utc=datetime.now(timezone.utc).isoformat(timespec="seconds"),
                     max_file_bytes=MAX_FILE_BYTES, file_size_rule="bytes < 10000000",
+                    max_project_bytes=MAX_PROJECT_BYTES, project_size_rule="total_bytes <= 30000000",
+                    document_storage_rule="gzip-base64 or legacy UTF-8 HTML; decoded size and SHA-256 checked",
                     editions=report["editions"],
                     files={record["file"]: {key: record[key] for key in ("edition", "sha256", "bytes", "case_count",
                                                                         "local_case_count", "catalog_case_count",
                                                                         "part_index", "part_count")}
                            for record in report["files"]})
     target = Path(report["manifest_path"])
-    temporary = _stage_bytes(target, (json.dumps(manifest, ensure_ascii=False, indent=2) + "\n").encode("utf-8"))
+    raw = (json.dumps(manifest, ensure_ascii=False, indent=2) + "\n").encode("utf-8")
+    project = Path(report["project_size_budget"]["root"])
+    try:
+        validate_planned_writes(project, {target.relative_to(project).as_posix(): raw})
+    except SizeBudgetError as error:
+        raise BuiltinAssetsError(_budget_failure_report(report, error.report)) from error
+    temporary = _stage_bytes(target, raw)
     try:
         temporary.replace(target)
     finally:
@@ -625,17 +693,30 @@ def refresh_builtin_manifest(asset_root=None):
 def _print_status(report):
     print(report["message"])
     if report["ready"]:
+        budget = report["project_size_budget"]
+        print("项目体积：" + str(budget["total_bytes"]) + " 字节 / 30,000,000 字节；"
+              + str(budget["file_count"]) + " 个文件，单文件均严格小于10MB。")
         if "entry_path" in report:
             print("打开入口：" + report["entry_path"])
         for record in report["files"]:
-            print("打开分册：" + record["path"] + "（本册 " + str(record["case_count"])
-                  + " 个案例，完整目录 " + str(record["catalog_case_count"]) + " 个）")
-        print("请将同一课程的全部分册保留在同一目录；下拉列表可切换完整课程。")
+            if record["part_count"] == 1:
+                print("打开完整课件：" + record["path"] + "（" + str(record["case_count"]) + " 个案例）")
+            else:
+                print("打开分册：" + record["path"] + "（本册 " + str(record["case_count"])
+                      + " 个案例，完整目录 " + str(record["catalog_case_count"]) + " 个）")
+        if any(record["part_count"] > 1 for record in report["files"]):
+            print("请将同一课程的全部分册保留在同一目录；下拉列表可切换完整课程。")
+        else:
+            print("三个课程HTML均为完整课程，可分别独立打开。")
         return
     if report["missing"]:
         print("缺失文件：" + "、".join(report["missing"]))
     for name in report["invalid"]:
-        print("损坏或校验失败：" + name + "；" + "；".join(report["errors"][name]))
+        print(("体积约束未通过：" if name == PROJECT_BUDGET_KEY else "损坏或校验失败：" + name + "；")
+              + "；".join(report["errors"][name]))
+    if not report["project_size_budget"]["ready"]:
+        print("请先完成无损优化并重新检查总体积；更新校验清单不能绕过30MB约束。")
+        return
     if report["generation_command"] is not None:
         print("生成命令（需可用的 CAD 生成环境；本命令不会自动执行）：")
         print(report["generation_command"])
@@ -653,12 +734,13 @@ def main(argv=None):
     action.add_argument("--out", type=Path, help="验证后逐字节复制选中的内置 HTML")
     action.add_argument("--refresh-manifest", action="store_true", help="维护者：检查静态文件后明确更新清单")
     parser.add_argument("--edition", choices=EDITIONS, default="both",
-                        help="both 复制教学与复杂模型的全部分册；all 复制三类课程全部分册；textbook 复制68组教材全部分册")
+                        help="both 复制教学与复杂模型；all 复制三类完整课程；textbook 复制68组教材例题")
     parser.add_argument("--asset-root", type=Path, help="指定内置资源目录；默认相对本脚本定位 assets/builtin")
+    parser.add_argument("--project-root", type=Path, help="导出目标所属完整项目根目录；总量不得超过30MB")
     args = parser.parse_args(argv)
     try:
         if args.out is not None:
-            paths = copy_builtin_assets(args.out, args.edition, args.asset_root)
+            paths = copy_builtin_assets(args.out, args.edition, args.asset_root, args.project_root)
             print(json.dumps(dict(status="copied", paths=paths), ensure_ascii=False, indent=2))
             return 0
         report = refresh_builtin_manifest(args.asset_root) if args.refresh_manifest else verify_builtin_assets(args.asset_root)

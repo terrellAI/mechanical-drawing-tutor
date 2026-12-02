@@ -1,9 +1,12 @@
 """File-size, offline catalog, and lossless course volume regression tests."""
 from pathlib import Path
+import hashlib
 import tempfile
 import unittest
+from unittest.mock import patch
 
 import course_packaging as api
+from size_budget import SizeBudgetError
 
 
 TEMPLATE = '<!doctype html><script id="course-data" type="application/json">__COURSE_DATA__</script>'
@@ -12,7 +15,7 @@ TEMPLATE = '<!doctype html><script id="course-data" type="application/json">__CO
 def course(count=6):
     return dict(edition="textbook", title="离线课程", cases=[
         dict(id=f"ch{3 if i < count // 2 else 4}_case_{i}", title=f"案例{i}",
-             document="<!doctype html><p>" + ("立体投影<&>" * 160) + f"{i}</p>",
+             document="<!doctype html><p>立体投影<&>" + "".join(hashlib.sha256(f"{i}-{n}".encode()).hexdigest() for n in range(100)) + f"{i}</p>",
              checks=[dict(name="原始几何", passed=True, measured=i, expected=i)])
         for i in range(count)])
 
@@ -72,10 +75,11 @@ class CoursePackagingTests(unittest.TestCase):
 
     def test_file_equal_to_limit_is_rejected(self):
         data = course(1)
+        data["padding"] = ""
         actual_size = len(api.render_course_volumes(data, "course.html", template=TEMPLATE)[0][1])
-        # Keep the metadata threshold at ten million while arranging a physical
-        # one-volume output exactly at it; this checks the inclusive boundary.
-        data["cases"][0]["document"] += "x" * (api.MAX_FILE_BYTES - actual_size)
+        # The catalog stays readable outside compression. Pad that metadata so
+        # the actual compressed HTML file is exactly at the exclusive limit.
+        data["padding"] = "x" * (api.MAX_FILE_BYTES - actual_size)
         with self.assertRaisesRegex(ValueError, "达到或超过10,000,000"):
             api.render_course_volumes(data, "course.html", template=TEMPLATE)
 
@@ -96,6 +100,27 @@ class CoursePackagingTests(unittest.TestCase):
             parts[1].write_text("An unrelated replacement", encoding="utf-8")
             api.write_course_bundle(course(), entry, template=TEMPLATE)
             self.assertEqual(parts[1].read_text(), "An unrelated replacement")
+
+    def test_concurrent_edit_of_old_part_is_preserved_before_publishing(self):
+        with tempfile.TemporaryDirectory() as folder:
+            entry = Path(folder) / "course.html"
+            parts = api.write_course_bundle(course(), entry, template=TEMPLATE, target_bytes=9500)
+            original_entry = entry.read_bytes()
+            original_temporary = tempfile.NamedTemporaryFile
+            triggered = False
+
+            def editing_temporary(*args, **kwargs):
+                nonlocal triggered
+                if not triggered:
+                    parts[1].write_text("USER EDITED CONTENT", encoding="utf-8")
+                    triggered = True
+                return original_temporary(*args, **kwargs)
+
+            with patch("course_packaging.tempfile.NamedTemporaryFile", side_effect=editing_temporary):
+                with self.assertRaises(FileExistsError):
+                    api.write_course_bundle(course(), entry, template=TEMPLATE)
+            self.assertEqual(parts[1].read_text(), "USER EDITED CONTENT")
+            self.assertEqual(entry.read_bytes(), original_entry)
 
     def test_missing_volume_and_metadata_mismatch_are_not_silent(self):
         with tempfile.TemporaryDirectory() as folder:
@@ -126,6 +151,37 @@ class CoursePackagingTests(unittest.TestCase):
             original = api.read_course_bundle(entry)
             api.write_course_bundle(original, entry, template=TEMPLATE, target_bytes=9500)
             self.assertEqual(api.read_course_bundle(entry), original)
+
+    def test_compressed_course_keeps_full_catalog_in_one_html_when_it_fits(self):
+        data = course(20)
+        with tempfile.TemporaryDirectory() as folder:
+            entry = Path(folder) / "course.html"
+            files = api.write_course_bundle(data, entry, template=TEMPLATE)
+            self.assertEqual(files, [entry])
+            stored = api.read_course_payload(entry)
+            self.assertTrue(all(case["document_encoding"] == "gzip-base64" for case in stored["cases"]))
+            self.assertEqual(api.read_course_bundle(entry), data)
+
+    def test_default_prefers_one_html_even_between_9_5_and_10_mb(self):
+        data = course(2)
+        data["padding"] = ""
+        start = len(api.render_course_volumes(data, "course.html", template=TEMPLATE)[0][1])
+        data["padding"] = "x" * (9_700_000 - start)
+        files = api.render_course_volumes(data, "course.html", template=TEMPLATE)
+        self.assertEqual(len(files), 1)
+        self.assertEqual(len(files[0][1]), 9_700_000)
+
+    def test_course_export_checks_entire_destination_before_writing(self):
+        with tempfile.TemporaryDirectory() as folder:
+            for index in range(3):
+                with (Path(folder) / f"existing-{index}.bin").open("wb") as handle:
+                    handle.truncate(9_999_999)
+            (Path(folder) / "three-bytes.txt").write_bytes(b"123")
+            entry = Path(folder) / "course.html"
+            with self.assertRaises(SizeBudgetError):
+                api.write_course_bundle(course(1), entry, template=TEMPLATE)
+            self.assertFalse(entry.exists())
+            self.assertEqual((Path(folder) / "three-bytes.txt").read_bytes(), b"123")
 
 
 if __name__ == "__main__":

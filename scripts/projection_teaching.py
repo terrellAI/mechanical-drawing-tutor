@@ -21,6 +21,7 @@ from projection_curriculum import curriculum_specs, regression_specs
 from projection_geometry import project_point, miter_route
 from interactive_lesson import write_lesson, validate_lesson
 from course_packaging import read_course_payload, write_course_bundle, validation_report
+from size_budget import validate_planned_writes
 
 ROOT = Path(__file__).resolve().parent.parent
 BLACK, BLUE, ORANGE = '#18212b', '#1678b9', '#c88122'
@@ -565,7 +566,12 @@ def main(argv=None):
         from projection_textbook_cases import textbook_specs
         outputs.append(write_course(textbook_specs(),args.out/'projection_textbook_cases_ch3_ch4.html','textbook'))
     report=validation_report(outputs)
-    (args.out/'projection_validation.json').write_text(json.dumps(report,ensure_ascii=False,indent=2),encoding='utf-8')
+    report_path=args.out/'projection_validation.json'
+    report_raw=(json.dumps(report,ensure_ascii=False,indent=2)+'\n').encode('utf-8')
+    absolute_output=args.out.absolute()
+    budget_root=ROOT if absolute_output.is_relative_to(ROOT) else absolute_output
+    validate_planned_writes(budget_root,{report_path.absolute().relative_to(budget_root):report_raw})
+    report_path.write_bytes(report_raw)
     print(json.dumps(report,ensure_ascii=False,indent=2),flush=True)
     return 0
 

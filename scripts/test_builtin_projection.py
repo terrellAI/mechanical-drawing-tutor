@@ -1,4 +1,6 @@
 """Public behavior of the installed, standard-library-only HTML bundle helper."""
+import base64
+import gzip
 import hashlib
 import importlib.util
 import json
@@ -9,6 +11,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 
 
 SCRIPT = Path(__file__).resolve().with_name("builtin_projection.py")
@@ -55,6 +58,16 @@ def course_fixture(edition):
 def fixture_payload(path):
     text = path.read_text(encoding="utf-8")
     return json.loads(re.search(r'id="course-data">(.*?)</script>', text, re.S)[1])
+
+
+def compressed_fixture(payload):
+    payload = deepcopy(payload)
+    for case in payload["cases"]:
+        raw = case["document"].encode("utf-8")
+        case.update(document=base64.b64encode(gzip.compress(raw, mtime=0)).decode("ascii"),
+                    document_encoding="gzip-base64", document_bytes=len(raw),
+                    document_sha256=hashlib.sha256(raw).hexdigest())
+    return payload
 
 
 def split_fixture(entry, payload, sizes):
@@ -104,6 +117,7 @@ def write_fixture_manifest(root):
                                       case_count=local_count, local_case_count=local_count, catalog_case_count=count,
                                       part_index=index, part_count=len(parts))
     manifest = {"schema_version": 2, "skill_version": "fixture", "max_file_bytes": 10_000_000,
+                "max_project_bytes": 30_000_000,
                 "editions": editions, "files": files}
     (root / "manifest.json").write_text(json.dumps(manifest, ensure_ascii=False), encoding="utf-8")
 
@@ -608,6 +622,161 @@ class BuiltinProjectionTests(unittest.TestCase):
         self.assertEqual(manifest["files"][TEXTBOOK_2]["local_case_count"], 14)
         self.assertEqual(manifest["files"][TEXTBOOK_2]["catalog_case_count"], 68)
         self.assertEqual(set(manifest["files"]), set(SPLIT_FILES))
+        self.assertEqual(manifest["max_project_bytes"], 30_000_000)
+        self.assertEqual(manifest["project_size_rule"], "total_bytes <= 30000000")
+
+    def test_three_complete_compressed_courses_keep_all_models_and_exact_copy(self):
+        payloads = {name: compressed_fixture(course_fixture(edition))
+                    for name, edition in ((TEACHING, "teaching"), (REGRESSION, "regression"), (TEXTBOOK, "textbook"))}
+        write_bundle(self.assets, payloads)
+        report = self.api.verify_builtin_assets(self.assets)
+        self.assertTrue(report["ready"], report)
+        self.assertEqual([record["case_count"] for record in report["files"]], [36, 20, 68])
+        self.assertEqual([record["compressed_case_count"] for record in report["files"]], [36, 20, 68])
+        self.assertEqual([record["model3d_count"] for record in report["files"]], [36, 20, 68])
+        self.assertTrue(all(record["decoded_document_bytes"] > 0 for record in report["files"]))
+        paths = self.api.copy_builtin_assets(self.root / "compressed-copies", edition="all", asset_root=self.assets)
+        self.assertEqual(len(paths), 3)
+        for path in paths:
+            self.assertEqual(Path(path).read_bytes(), (self.assets / Path(path).name).read_bytes())
+
+    def test_compressed_catalogs_remain_valid_across_dynamic_parts(self):
+        payloads = {name: compressed_fixture(course_fixture(edition))
+                    for name, edition in ((TEACHING, "teaching"), (REGRESSION, "regression"), (TEXTBOOK, "textbook"))}
+        write_bundle(self.assets, payloads, part_sizes={"regression": [12, 8], "textbook": [39, 14, 15]})
+        report = self.api.verify_builtin_assets(self.assets)
+        self.assertTrue(report["ready"], report)
+        self.assertEqual([record["compressed_case_count"] for record in report["files"]], [36, 12, 8, 39, 14, 15])
+
+    def test_compressed_integrity_is_checked_even_after_manifest_hash_is_updated(self):
+        for damage in ("base64", "gzip", "sha", "bytes", "encoding", "model"):
+            with self.subTest(damage=damage):
+                payload = compressed_fixture(course_fixture("teaching"))
+                case = payload["cases"][0]
+                if damage == "base64":
+                    case["document"] = "not base64!"
+                elif damage == "gzip":
+                    raw = bytearray(base64.b64decode(case["document"]))
+                    raw[-8] ^= 0x80
+                    case["document"] = base64.b64encode(raw).decode("ascii")
+                elif damage == "sha":
+                    case["document_sha256"] = "0" * 64
+                elif damage == "bytes":
+                    case["document_bytes"] += 1
+                elif damage == "encoding":
+                    case["document_encoding"] = "brotli"
+                else:
+                    raw = embedded_document("lesson-data", {"model3d": {}}).encode("utf-8")
+                    case.update(document=base64.b64encode(gzip.compress(raw, mtime=0)).decode("ascii"),
+                                document_bytes=len(raw), document_sha256=hashlib.sha256(raw).hexdigest())
+                write_bundle(self.assets, {TEACHING: payload})
+                before = (self.assets / "manifest.json").read_bytes()
+                result = self.api.verify_builtin_assets(self.assets)
+                self.assertIn(TEACHING, result["invalid"])
+                with self.assertRaises(self.api.BuiltinAssetsError):
+                    self.api.refresh_builtin_manifest(self.assets)
+                self.assertEqual((self.assets / "manifest.json").read_bytes(), before)
+
+    def test_installed_budget_counts_source_examples_and_unknown_files(self):
+        project = self.root / "installed-project"
+        self.assets = project / "assets" / "builtin"
+        write_bundle(self.assets)
+        for index in range(3):
+            target = project / ("custom-source-" + str(index) + ".bin")
+            with target.open("wb") as handle:
+                handle.truncate(9_999_999)
+        with patch.object(self.api, "SKILL_ROOT", project), patch.object(self.api, "DEFAULT_ASSET_ROOT", self.assets):
+            report = self.api.verify_builtin_assets()
+            self.assertFalse(report["ready"])
+            self.assertEqual(report["project_size_budget"]["root"], str(project))
+            self.assertGreater(report["project_size_budget"]["total_bytes"], 30_000_000)
+            self.assertIn("project_size_budget", report["invalid"])
+            self.assertIn("仅拆分文件不能减少项目总量", report["message"])
+            explicit = self.api.verify_builtin_assets(self.assets)
+            self.assertEqual(explicit["project_size_budget"]["total_bytes"], report["project_size_budget"]["total_bytes"])
+
+    def test_asset_root_override_has_a_separate_complete_budget(self):
+        write_bundle(self.assets)
+        result = self.api.verify_builtin_assets(self.assets)
+        self.assertTrue(result["ready"], result)
+        expected = sum(path.stat().st_size for path in self.assets.rglob("*") if path.is_file())
+        self.assertEqual(result["project_size_budget"]["total_bytes"], expected)
+        self.assertEqual(result["project_size_budget"]["root"], str(self.assets))
+
+    def test_export_budget_includes_unrelated_destination_files_and_preserves_them(self):
+        write_bundle(self.assets)
+        out = self.root / "near-full"
+        out.mkdir()
+        for index in range(3):
+            with (out / ("user-" + str(index) + ".bin")).open("wb") as handle:
+                handle.truncate(9_999_999)
+        before = {path.name: path.stat().st_size for path in out.iterdir()}
+        with self.assertRaises(self.api.BuiltinAssetsError) as caught:
+            self.api.copy_builtin_assets(out, edition="all", asset_root=self.assets)
+        self.assertGreater(caught.exception.report["project_size_budget"]["total_bytes"], 30_000_000)
+        self.assertEqual({path.name: path.stat().st_size for path in out.iterdir()}, before)
+        self.assertNotIn(".builtin-", " ".join(path.name for path in out.iterdir()))
+
+    def test_export_replacement_does_not_double_count_the_old_selected_file(self):
+        write_bundle(self.assets)
+        out = self.root / "replace-old"
+        out.mkdir()
+        with (out / TEACHING).open("wb") as handle:
+            handle.truncate(9_000_000)
+        for index in range(2):
+            with (out / ("user-" + str(index) + ".bin")).open("wb") as handle:
+                handle.truncate(9_999_999)
+        paths = self.api.copy_builtin_assets(out, edition="teaching", asset_root=self.assets)
+        self.assertEqual(paths, [str(out / TEACHING)])
+        self.assertEqual((out / TEACHING).read_bytes(), (self.assets / TEACHING).read_bytes())
+        self.assertEqual((out / "user-0.bin").stat().st_size, 9_999_999)
+
+    def test_nested_export_cannot_push_source_project_over_30mb(self):
+        write_bundle(self.assets)
+        total = sum(path.stat().st_size for path in self.assets.rglob("*") if path.is_file())
+        remaining, index = 30_000_000 - total, 0
+        while remaining:
+            size = min(remaining, 9_999_999)
+            with (self.assets / f"fill-{index}.bin").open("wb") as handle:
+                handle.truncate(size)
+            remaining -= size
+            index += 1
+        self.assertTrue(self.api.verify_builtin_assets(self.assets)["ready"])
+        out = self.assets / "output" / "courses"
+        with self.assertRaises(self.api.BuiltinAssetsError) as caught:
+            self.api.copy_builtin_assets(out, edition="teaching", asset_root=self.assets)
+        self.assertEqual(caught.exception.report["project_size_budget"]["root"], str(self.assets))
+        self.assertFalse(out.exists())
+
+    def test_export_honors_explicit_complete_project_root(self):
+        write_bundle(self.assets)
+        project = self.root / "delivery"
+        project.mkdir()
+        for index in range(3):
+            with (project / f"other-{index}.bin").open("wb") as handle:
+                handle.truncate(9_999_999)
+        out = project / "courses"
+        with self.assertRaises(self.api.BuiltinAssetsError):
+            self.api.copy_builtin_assets(out, edition="all", asset_root=self.assets, project_root=project)
+        self.assertFalse(out.exists())
+
+    def test_refresh_cannot_push_an_exactly_30mb_project_over_budget(self):
+        write_bundle(self.assets)
+        manifest = self.assets / "manifest.json"
+        before = manifest.read_bytes()
+        total = sum(path.stat().st_size for path in self.assets.iterdir() if path.is_file())
+        remaining, index = 30_000_000 - total, 0
+        while remaining:
+            size = min(remaining, 9_999_999)
+            with (self.assets / f"user-fill-{index}.bin").open("wb") as handle:
+                handle.truncate(size)
+            remaining -= size
+            index += 1
+        self.assertTrue(self.api.verify_builtin_assets(self.assets)["ready"])
+        with self.assertRaises(self.api.BuiltinAssetsError) as caught:
+            self.api.refresh_builtin_manifest(self.assets)
+        self.assertGreater(caught.exception.report["project_size_budget"]["total_bytes"], 30_000_000)
+        self.assertEqual(manifest.read_bytes(), before)
 
 
 if __name__ == "__main__":

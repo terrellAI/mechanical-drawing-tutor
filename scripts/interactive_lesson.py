@@ -20,10 +20,12 @@ try:
     from . import render_scene
     from .mesh_export import validate_primitives_model, primitive_model_payload
     from .course_packaging import MAX_FILE_BYTES
+    from .size_budget import validate_planned_writes
 except ImportError:
     import render_scene
     from mesh_export import validate_primitives_model, primitive_model_payload
     from course_packaging import MAX_FILE_BYTES
+    from size_budget import validate_planned_writes
 
 
 VIEW_KEYS = frozenset(("front", "left", "right", "top", "bottom", "rear", "iso", "guide"))
@@ -375,7 +377,7 @@ def _safe_json(value):
             .replace("\u2028", "\\u2028").replace("\u2029", "\\u2029"))
 
 
-def write_lesson(lesson, out_path, mode="full"):
+def write_lesson(lesson, out_path, mode="full", project_root=None):
     """Return the HTML path after an atomic write; excluded data never enters it."""
     validate_lesson(lesson)
     if not isinstance(mode, str) or mode not in DISCLOSURES:
@@ -400,6 +402,11 @@ def write_lesson(lesson, out_path, mode="full"):
     target = Path(out_path)
     if not target.name:
         raise ValueError("out_path must name an HTML file")
+    absolute_target = target.absolute()
+    skill_root = Path(__file__).resolve().parent.parent
+    budget_root = (Path(project_root).absolute() if project_root is not None else
+                   skill_root if absolute_target.is_relative_to(skill_root) else absolute_target.parent)
+    validate_planned_writes(budget_root, {absolute_target.relative_to(budget_root): raw})
     target.parent.mkdir(parents=True, exist_ok=True)
     temporary = None
     try:
@@ -417,6 +424,7 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("lesson", type=Path, help="Version 1 lesson JSON")
     parser.add_argument("--out", required=True, type=Path, help="Output HTML filename")
+    parser.add_argument("--project-root", type=Path, help="Complete delivery folder whose total must not exceed 30MB")
     parser.add_argument("--mode", choices=tuple(DISCLOSURES), default="full")
     parser.add_argument("--model-step",type=Path,help="Validated STEP from the SAME BRep as the drawing; embeds mesh and STEP bytes")
     parser.add_argument("--step-validation",type=Path,help="Matching .step.validation.json report (default: adjacent to STEP)")
@@ -429,7 +437,7 @@ def main(argv=None):
             else:
                 from mesh_export import attach_step_model
             lesson=attach_step_model(lesson,args.model_step,args.step_validation)
-        print(write_lesson(lesson, args.out, mode=args.mode))
+        print(write_lesson(lesson, args.out, mode=args.mode, project_root=args.project_root))
     except (ImportError, ValueError, RuntimeError, OSError) as exc:
         if __package__:
             from .runtime_support import cli_error

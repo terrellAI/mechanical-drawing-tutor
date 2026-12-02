@@ -2,15 +2,22 @@
 
 ## 先区分查看和生成
 
-安装包内已包含三类离线课程：36单元投影教学、68组教材例题与方法、20个复杂模型测试。打开 `assets/builtin/index.html` 即可进入。课程共六个HTML分册，每个文件严格小于10MB（10,000,000字节），达到或超过阈值的文件须拆分后再交付；各册保留全课程目录，跨册选择自动打开同文件夹中的对应分册。复制课程时须带齐该课程的全部分册并保留原文件名。它们在浏览器内运行，**不需要AI调用、Python、CadQuery、pythonocc或网络连接**。实际WebGL、触摸和文件下载能力由浏览器决定。
+安装包内已包含三类离线课程：36单元投影教学、68组教材例题与方法、20个复杂模型测试。打开 `assets/builtin/index.html` 即可进入。每类课程使用拆分前的原文件名，以一个完整HTML提供全部目录、案例、逐笔、三维和已附STEP，可分别独立使用，无需相邻分册。它们在浏览器内运行，**不需要AI调用、Python、CadQuery、pythonocc、服务器或网络连接**。实际WebGL、触摸和文件下载能力由浏览器决定。
 
-安装完成先检查两份成品；缺失时列明文件并提示用户是否先生成，不把内置查看能力误判为必须先安装CAD。可选的标准库检查与导出命令为：
+每个交付文件必须严格小于10MB（10,000,000字节），安装/发布目录全部交付文件合计不超过30MB（30,000,000字节）。按实际文件字节统计源码、测试、文档、示例、HTML和其他资源，不能以ZIP大小代替；仅排除`.git`版本历史及明确不交付的开发缓存、虚拟环境和`node_modules`。不能通过忽略交付文件来达标。
+
+课程文档采用gzip+base64无损内嵌，选题时在浏览器内按需恢复。原文档、三维、逐笔、换面与STEP字节不变；原生`DecompressionStream`与已内嵌的pako回退均不下载代码或数据。查看已有课程不需要安装解压软件或JavaScript依赖。
+
+安装完成先检查三个完整课程HTML与清单；缺失时列明具体文件，已有补齐授权直接执行，否则询问是否补齐，不把内置查看能力误判为必须先安装CAD。生成后、导出前和发布前必须在技能根目录运行统一预算检查，并对最终交付目录复核：
 
 ```bash
-python scripts/builtin_projection.py --status
-python scripts/builtin_projection.py --out /absolute/output
-python scripts/verify_installation.py --builtin-only --out /absolute/output/installation-check
+python -S scripts/size_budget.py --root . --json
+python -S scripts/builtin_projection.py --status
+python -S scripts/builtin_projection.py --out /absolute/output --edition all
+python -S scripts/verify_installation.py --builtin-only --out /absolute/output/installation-check
 ```
+
+单文件达到或超过10,000,000字节时，报告具体文件与实际大小，提示按完整案例或连贯教学阶段拆分。总文件夹超过30,000,000字节时，报告实际总量与超出量，先去重、无损压缩或清理已确认可重建且不交付的开发产物；仅拆分不等于降低总量，不得删教学内容或降低精度。已有相应授权直接处理并重新检查。
 
 仅在补齐缺失HTML、改动模型或生成新课件时，才需要下面的生成环境。补齐方法见 [内置教学与测试](projection-teaching.md)；固定生成程序不调用AI。
 

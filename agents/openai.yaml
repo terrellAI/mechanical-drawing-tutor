@@ -1,13 +1,13 @@
 interface:
-  display_name: 机械制图学习助手
-  short_description: 每册严格小于10MB的离线投影教学、68组教材例题与20个复杂模型
-  default_prompt: 请用 $mechanical-drawing-tutor 先检查三类内置离线课程的入口、全部分册与校验清单；完整时给36教学、68教材任务族和20复杂模型的直接入口，说明同课程的分册放在同一文件夹。本轮已有明确请求或选择时直接执行，不重复询问；缺失且未授权补齐时才询问是否先补齐具体文件。安装后用具体测试案例给出可复制用法。每个交付文件必须严格小于10MB（10,000,000字节），达到或超过阈值不得交付；多案例按完整案例分册，单例按教学阶段拆分，保留三维精度和全部内容。各册保留完整案例下拉列表，跨册自动定位。课件本身无需AI、Python或CAD环境即可使用；换面题逐次展示真实二维量距、三维新面和结果，反求未知点按解答依赖延后出现。
-  icon_small: assets/icon.svg
-  icon_large: assets/icon.svg
+  display_name: "机械制图学习助手"
+  short_description: "总量不超过30MB、单文件小于10MB的124例离线制图教学"
+  default_prompt: "请用 $mechanical-drawing-tutor 检查三个完整课程HTML与校验清单，给出36教学、68教材任务族和20复杂模型的入口及具体用法；每类课程独立离线使用，无需相邻分册或AI、Python、CAD、服务器与网络。已有明确请求或授权直接执行，不重复询问；缺失且未授权补齐时才询问。生成后、导出前和发布前运行统一预算检查：每个交付文件严格小于10,000,000字节，安装/发布目录全部交付文件合计不超过30,000,000字节；计入源码、测试、文档、示例和资源，只排除版本历史及明确不交付的开发缓存与环境。单文件超限报告实际大小并提示拆分；总量超限报告总量和超出量，先去重、无损压缩或清理可重建开发产物，不能仅拆分或删教学、降精度。保留原课程文件名、完整目录、三维、逐笔、换面和STEP；反求未知点按解答依赖延后出现。"
+  icon_small: "assets/icon.svg"
+  icon_large: "assets/icon.svg"
 policy:
   products:
-  - chatgpt
-  - codex
-  - api
-  - atlas
+  - "chatgpt"
+  - "codex"
+  - "api"
+  - "atlas"
   allow_implicit_invocation: true

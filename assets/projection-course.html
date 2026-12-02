@@ -189,6 +189,7 @@
     <noscript><p class="course-footer">请在支持 JavaScript 的浏览器中打开本文件，以选择案例和操作课件。</p></noscript>
   </main>
   <script type="application/json" id="course-data">__COURSE_DATA__</script>
+  <script>/*__GZIP_INFLATE_JS__*/</script>
   <script>
   "use strict";
   (() => {
@@ -201,6 +202,8 @@
     let data, cases, packaging = null, localCases, index = -1, loading = false, frame = byId("lesson-frame"), loadNumber = 0, slowTimer = null;
 
     function showLoadError(message, allowRetry) {
+      if (slowTimer !== null) clearTimeout(slowTimer);
+      slowTimer = null;
       loading = false;
       byId("frame-shell").setAttribute("aria-busy", "false");
       byId("loading-state").hidden = false;
@@ -444,7 +447,61 @@
       byId("case-parameters").textContent = hasParameters ? formatValue(item.parameters) : "";
     }
 
-    function loadCaseDocument(item) {
+    async function decodeCaseDocument(item) {
+      if (item.document_encoding === undefined || item.document_encoding === "utf-8") return item.document;
+      if (item.document_encoding !== "gzip-base64") throw new Error("不支持的课件编码");
+      const expected = item.document_bytes;
+      if (!Number.isInteger(expected) || expected < 1 || expected >= 10000000 ||
+          typeof item.document_sha256 !== "string" || !/^[0-9a-f]{64}$/.test(item.document_sha256)) throw new Error("课件长度或校验值无效");
+      const encoded = item.document;
+      if (typeof encoded !== "string" || !encoded || encoded.length >= 10000000 || encoded.length % 4 || /[^A-Za-z0-9+/=]/.test(encoded)) throw new Error("课件压缩数据无效");
+      const binary = window.atob(encoded);
+      if (window.btoa(binary) !== encoded) throw new Error("课件压缩数据不是规范Base64");
+      const compressed = new Uint8Array(binary.length);
+      for (let position = 0; position < binary.length; position++) compressed[position] = binary.charCodeAt(position);
+      if (compressed.length < 18 || compressed[0] !== 31 || compressed[1] !== 139 || compressed[2] !== 8) throw new Error("课件GZIP头无效");
+      const trailerSize = new DataView(compressed.buffer).getUint32(compressed.length - 4, true);
+      if (trailerSize !== expected) throw new Error("课件解压长度与记录不一致");
+      const output = new Uint8Array(expected);
+      let written = 0;
+      const append = chunk => {
+        if (written + chunk.length > expected) throw new Error("课件解压数据超过声明长度");
+        output.set(chunk, written); written += chunk.length;
+      };
+      let decoder = null;
+      if (typeof window.DecompressionStream === "function") {
+        try { decoder = new window.DecompressionStream("gzip"); }
+        catch (_) { /* A browser without gzip support uses the embedded fallback. */ }
+      }
+      if (decoder) {
+        const reader = new Blob([compressed]).stream().pipeThrough(decoder).getReader();
+        try {
+          while (true) {
+            const chunk = await reader.read();
+            if (chunk.done) break;
+            append(chunk.value);
+          }
+        } catch (error) {
+          try { await reader.cancel(error); } catch (_) { /* Preserve the decode error. */ }
+          throw error;
+        } finally { reader.releaseLock(); }
+      } else {
+        if (!window.pako || typeof window.pako.Inflate !== "function") throw new Error("浏览器缺少解压支持，请使用完整课件文件或更新浏览器");
+        const fallback = new window.pako.Inflate({windowBits: 31, chunkSize: 32768});
+        fallback.onData = append;
+        fallback.push(compressed, true);
+        if (fallback.err || !fallback.ended) throw new Error(fallback.msg || "课件GZIP解压失败");
+      }
+      if (written !== expected) throw new Error("课件解压长度不完整");
+      if (window.crypto && window.crypto.subtle && typeof window.crypto.subtle.digest === "function") {
+        const digest = new Uint8Array(await window.crypto.subtle.digest("SHA-256", output));
+        const actual = Array.from(digest, value => value.toString(16).padStart(2, "0")).join("");
+        if (actual !== item.document_sha256) throw new Error("课件SHA-256校验失败");
+      }
+      return new TextDecoder("utf-8", {fatal: true}).decode(output);
+    }
+
+    async function loadCaseDocument(item) {
       const thisLoad = ++loadNumber;
       if (slowTimer !== null) clearTimeout(slowTimer);
       loading = true;
@@ -453,6 +510,19 @@
       byId("loading-state").classList.remove("is-error");
       byId("loading-text").textContent = "正在加载第 " + (index + 1) + " 个案例…";
       byId("case-reload").hidden = true;
+      slowTimer = setTimeout(() => {
+        if (thisLoad !== loadNumber || !loading) return;
+        byId("loading-text").textContent = "案例仍在准备中；如长时间没有显示，可重新载入。";
+        byId("case-reload").hidden = false;
+      }, 6000);
+      let lessonDocument;
+      try {
+        lessonDocument = await decodeCaseDocument(item);
+      } catch (_) {
+        if (thisLoad === loadNumber) showLoadError("案例压缩数据或完整性校验未通过，请重新获取本册文件。", true);
+        return;
+      }
+      if (thisLoad !== loadNumber) return;
       // Replace the browsing context, not just its drawing data. All previous
       // player timers, camera state, controls and pointer captures are released.
       const nextFrame = frame.cloneNode(false);
@@ -482,14 +552,9 @@
         if (slowTimer !== null) clearTimeout(slowTimer);
         showLoadError("暂时无法载入这个案例，请重新载入。", true);
       });
-      nextFrame.srcdoc = item.document;
+      nextFrame.srcdoc = lessonDocument;
       frame.replaceWith(nextFrame);
       frame = nextFrame;
-      slowTimer = setTimeout(() => {
-        if (thisLoad !== loadNumber || !loading) return;
-        byId("loading-text").textContent = "案例仍在准备中；如长时间没有显示，可重新载入。";
-        byId("case-reload").hidden = false;
-      }, 6000);
     }
 
     function caseFromHash() {
@@ -502,6 +567,9 @@
       index = position;
       const item = cases[index];
       if (packaging && item.part_file !== packaging.current) {
+        ++loadNumber;
+        if (slowTimer !== null) clearTimeout(slowTimer);
+        slowTimer = null;
         loading = true;
         byId("case-select").value = item.id;
         byId("loading-state").hidden = false;

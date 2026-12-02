@@ -1,6 +1,6 @@
 # 第3—4章教材完整例题与换面作图
 
-版本：`2026.12.02-projection.4`。本页说明68个教材任务族的来源、作图约束与分册入口；逐题条件见[公开来源索引](textbook-source-index.json)。
+版本：`2026.12.02-projection.5`。本页说明68个教材任务族的来源、作图约束与完整课程入口；逐题条件见[公开来源索引](textbook-source-index.json)。
 
 ## 目录
 
@@ -15,7 +15,7 @@
 
 ## 范围与计数
 
-保留原36单元基础教学和20个复杂实体模型，教材例题有独立入口，按三册提供：
+保留原36单元基础教学和20个复杂实体模型，教材例题使用原文件名，以一个独立完整HTML提供：
 
 | 范围 | 完整编号例题 | 补充方法/构造 | 任务族合计 |
 | --- | --- | --- | --- |
@@ -31,23 +31,25 @@
 
 直接打开 [教材完整例题HTML](../assets/builtin/projection_textbook_cases_ch3_ch4.html)，或从[统一学习入口](../assets/builtin/index.html)进入。下拉列表按来源分组；标题卡显示教材页码、图号、已知条件和核验重点。正文列出作图步骤，最终答案默认收起，按需展开。
 
-| 分册 | 内嵌范围 | 文件 |
-| --- | --- | --- |
-| 第1册：第3章 | 目录1—39：23道编号题与16组补充方法 | [projection_textbook_cases_ch3_ch4.html](../assets/builtin/projection_textbook_cases_ch3_ch4.html) |
-| 第2册：第4章上 | 目录40—53：例4-1至4-14 | [projection_textbook_cases_ch3_ch4_part_02.html](../assets/builtin/projection_textbook_cases_ch3_ch4_part_02.html) |
-| 第3册：第4章下 | 目录54—68：例4-15至4-17及12组补充方法 | [projection_textbook_cases_ch3_ch4_part_03.html](../assets/builtin/projection_textbook_cases_ch3_ch4_part_03.html) |
+| 课程内范围 | 目录位置 |
+| --- | --- |
+| 第3章：23道编号题与16组补充方法 | 1—39 |
+| 第4章：17道编号题与12组补充方法 | 40—68 |
 
-每册严格小于10MB（10,000,000字节），达到或超过阈值均须拆分后再交付。各册保留完整68项目录、原顺序和案例说明。选到其他册案例时，自动打开同目录对应文件并定位案例；请将三册放在同一文件夹。单册内嵌本册的逐笔过程、三维和已附STEP，可直接离线使用本册案例。
+`projection_textbook_cases_ch3_ch4.html`完整内嵌68个任务族的逐笔过程、三维与已附STEP，保留原顺序、目录和案例说明；课程内选题均在当前页面完成，无需相邻分册。原案例文档无损压缩后按需恢复，原始文档、几何、换面、逐笔与STEP字节保持不变，可直接离线使用。
 
-安装完成及每次新的用户级调用先检查三个课程入口、所有分册和校验清单：
+每个交付文件严格小于10MB（10,000,000字节），安装/发布目录全部交付文件合计不超过30MB（30,000,000字节）。按实际字节统计源码、测试、文档、示例、HTML和资源，不能用ZIP大小代替；仅排除版本历史与明确不交付的开发缓存和环境。单文件超限须报告大小并提示按案例或教学阶段拆分；总量超限须报告实际总量与超出量，先无损优化，不能只拆分、删教学内容或降精度。详细口径见[统一预算与封装](projection-teaching.md#双重体积预算与无损封装)。
+
+安装完成及每次新的用户级调用先检查三个完整课程HTML和校验清单；导出和发布前运行统一预算检查：
 
 ```bash
+python -S scripts/size_budget.py --root . --json
 python -S scripts/builtin_projection.py --status
 python -S scripts/builtin_projection.py --out output/textbook --edition textbook
 python -S scripts/builtin_projection.py --out output/courses --edition all
 ```
 
-`both`及默认导出继续选择原36教学与20复杂模型两类课程，复制其全部三册；`all`复制三类课程的全部六册；`textbook`复制教材全部三册。导出是校验后的原字节复制，只需标准库，也可直接用文件管理器复制。用户已明确要求打开、导出或补齐时直接执行；同一任务不重复询问。缺失且尚未授权补齐时才提示是否补齐具体分册或清单。
+`both`及默认导出继续选择原36教学与20复杂模型两个完整HTML；`all`复制三个完整课程HTML；`textbook`复制教材一个HTML。导出是校验后的原字节复制，只需标准库，也可直接用文件管理器复制。用户已明确要求打开、导出或补齐时直接执行；同一任务不重复询问。缺失且尚未授权补齐时才提示是否补齐具体课程文件或清单。
 
 课件运行不需要AI、服务器、Python、CAD库或网络。固定课程的维护生成同样使用本地确定性程序，不调用AI、在线API或CDN；生成前须已经安装所需依赖。页面内的三条教材用法提问只是额外辅导入口。
 
@@ -173,7 +175,7 @@ python scripts/projection_teaching.py --edition textbook --out output/textbook
 python scripts/projection_teaching.py --edition all --out output/all-courses
 ```
 
-维护安装包时，将所需版本生成到`assets/builtin`，核对后明确执行`python scripts/builtin_projection.py --refresh-manifest`。正常打开、检查和导出不改写清单。
+维护安装包时，将所需版本生成到`assets/builtin`，核对后明确执行`python scripts/builtin_projection.py --refresh-manifest`。生成后、导出前和发布前必须运行`python -S scripts/size_budget.py --root . --json`，并复核最终交付目录。正常打开、检查和导出不改写清单。
 
 | 接口 | 用途 |
 | --- | --- |
@@ -182,8 +184,9 @@ python scripts/projection_teaching.py --edition all --out output/all-courses
 | `projection_textbook_ch3_basic.basic_cases()` | 第3章前12题，含子问与两解 |
 | `projection_textbook_ch3_transform.transform_cases()` | 后半章编号题、换面/旋转方法及直接度量构型 |
 | `projection_plane_change.change_plane / inverse_change` | 通用当前体系换面与逆传 |
-| `builtin_projection.verify_builtin_assets()` | 标准库只读校验三类课程全部分册严格小于10MB、案例归属与清单 |
+| `builtin_projection.verify_builtin_assets()` | 标准库只读校验三个完整课程HTML、案例归属、原文档与清单，兼容未来分册 |
+| `python -S scripts/size_budget.py --root . --json` | 检查全部交付文件的单文件10MB与目录总量30MB双重预算 |
 
-逐题核验几何关系、真实曲面/有限域、解支、投影对应、换面有向距离和逆传闭环。再分别验证课程封装、播放器、三维逐轮结果及手机布局。数值检查通过不等于真实浏览器或手机实机验收；课程外壳的独立浏览器测试也不代替实际几何课件检查。
+逐题核验几何关系、真实曲面/有限域、解支、投影对应、换面有向距离和逆传闭环。无损重封装前后比对原文档SHA-256，再分别验证课程封装、原生及内嵌回退解码、播放器、三维逐轮结果、STEP下载及手机布局。数值检查通过不等于真实浏览器或手机实机验收；课程外壳的独立浏览器测试也不代替实际几何课件检查。
 
 运行相关专项或完整测试时，以实际日志为准；文档不固定总测试数量，也不以源码存在代替运行结果。

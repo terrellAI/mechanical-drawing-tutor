@@ -86,6 +86,15 @@ class ParsedHTML(HTMLParser):
 
 
 class InteractiveLessonTests(unittest.TestCase):
+    def test_complete_project_budget_blocks_export_before_creating_output(self):
+        for index in range(3):
+            with (Path(self.temp.name) / f"existing-{index}.bin").open("wb") as handle:
+                handle.truncate(9_999_999)
+        (Path(self.temp.name) / "three-bytes.txt").write_bytes(b"123")
+        with self.assertRaisesRegex(ValueError, "超过30MB"):
+            self.write_lesson(lesson_fixture(), self.out)
+        self.assertFalse(self.out.exists())
+
     def test_actual_utf8_file_size_must_be_strictly_below_limit(self):
         lesson = lesson_fixture()
         lesson["title"] = "中文字节与换行\n严格限制"
