@@ -6,13 +6,33 @@
 
 `mechanical-drawing-tutor` 是面向机械制图、工程制图和画法几何学习的 AI Skill。它指导支持 `SKILL.md` 的 AI 工具读题、建立几何模型、解释投影关系，并生成可在手机上查看的单文件 HTML 课件。
 
+当前版本：`2026.12.02-projection.3`。三份随附课件可独立离线使用；固定课程的本地生成同样不调用 AI。
+
 ## 内置离线功能：安装后直接打开
 
-[打开学习入口](assets/builtin/index.html) · [第3—4章投影教学](assets/builtin/projection_teaching_ch3_ch4.html) · [20个复杂模型测试](assets/builtin/projection_test_cases_20.html)
+[打开学习入口](assets/builtin/index.html) · [第3—4章投影教学](assets/builtin/projection_teaching_ch3_ch4.html) · [教材完整例题与方法](assets/builtin/projection_textbook_cases_ch3_ch4.html) · [20个复杂模型测试](assets/builtin/projection_test_cases_20.html)
 
-这两份HTML随技能安装，是可独立使用的成品。基础教学含36单元；复杂模型测试含12个教材结构和8个Skill模型。下载或复制后直接用浏览器打开，逐笔播放、模型切换、三维操作及现成STEP下载不依赖AI调用、Python、CAD软件、服务器或网络。GitHub页面只显示源码时，下载HTML后打开即可。
+三份HTML随技能安装，是可独立使用的成品：
 
-安装完成后先检查两份文件：已有就给直接入口；如果缺少其中一份或两份，提示用户是否先生成缺失文件。只有补齐内容或创建新题时才需要生成环境，查看课件无需配置环境。
+| 课件 | 内容 |
+| --- | --- |
+| 基础投影教学 | 原有36个知识点单元，包含真实点、直线和零厚度平面三维。 |
+| 教材完整例题与方法 | 40道完整编号例题＋28组补充方法，共68个任务族。 |
+| 复杂模型测试 | 原有20个复杂实体：12个教材结构、8个Skill模型。 |
+
+下载或复制后直接用浏览器打开，逐笔播放、案例切换、三维操作及已附STEP下载均不依赖AI调用、Python、CAD软件、服务器或网络。GitHub页面只显示源码时，下载HTML后打开即可。教材例题页和复杂模型页各自独立，新增基础题不会替代20个复杂实体。
+
+安装完成及每次新的用户级调用时先检查三份文件：已有就给直接入口；缺失则列出具体文件，未授权补齐时提示是否补齐。本轮已明确请求打开、导出或生成的，直接执行，不重复询问。固定课程由已安装依赖环境中的本地程序生成，不调用AI、在线API或CDN；查看成品无需配置生成环境。
+
+若要用标准库脚本导出副本：
+
+```bash
+python -S scripts/builtin_projection.py --status
+python -S scripts/builtin_projection.py --out output/courses --edition all
+python -S scripts/builtin_projection.py --out output/textbook --edition textbook
+```
+
+不传`--edition`或使用`both`继续只导出原36教学与20模型两份。直接通过文件管理器复制HTML也可，无需Python。
 
 **免费下载 · 免费技术支持**
 
@@ -28,10 +48,11 @@
 | 实线、虚线和中心线容易混淆 | 结合视向与遮挡关系解释线型，辅助线可单独开关。 |
 | 做完题不能及时核对 | 将自己的作图与投影视图、交互三维及导出的 STEP 对照，定位需要复查的点和线。 |
 | 想先独立练习，不想直接看到答案 | 可要求只提示一步、只给辅助线或生成不含答案的练习版本。 |
+| 换面后不清楚新轴、量距和回传的关系 | 在二维逐点作图，并在三维看到真实新面立起、投射和每轮结果；支持选轮及重放。 |
 
 ## 课件长什么样？
 
-默认在同一张图纸上保留三幅正投影视图和右下角三维模型，不需要来回切换二维视图。已知图线先显示，待补部分从起点逐笔画出。
+补视图任务默认在同一张图纸上保留三幅正投影视图和右下角三维模型。教材例题按题设使用两面、三面或新增换面图；已知图线先显示，待求部分按解答依赖逐笔出现。
 
 - **投影过程**：源点高亮、辅助线延长、交点标注、轮廓连线和显隐判断。
 - **跟画控制**：播放、暂停、逐笔前后、重播、倍速、进度和完整结果。
@@ -39,6 +60,8 @@
 - **三维操作**：旋转、平移、缩放、适应全图、七个常用视向、正交/透视切换。
 - **三维显示**：银灰着色带边线、着色、线框；采用常见 CAD 视窗风格。
 - **离线查看**：图形、数据、渲染代码和对应 STEP 附件内嵌于一个 HTML，不依赖 CDN 或旁边的模型文件。
+- **教材核对**：题号、图号、印刷页、已知条件、作图步骤、可展开答案和几何核验随例显示。
+- **逐次换面**：选择每轮三维结果，重放真实新面立起与投射；二维保留显式投影轴、逐点有向量距及逆传。
 
 三维窗口参考常见 UG/NX 视窗的视觉习惯；它不是 Siemens NX，也不提供 NX 的完整建模功能。
 
@@ -103,7 +126,7 @@ DRAWING_PYTHON="$PWD/.venv/bin/python"
 
 ## 第一次使用，可以这样提问
 
-安装成功以及每次新的用户级调用时，先检查两份内置HTML。已有时给直接打开或导出入口；缺失时明确列出文件，并提示是否先生成。可以先查看两份、只选一份或直接处理当前任务，同一任务保留已作出的选择。安装成功后还会用实际测试模型给出补图、辅助线、分步提示、作业检查、变体练习和STEP导出的可复制示例；这些是可选AI用法，不影响内置课件独立运行。
+安装成功以及每次新的用户级调用时，先检查三份内置HTML。已有时给直接入口；缺失且尚未授权补齐时提示是否补齐。同一任务保留已作出的选择。安装成功后还会用实际测试模型给出补图、辅助线、分步提示、作业检查、变体练习和STEP导出的可复制示例；这些是可选AI用法，使用课件本身无需AI。
 
 ### 第3—4章基础投影课件
 
@@ -121,6 +144,53 @@ python scripts/projection_teaching.py --out output/projection-foundations
 ```
 
 生成 `projection_teaching_ch3_ch4.html`（36个基础教学单元）和 `projection_test_cases_20.html`（20个复杂模型，含逐例用法）。每个文件可独立离线打开；坐标与默认视角沿用原课件，不另加翻转。课程内容、教材页码、适用条件与核验方法见[生成说明](references/projection-teaching.md)、[第3—4章规则](references/projection-chapters-3-4.md)和[复杂模型目录与调用示例](references/complex-model-tests.md)。
+
+### 教材完整例题：68个任务族
+
+新增页面完整覆盖《机械制图》第7版第3章例3-1—3-23、第4章例4-1—4-17，共40道有完整解答的编号题；另含28组补充构造、方法和直接度量构型。子问、两解、同题替代方法和立体/投影子图保留在同一任务族中，不重复计数。
+
+印刷101—115页图3-51—3-70的方法均有对应任务。换面保持物体不动，逐轮建立新面和新轴，按当前体系的有向距离作新图，再按需要逐级逆传。旋转保持原投影面，用同一轴和同一转角转动刚体，单独分类。图3-63的七幅已是特殊位置的直接度量构型，不虚构额外换面。
+
+在三维区用“逐次换面的三维结果”选择各轮，并用“重放本次换面”重新观察新面立起、投射与结果。反求题先从已知投影构造答案；未知深度、垂足或定点不会提前作为完整已知点出现，被排除的候选也不会当作最终解。
+
+下面四段可以直接用于定位和学习既有例题：
+
+```text
+打开内置教材完整例题HTML，定位例3-15。
+已知a′b′、a和β=45°，B在A后方。
+逐笔演示保留V、作X1、在新图选后方分支，再逆传到原俯图。
+不要先把B的未知深度给出来。
+```
+
+```text
+打开内置例3-18，求点A到一般位置三角形BCD的距离。
+按教材先作面内正平线BE，保留V使平面积聚，
+在新图求垂足和真距，再把K逐级回传。
+同时让我在三维里看新面的方位和垂直关系。
+```
+
+```text
+打开内置例3-20，在三角形ABC内求D，
+要求D在H上10 mm，且CD=20 mm。
+演示两次换面、水平截线与圆求交及逆传；
+检查有限三角域，把不满足题设的候选单独标明。
+```
+
+```text
+打开内置例4-1：斜三棱柱及表面折线PQR。
+从给定的正面、水平投影和可见p′q′r′出发，
+先求棱柱侧视，再用所属面内的辅助线求PQR其余投影，
+逐段解释可见与隐藏关系。
+```
+
+已有文件直接打开即可。需要在已配置依赖的环境中维护重建时，本地执行：
+
+```bash
+python scripts/projection_teaching.py --edition textbook --out output/textbook
+python scripts/projection_teaching.py --edition all --out output/all-courses
+```
+
+生成过程不请求AI或网络服务。详见[教材完整例题说明](references/textbook-worked-examples.md)和[公开来源索引](references/textbook-source-index.json)。索引只含整理后的题设、页码、图号、方法与判据，不附教材PDF或扫描页。教材未标注的坐标和尺寸明确标为独立测试参数。
 
 ### 上传具体题图
 
@@ -165,6 +235,8 @@ OCP 对应的分发包是 **`cadquery-ocp`**，不要用名字相似的 `ocp` �
 | [SKILL.md](SKILL.md) | AI 的读题、建模、教学和交付规范。 |
 | [runtime-setup.md](references/runtime-setup.md) | 依赖安装、环境自检与故障排查。 |
 | [projection-and-visibility.md](references/projection-and-visibility.md) | 投影对应、深度传递与显隐判断。 |
+| [textbook-worked-examples.md](references/textbook-worked-examples.md) | 68个教材任务族、换面/旋转规则、具体用法与脚本入口。 |
+| [textbook-source-index.json](references/textbook-source-index.json) | 40道完整编号题和28组补充方法的公开可追溯索引。 |
 | [interactive-lessons.md](references/interactive-lessons.md) | 四图同纸、逐笔播放和手机交互要求。 |
 | [cad-step-workflow.md](references/cad-step-workflow.md) | BRep、STEP 导出回读与后端交换。 |
 | [example_interactive_lesson.py](scripts/example_interactive_lesson.py) | 生成圆头耳板示例课件，内嵌三维与 STEP。 |

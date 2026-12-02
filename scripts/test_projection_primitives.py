@@ -170,9 +170,10 @@ class ProjectionPrimitiveTests(unittest.TestCase):
                     self.assertEqual(before["model3d"]["bounds"], payload["model3d"]["bounds"])
         self.assertEqual(before, lesson)
 
-    def test_solid_overlay_rejects_faces_and_malformed_geometry(self):
+    def test_solid_overlay_rejects_nonplanar_faces_and_malformed_geometry(self):
         changes = [
-            lambda h: h.update(faces=primitive_model_fixture()["faces"]),
+            lambda h: h.update(faces=[dict(id='bad-face',role='construction',
+                                           points=[[0,0,0],[20,0,0],[20,10,1],[0,10,0]])]),
             lambda h: h["points"][0].update(at=[float("nan"), 0, 0]),
             lambda h: h["lines"][0].update(points=[[0, 0, 0], [0, 0, 0]]),
         ]

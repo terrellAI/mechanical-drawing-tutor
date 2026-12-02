@@ -115,6 +115,23 @@ def validate_primitives_model(model):
                 raise ValueError(f"{label}.role must be object, projection or construction")
             if "action_id" in primitive:
                 identifier(primitive["action_id"], label + ".action_id")
+            if "plane_name" in primitive:
+                if not isinstance(primitive['plane_name'], str) or not re.fullmatch(r'[VHW](?:[1-9][0-9]*)?', primitive['plane_name']):
+                    raise ValueError(label + '.plane_name must name a projection plane')
+            if 'projection_stage' in primitive and (type(primitive['projection_stage']) is not int or primitive['projection_stage'] < 0):
+                raise ValueError(label + '.projection_stage must be a nonnegative integer')
+            if 'is_result' in primitive and type(primitive['is_result']) is not bool:
+                raise ValueError(label + '.is_result must be boolean')
+            if 'motion' in primitive:
+                motion = primitive['motion']
+                if not isinstance(motion, dict) or motion.get('kind') != 'erect_plane' or 'action_id' not in primitive:
+                    raise ValueError(label + '.motion requires an action-bound erect_plane animation')
+                point(motion.get('origin'), label + '.motion.origin')
+                axis = point(motion.get('axis'), label + '.motion.axis')
+                if abs(math.hypot(*axis) - 1) > 1e-8:
+                    raise ValueError(label + '.motion.axis must be normalized')
+                if abs(abs(number(motion.get('start_angle'), label + '.motion.start_angle')) - math.pi/2) > 1e-8:
+                    raise ValueError(label + '.motion erects a new plane through a right angle')
             if "label" in primitive and not isinstance(primitive["label"], str):
                 raise ValueError(f"{label}.label must be text")
             if "color" in primitive and (not isinstance(primitive["color"], str)
@@ -145,22 +162,56 @@ def validate_primitives_model(model):
                     raise ValueError(f"{label} coordinates are outside model3d bounds")
     if not identifiers:
         raise ValueError("Teaching model3d must contain at least one primitive")
+    stages = model.get('projection_stages')
+    if stages is not None:
+        if not isinstance(stages, list) or not 2 <= len(stages) <= 16:
+            raise ValueError('projection_stages must contain an original system and actual changes')
+        stage_ids = set()
+        for i, stage in enumerate(stages):
+            if not isinstance(stage, dict):
+                raise ValueError('projection_stages entries must be objects')
+            identifier(stage.get('id'), 'projection stage id')
+            if stage['id'] in stage_ids:
+                raise ValueError('projection stage IDs must be unique')
+            stage_ids.add(stage['id'])
+            if not isinstance(stage.get('label'), str) or not stage['label']:
+                raise ValueError('projection stage label is required')
+            names = stage.get('planes')
+            if not isinstance(names, list) or len(names) != 2 or len(set(names)) != 2 or any(not isinstance(n, str) or not re.fullmatch(r'[VHW](?:[1-9][0-9]*)?', n) for n in names):
+                raise ValueError('projection stage must contain two distinct named planes')
+            if i:
+                identifier(stage.get('start_action_id'), 'projection stage start action')
+                identifier(stage.get('end_action_id'), 'projection stage end action')
+        for event in model.get('projection_events',[]):
+            if not isinstance(event,dict):raise ValueError('Projection event must be an object')
+            identifier(event.get('action_id'),'projection event action')
+            if type(event.get('stage_index')) is not int or not 0<=event['stage_index']<len(stages):
+                raise ValueError('Projection event must reference a valid system generation')
+            if not isinstance(event.get('label',''),str):raise ValueError('Projection event label must be text')
 
 
 def primitive_model_payload(model, *, action_ids=None, include_auxiliary=True):
     """Copy only viewer-consumed fields and bindings allowed in this export."""
     result = {key: copy.deepcopy(model[key]) for key in
               ("version", "kind", "label", "unit", "source_mode", "bounds") if key in model}
-    common = ("id", "role", "color", "action_id")
+    common = ("id", "role", "color", "action_id", "plane_name", "projection_stage", "motion", "is_result")
     fields = {"points": common + ("at", "label", "size_px"),
               "lines": common + ("points", "width_px"),
               "faces": common + ("points", "opacity")}
     for kind, keys in fields.items():
         result[kind] = [{key: copy.deepcopy(primitive[key]) for key in keys if key in primitive}
                         for primitive in model[kind]
-                        if (include_auxiliary or primitive["role"] == "object")
+                        if (include_auxiliary or primitive["role"] == "object" or primitive.get('is_result'))
                         and ("action_id" not in primitive or action_ids is None
                              or primitive["action_id"] in action_ids)]
+    if include_auxiliary and 'projection_stages' in model:
+        stages = [copy.deepcopy(s) for s in model['projection_stages']
+                  if 'start_action_id' not in s or action_ids is None or
+                  (s['start_action_id'] in action_ids and s['end_action_id'] in action_ids)]
+        if len(stages) > 1:
+            result['projection_stages'] = stages
+            result['projection_events'] = [copy.deepcopy(e) for e in model.get('projection_events',[])
+                                            if action_ids is None or e['action_id'] in action_ids]
     return result
 
 

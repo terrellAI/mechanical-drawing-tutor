@@ -228,6 +228,23 @@ def build_teaching_lesson(spec):
     """Return (validated lesson, measured checks), from one source geometry."""
     key=spec['id']
     if key in _CACHE:return deepcopy(_CACHE[key])
+    if spec.get('family') == 'textbook_solved':
+        from projection_textbook_cases import build_textbook_lesson
+        return build_textbook_lesson(spec)
+    if key == 'change-plane-line':
+        from projection_textbook_lesson import build_line_change_lesson
+        result = build_line_change_lesson(spec)
+        _CACHE[key] = deepcopy(result)
+        return result
+    if key == 'change-plane-shape':
+        from projection_textbook_ch3_transform import build_transform_case
+        from projection_textbook_lesson import build_plane_change_lesson
+        case=build_transform_case('ch3_fig_3_62')
+        result=build_plane_change_lesson(spec,case['points'],case['plane_changes'],case['segments'],
+                  faces=[f['point_names'] for f in case['faces']],checks=case['checks'],notes=case['solution_steps'],
+                  given_points=case['given_points'],fixture=case,result_caption='第一次积聚 · 第二次真形')
+        _CACHE[key]=deepcopy(result)
+        return result
     if spec['kind']=='solid':
         from cad_projection import project_shape
         from mesh_export import mesh_from_shape
@@ -505,14 +522,15 @@ def build_teaching_lesson(spec):
 
 
 def write_course(specs,out_path,edition='teaching'):
-    if edition not in ('teaching','regression'):raise ValueError('Unknown course edition')
+    if edition not in ('teaching','regression','textbook'):raise ValueError('Unknown course edition')
     cases=[]
     with tempfile.TemporaryDirectory(prefix='projection-lessons-') as tmp:
         for index,spec in enumerate(specs,1):
             lesson,checks=build_teaching_lesson(spec)
             path=Path(tmp)/(spec['id']+'.html');write_lesson(lesson,path)
             record={k:deepcopy(spec[k]) for k in ('id','title','section','source_pages','goal','explanation','pitfall')}
-            for field in ('source_group','source_label','source_basis','complexity_features','test_focus','usage_examples'):
+            for field in ('source_group','source_label','source_basis','complexity_features','test_focus','usage_examples',
+                          'source_figures','example_number','category','known','solution_steps','answer_summary'):
                 if field in spec:record[field]=deepcopy(spec[field])
             record['explanation']+=lesson['teaching_metadata']['notes']
             record.update(document=path.read_text(encoding='utf-8'),checks=checks,
@@ -523,6 +541,14 @@ def write_course(specs,out_path,edition='teaching'):
                  subtitle='从空间点、直线和平面，到立体的截交与相贯。' if edition=='teaching' else '教材复杂截交、相贯结构与 Skill 复杂模型：逐笔补图、显隐核验、同源三维和使用示例。',
                  source=dict(title='《机械制图》第7版 · 何铭新、钱可强、徐祖茂主编' if edition=='teaching' else '《机械制图》第7版第3—4章规则与结构、mechanical-drawing-tutor 原例及明确标注的结构变体',
                              printed_pages=[67,175] if edition=='teaching' else []),cases=cases)
+    if edition=='textbook':
+        numbers=[c['example_number'] for c in cases if c.get('example_number')]
+        payload.update(title='第3—4章 · 完整解答与方法测试',
+                       subtitle=f'{len(numbers)}道编号例题与{len(cases)-len(numbers)}组补充构造：已知条件、逐步作图、真实三维与几何核验。',
+                       source=dict(title='《机械制图》第7版 · 何铭新、钱可强、徐祖茂主编',printed_pages=[67,175]),
+                       coverage=dict(numbered_examples=len(numbers),supplemental_families=len(cases)-len(numbers),
+                                     chapter3_numbers=[n for n in numbers if n.startswith('3-')],
+                                     chapter4_numbers=[n for n in numbers if n.startswith('4-')]))
     template=(ROOT/'assets/projection-course.html').read_text(encoding='utf-8')
     if template.count('__COURSE_DATA__')!=1:raise ValueError('The course template data marker must be unique')
     output=Path(out_path);output.parent.mkdir(parents=True,exist_ok=True)
@@ -548,13 +574,16 @@ def read_course_payload(path):
 def main(argv=None):
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--out',required=True,type=Path)
-    parser.add_argument('--edition',choices=('both','teaching','regression'),default='both')
+    parser.add_argument('--edition',choices=('both','all','teaching','regression','textbook'),default='both')
     args=parser.parse_args(argv);args.out.mkdir(parents=True,exist_ok=True)
     outputs=[]
-    if args.edition in ('both','teaching'):
+    if args.edition in ('both','all','teaching'):
         outputs.append(write_course(curriculum_specs(),args.out/'projection_teaching_ch3_ch4.html','teaching'))
-    if args.edition in ('both','regression'):
+    if args.edition in ('both','all','regression'):
         outputs.append(write_course(regression_specs(),args.out/'projection_test_cases_20.html','regression'))
+    if args.edition in ('all','textbook'):
+        from projection_textbook_cases import textbook_specs
+        outputs.append(write_course(textbook_specs(),args.out/'projection_textbook_cases_ch3_ch4.html','textbook'))
     report=dict(status='passed',source_printed_pages=[67,175],coordinate_convention='existing skill: x right, y back, z up',outputs=[])
     for path in outputs:
         data=read_course_payload(path)

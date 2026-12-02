@@ -22,7 +22,10 @@ DEFAULT_ASSET_ROOT = SKILL_ROOT / "assets" / "builtin"
 BUILTIN_FILES = (
     ("projection_teaching_ch3_ch4.html", "teaching", 36),
     ("projection_test_cases_20.html", "regression", 20),
+    ("projection_textbook_cases_ch3_ch4.html", "textbook", 68),
 )
+TEXTBOOK_NUMBERS = {f"3-{number}" for number in range(1, 24)} | {f"4-{number}" for number in range(1, 18)}
+EDITIONS = ("both", "all", "teaching", "regression", "textbook")
 MANIFEST_NAME = "manifest.json"
 
 
@@ -81,7 +84,7 @@ def _embedded_model_present(model, edition):
     if model.get("version") == 1:
         positions = model.get("positions")
         return isinstance(positions, list) and len(positions) >= 9 and len(positions) % 9 == 0
-    if edition == "teaching" and model.get("version") == 2 and model.get("kind") == "primitives":
+    if edition in ("teaching", "textbook") and model.get("version") == 2 and model.get("kind") == "primitives":
         return any(isinstance(model.get(kind), list) and model[kind] for kind in ("points", "lines", "faces"))
     return False
 
@@ -105,6 +108,7 @@ def _inspect_course(raw, record, expected_count):
         errors.append("实际案例数应为 " + str(expected_count) + "，得到 " + str(len(cases)))
     ids = set()
     groups = Counter()
+    textbook_numbers = []
     for number, case in enumerate(cases, 1):
         label = "案例 " + str(number) + "："
         if not isinstance(case, dict):
@@ -125,6 +129,20 @@ def _inspect_course(raw, record, expected_count):
             record["model3d_count"] += 1
         except ValueError as error:
             errors.append(label + str(error))
+        if edition == "textbook":
+            example_number = case.get("example_number")
+            if _nonempty_text(example_number):
+                textbook_numbers.append(example_number)
+                if example_number not in TEXTBOOK_NUMBERS:
+                    errors.append(label + "编号例题必须属于第3章3-1至3-23或第4章4-1至4-17")
+            elif example_number is not None:
+                errors.append(label + "example_number 应为教材题号，补充方法用 null")
+            pages = case.get("source_pages")
+            if not isinstance(pages, list) or not pages or any(type(page) is not int or not 67 <= page <= 175 for page in pages):
+                errors.append(label + "缺少有效的第3—4章印刷页 source_pages")
+            figures = case.get("source_figures")
+            if not isinstance(figures, list) or not figures or any(not _nonempty_text(figure) for figure in figures):
+                errors.append(label + "缺少教材图号 source_figures")
         if edition == "regression":
             group = case.get("source_group")
             if _nonempty_text(group):
@@ -143,6 +161,26 @@ def _inspect_course(raw, record, expected_count):
     record["source_groups"] = dict(groups)
     if edition == "regression" and record["usage_example_count"] != 120:
         errors.append("20 个复杂模型必须共含 120 条用法示例")
+    if edition == "textbook":
+        record["numbered_example_count"] = len(textbook_numbers)
+        record["supplemental_family_count"] = len(cases)-len(textbook_numbers)
+        if len(textbook_numbers) != 40 or set(textbook_numbers) != TEXTBOOK_NUMBERS:
+            errors.append("教材例题必须完整且不重复地覆盖3-1至3-23及4-1至4-17，共40题")
+        if record["supplemental_family_count"] != 28:
+            errors.append("教材补充构造与方法必须为28组，不能与编号例题混计")
+        coverage = course.get("coverage")
+        if not isinstance(coverage, dict):
+            errors.append("教材课程缺少 coverage 覆盖记录")
+        else:
+            for field, count in (("numbered_examples", 40), ("supplemental_families", 28)):
+                if type(coverage.get(field)) is not int or coverage[field] != count:
+                    errors.append("coverage." + field + " 应为 " + str(count))
+            for chapter, count in ((3, 23), (4, 17)):
+                field = f"chapter{chapter}_numbers"
+                numbers = coverage.get(field)
+                expected = {f"{chapter}-{number}" for number in range(1, count+1)}
+                if not isinstance(numbers, list) or len(numbers) != count or not all(isinstance(n, str) for n in numbers) or set(numbers) != expected:
+                    errors.append("coverage." + field + " 未完整记录相应章节编号例题")
 
 
 def _read_manifest(root, missing, errors):
@@ -160,7 +198,7 @@ def _read_manifest(root, missing, errors):
         problems.append("清单 schema_version 必须为 1")
     files = manifest.get("files") if isinstance(manifest, dict) else None
     if not isinstance(files, dict) or set(files) != {name for name, _, _ in BUILTIN_FILES}:
-        problems.append("清单必须且只能记录固定的两份 HTML 文件")
+        problems.append("清单必须且只能记录固定的三份 HTML 文件")
     else:
         for name, edition, count in BUILTIN_FILES:
             entry = files[name]
@@ -182,13 +220,17 @@ def _read_manifest(root, missing, errors):
 
 def _commands(root, affected_files):
     editions = [edition for name, edition, _ in BUILTIN_FILES if name in affected_files]
-    generation = None
-    if editions:
-        edition = editions[0] if len(editions) == 1 else "both"
-        generation = shlex.join(["python", str(SKILL_ROOT / "scripts" / "projection_teaching.py"),
-                                 "--out", str(root), "--edition", edition])
+    if len(editions) == 3:
+        selected = ["all"]
+    elif set(editions) == {"teaching", "regression"}:
+        selected = ["both"]
+    else:
+        selected = editions
+    commands = [shlex.join(["python", str(SKILL_ROOT / "scripts" / "projection_teaching.py"),
+                            "--out", str(root), "--edition", edition]) for edition in selected]
     return {
-        "generation_command": generation,
+        "generation_command": "\n".join(commands) if commands else None,
+        "generation_commands": commands,
         "refresh_command": shlex.join(["python", "-S", str(Path(__file__).resolve()), "--asset-root", str(root), "--refresh-manifest"]),
     }
 
@@ -201,7 +243,8 @@ def _inspect_assets(asset_root=None, check_manifest=True):
         path = root / name
         record = dict(file=name, path=str(path), edition=edition, status="missing", sha256=None,
                       bytes=None, case_count=None, model3d_count=0, source_group_count=0,
-                      usage_example_count=0, source_groups={}, errors=[])
+                      usage_example_count=0, source_groups={}, numbered_example_count=0,
+                      supplemental_family_count=0, errors=[])
         files.append(record)
         try:
             raw = path.read_bytes()
@@ -228,16 +271,16 @@ def _inspect_assets(asset_root=None, check_manifest=True):
             record["status"] = "ready" if manifest is not None or not check_manifest else "unverified"
     status = "invalid" if errors else "missing" if missing else "ready"
     message = {
-        "ready": "两份内置 HTML 已完整，可直接打开；正常使用无需调用 AI、CAD 或联网。",
+        "ready": "三份内置 HTML 已完整，可直接打开；正常使用无需调用 AI、CAD 或联网。",
         "missing": "内置 HTML 资源不完整，是否先生成缺失的 HTML？",
         "invalid": "内置 HTML 或校验清单存在破损，是否先修复？",
     }[status]
     affected_files = set(missing) | set(errors)
     commands = _commands(root, affected_files)
     if status != "ready" and commands["generation_command"] is None:
-        message = ("两份内置 HTML 均已存在且内容有效，缺少校验清单；请补齐校验清单后直接打开。"
+        message = ("三份内置 HTML 均已存在且内容有效，缺少校验清单；请补齐校验清单后直接打开。"
                    if MANIFEST_NAME in missing else
-                   "两份内置 HTML 均已存在且内容有效，但校验清单损坏，是否先修复校验清单？")
+                   "三份内置 HTML 均已存在且内容有效，但校验清单损坏，是否先修复校验清单？")
     report = dict(ready=status == "ready", status=status, asset_root=str(root), missing=missing,
                   invalid=list(errors), errors=errors, files=files, message=message,
                   manifest_path=str(root / MANIFEST_NAME), **commands)
@@ -252,7 +295,7 @@ def _inspect_assets(asset_root=None, check_manifest=True):
 def verify_builtin_assets(asset_root=None):
     """Return a read-only report with ready/status, missing/invalid and files.
 
-    ``files`` always lists both fixed documents with measured sha256, bytes and
+    ``files`` always lists all three fixed documents with measured sha256, bytes and
     case_count (None when unavailable). ``invalid`` contains filenames; details
     are in ``errors`` and each file's ``errors``. Invalid takes precedence over
     missing if the installation has both kinds of problems.
@@ -278,13 +321,14 @@ def copy_builtin_assets(out, edition="both", asset_root=None):
     after validation cannot silently introduce an unverified copy. Validation
     failure occurs before the destination directory is created or modified.
     """
-    if edition not in ("both", "teaching", "regression"):
-        raise ValueError("edition must be both, teaching, or regression")
+    if edition not in EDITIONS:
+        raise ValueError("edition must be both, all, teaching, regression, or textbook")
     report, contents = _inspect_assets(asset_root)
     if not report["ready"]:
         raise BuiltinAssetsError(report)
     destination = Path(out).resolve()
-    selected = [name for name, kind, _ in BUILTIN_FILES if edition in ("both", kind)]
+    selected = [name for name, kind, _ in BUILTIN_FILES
+                if edition == "all" or edition == kind or edition == "both" and kind in ("teaching", "regression")]
     destination.mkdir(parents=True, exist_ok=True)
     staged = []
     try:
@@ -304,7 +348,7 @@ def copy_builtin_assets(out, edition="both", asset_root=None):
 
 
 def refresh_builtin_manifest(asset_root=None):
-    """Explicit maintainer action after generating the two static HTML files."""
+    """Explicit maintainer action after generating all three static HTML files."""
     report, _ = _inspect_assets(asset_root, check_manifest=False)
     if not report["ready"]:
         raise BuiltinAssetsError(report)
@@ -354,7 +398,8 @@ def main(argv=None):
     action.add_argument("--verify", action="store_true", help="只读校验并输出 JSON 报告")
     action.add_argument("--out", type=Path, help="验证后逐字节复制选中的内置 HTML")
     action.add_argument("--refresh-manifest", action="store_true", help="维护者：检查静态文件后明确更新清单")
-    parser.add_argument("--edition", choices=("both", "teaching", "regression"), default="both")
+    parser.add_argument("--edition", choices=EDITIONS, default="both",
+                        help="both 保留原两份；all 复制三份；textbook 仅复制68组教材完整例题与方法")
     parser.add_argument("--asset-root", type=Path, help="指定内置资源目录；默认相对本脚本定位 assets/builtin")
     args = parser.parse_args(argv)
     try:

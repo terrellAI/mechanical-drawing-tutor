@@ -193,12 +193,12 @@ def main(argv=None):
             missing_html = [name for name in builtin["missing"] if str(name).endswith(".html")]
             if missing_html:
                 print("安装文件已就位，缺少内置HTML：" + "、".join(missing_html))
-                print("是否先生成缺少的投影教学HTML和20个复杂模型测试HTML？可选：先生成缺失文件 / 直接处理当前任务。")
+                print("是否先补齐上面列出的内置HTML？已有文件可直接打开；本轮已授权补齐时直接执行。")
             else:
                 print("内置HTML或校验清单未通过完整性检查：" + "、".join(builtin["invalid"] + builtin["missing"]))
                 print("是否先修复对应文件或校验清单？现有文件未被覆盖。")
             return 2
-        print("PASS 00-builtin-html：36个教学单元、20个复杂模型；可直接离线打开，无需AI。", flush=True)
+        print("PASS 00-builtin-html：36个教学单元、68组教材完整例题与方法、20个复杂模型；可直接离线打开，无需AI。", flush=True)
         if not args.builtin_only:
             run("01-environment", "check_environment.py", "--require", "cad", "--require", "step",
                 "--json", output / "environment.json")
@@ -226,7 +226,7 @@ def main(argv=None):
         print(f"Report: {report_path}")
     if summary["status"] == "passed":
         print("内置离线入口：" + str(ROOT/"assets/builtin/index.html"))
-        print("已有投影教学HTML和20个复杂模型测试HTML，要先打开或导出吗？可选：先查看两份 / 直接处理当前任务。")
+        print("三份内置HTML已齐全：36单元投影教学、68组教材例题与方法、20个复杂模型。本轮有明确请求时直接打开或导出对应文件；否则可选择先查看哪一份。")
         print("安装后的用法示例（均对应20案例下拉列表中的真实模型）：")
         for item in installation_usage_examples():
             print(item['label']+'：'+item['prompt'])

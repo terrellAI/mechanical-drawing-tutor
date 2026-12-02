@@ -1,19 +1,25 @@
 {
   "schema_version": 1,
-  "skill_version": "2026.12.02-projection.2",
-  "generated_at_utc": "2026-12-02T04:10:16+00:00",
+  "skill_version": "2026.12.02-projection.3",
+  "generated_at_utc": "2026-12-02T08:10:59+00:00",
   "files": {
     "projection_teaching_ch3_ch4.html": {
       "edition": "teaching",
-      "sha256": "11e10539441a4f548b15230e8b70d7ebaa6babc12f8e6bedb28e77fac1ff5efc",
-      "bytes": 7350475,
+      "sha256": "7b099b37690d48a4eab592e0c2164d76405555f8cd46c6dd536d660faad83c27",
+      "bytes": 7778500,
       "case_count": 36
     },
     "projection_test_cases_20.html": {
       "edition": "regression",
-      "sha256": "a578c6367020c3ade58ec8f5bd2375e5da300550e1f6d5da47909c47da155112",
-      "bytes": 11288956,
+      "sha256": "af19af74e256319ce2438ff89b02e810ae14fd8c2e87da86262dba82f6c7abbb",
+      "bytes": 11760761,
       "case_count": 20
+    },
+    "projection_textbook_cases_ch3_ch4.html": {
+      "edition": "textbook",
+      "sha256": "32f75eb3577a7e183282a695c1af2b655f4e55098ab76e6cceb3cdaf0d914cf7",
+      "bytes": 22485112,
+      "case_count": 68
     }
   }
 }

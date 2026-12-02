@@ -36,7 +36,9 @@
     .lesson-panel { margin-top: 18px; overflow: hidden; border: 1px solid var(--line); border-radius: 20px; background: var(--paper); }
     .case-heading { padding: 18px 16px 14px; border-bottom: 1px solid #ededf1; }
     .case-meta { display: flex; flex-wrap: wrap; gap: 5px 15px; margin-bottom: 7px; color: var(--muted); font-size: 16px; line-height: 1.6; }
+    .case-meta > span { min-width: 0; overflow-wrap: anywhere; }
     .case-number { color: var(--blue); font-weight: 600; }
+    .case-category { color: #52667b; }
     .model-summary { display: grid; gap: 14px; margin: 17px 0 0; padding-top: 16px; border-top: 1px solid #ededf1; }
     .model-summary > div { display: grid; grid-template-columns: 5em minmax(0, 1fr); gap: 10px; min-width: 0; }
     .model-summary dt { margin: 0; color: var(--muted); font-weight: 550; font-size: 16px; line-height: 1.7; }
@@ -58,6 +60,14 @@
     .reading-card h2 { margin-bottom: 10px; font-size: 20px; }
     .reading-card p { line-height: 1.8; }
     .principle-paragraph + .principle-paragraph { margin-top: 12px; }
+    .textbook-list { margin: 0; padding-left: 1.4em; line-height: 1.8; }
+    .textbook-list li { min-width: 0; overflow-wrap: anywhere; }
+    .textbook-list li + li { margin-top: 8px; }
+    .textbook-subheading { margin: 18px 0 8px; }
+    .textbook-subheading:first-child { margin-top: 0; }
+    .answer { margin-top: 18px; padding-top: 3px; border-top: 1px solid var(--line); }
+    .answer > summary { min-height: 48px; padding: 12px 0 8px; color: #0068cf; cursor: pointer; font-weight: 550; overflow-wrap: anywhere; }
+    .answer p { margin-top: 7px; padding: 12px 14px; border-radius: 12px; background: #f0f6ff; white-space: pre-wrap; }
     .goal-card { background: #f0f6ff; border-color: #dce9f9; }
     .pitfall-card { background: #fbfbfd; }
     .pitfall-card h2 { color: #5c5662; }
@@ -132,12 +142,12 @@
     </section>
     <section class="lesson-panel" aria-labelledby="case-title">
       <header class="case-heading">
-        <p class="case-meta"><span class="case-number" id="case-number"></span><span id="case-section"></span><span id="case-pages"></span></p>
+        <p class="case-meta"><span class="case-number" id="case-number"></span><span id="case-section"></span><span id="case-pages"></span><span id="case-figures" hidden></span><span class="case-category" id="case-category" hidden></span></p>
         <h2 id="case-title">正在准备案例</h2>
         <dl class="model-summary" id="case-model-summary" hidden>
-          <div><dt>模型来源</dt><dd><p id="case-source-label"></p><p class="model-source-basis" id="case-source-basis" hidden></p></dd></div>
-          <div><dt>结构特征</dt><dd><ul class="model-list" id="case-complexity"></ul></dd></div>
-          <div><dt>测试重点</dt><dd><ul class="model-list" id="case-test-focus"></ul></dd></div>
+          <div><dt id="case-source-heading">模型来源</dt><dd><p id="case-source-label"></p><p class="model-source-basis" id="case-source-basis" hidden></p></dd></div>
+          <div><dt id="case-complexity-heading">结构特征</dt><dd><ul class="model-list" id="case-complexity"></ul></dd></div>
+          <div><dt id="case-focus-heading">测试重点</dt><dd><ul class="model-list" id="case-test-focus"></ul></dd></div>
         </dl>
       </header>
       <div class="frame-shell" id="frame-shell" aria-busy="true">
@@ -151,7 +161,7 @@
     </section>
     <div class="reading">
       <section class="reading-card goal-card" aria-labelledby="goal-title"><h2 id="goal-title">学习目标</h2><p id="case-goal"></p></section>
-      <section class="reading-card principles-card" aria-labelledby="principles-title"><h2 id="principles-title">关键原理</h2><div id="case-explanation"></div></section>
+      <section class="reading-card principles-card" aria-labelledby="principles-title"><h2 id="principles-title">关键原理</h2><div id="case-explanation"></div><details class="answer" id="case-answer" hidden><summary>展开最终答案与解答判据</summary><p id="case-answer-summary"></p></details></section>
       <aside class="reading-card pitfall-card" aria-labelledby="pitfall-title"><h2 id="pitfall-title">易错提醒</h2><p id="case-pitfall"></p></aside>
     </div>
     <details class="checks" id="case-checks">
@@ -174,6 +184,7 @@
     const byId = id => document.getElementById(id);
     const text = value => value === undefined || value === null ? "" : String(value);
     const pages = value => Array.isArray(value) ? value.map(text).join("、") : text(value);
+    const textList = value => (Array.isArray(value) ? value : []).map(text).map(item => item.trim()).filter(Boolean);
     const formatValue = value => value === undefined ? "未提供" : typeof value === "string" ? value : JSON.stringify(value, null, 2);
     let data, cases, index = -1, loading = false, frame = byId("lesson-frame"), loadNumber = 0, slowTimer = null;
 
@@ -201,9 +212,11 @@
       return;
     }
 
-    const edition = data.edition === "regression" ? "regression" : "teaching";
+    const edition = ["regression", "textbook"].includes(data.edition) ? data.edition : "teaching";
     const isRegression = edition === "regression";
-    byId("course-edition").textContent = isRegression ? "机械制图 · 复杂模型测试" : "机械制图 · 投影原理";
+    const isTextbook = edition === "textbook";
+    const hasSourceSummary = isRegression || isTextbook;
+    byId("course-edition").textContent = isRegression ? "机械制图 · 复杂模型测试" : isTextbook ? "机械制图 · 教材完整例题" : "机械制图 · 投影原理";
     byId("course-title").textContent = text(data.title) || "投影原理课件";
     byId("course-subtitle").textContent = text(data.subtitle);
     document.title = (text(data.title) || "投影原理课件") + " · 机械制图";
@@ -218,13 +231,24 @@
       byId("principles-title").textContent = "模型验收说明";
       byId("pitfall-title").textContent = "复核提醒";
       byId("course-footer").textContent = "请结合三视图、可旋转三维与实际核验记录检查本例模型；来源和结构改编关系见标题卡。切换模型后，播放器与三维视角从起点重置。";
+    } else if (isTextbook) {
+      byId("case-select-label").textContent = "选择教材例题 / 方法";
+      byId("case-prev").textContent = "← 上一题";
+      byId("case-next").textContent = "下一题 →";
+      byId("goal-title").textContent = "作图目标";
+      byId("principles-title").textContent = "已知与完整解答";
+      byId("pitfall-title").textContent = "作图约束与易错点";
+      byId("case-source-heading").textContent = "教材来源";
+      byId("case-complexity-heading").textContent = "已知条件";
+      byId("case-focus-heading").textContent = "核验重点";
+      byId("course-footer").textContent = "按教材题号、图号和印刷页核对已知条件与完整解答。未标注的坐标和尺寸为独立测试参数；编号例题、补充方法与直接度量构型分别标明。切换后从作图起点开始，最终答案可按需展开。";
     }
     let optionGroup = null, optionGroupLabel = "";
     cases.forEach((item, position) => {
       const option = document.createElement("option");
       option.value = item.id;
       option.textContent = String(position + 1).padStart(2, "0") + " · " + text(item.title).replace(/^\d{2}\s*·\s*/, "");
-      const groupLabel = isRegression ? text(item.source_group).trim() : "";
+      const groupLabel = hasSourceSummary ? text(item.source_group).trim() : "";
       // Group consecutive cases so the native list and previous/next controls
       // retain the exact order of the supplied case data.
       if (groupLabel && (!optionGroup || groupLabel !== optionGroupLabel)) {
@@ -238,25 +262,63 @@
     });
 
     function updateModelSummary(item) {
-      byId("case-model-summary").hidden = !isRegression;
-      if (!isRegression) return;
-      byId("case-source-label").textContent = text(item.source_label).trim() || text(item.source_group).trim() || "本例未附模型来源说明";
+      byId("case-model-summary").hidden = !hasSourceSummary;
+      if (!hasSourceSummary) return;
+      const figures = textList(item.source_figures);
+      const textbookLabel = [text(item.example_number).trim() ? "例 " + text(item.example_number).trim() : "", figures.length ? "图 " + figures.join("、") : ""].filter(Boolean).join(" · ");
+      byId("case-source-label").textContent = (isTextbook && textbookLabel) || text(item.source_label).trim() || text(item.source_group).trim() || "本例未附来源说明";
       const basis = text(item.source_basis).trim();
       byId("case-source-basis").textContent = basis;
       byId("case-source-basis").hidden = !basis;
       for (const [id, value, fallback] of [
-        ["case-complexity", item.complexity_features, "本例未附结构特征说明"],
+        ["case-complexity", isTextbook ? item.known : item.complexity_features, isTextbook ? "本例未附已知条件" : "本例未附结构特征说明"],
         ["case-test-focus", item.test_focus, text(item.goal).trim() || "本例未附测试重点说明"]
       ]) {
         const list = byId(id);
         list.replaceChildren();
-        const entries = Array.isArray(value) ? value.map(text).map(entry => entry.trim()).filter(Boolean) : [];
+        const entries = textList(value);
         (entries.length ? entries : [fallback]).forEach(entry => {
           const row = document.createElement("li");
           row.textContent = entry;
           list.appendChild(row);
         });
       }
+    }
+
+    function textbookCategory(item) {
+      if (text(item.example_number).trim()) return "完整编号例题";
+      const labels = {solved_example:"完整编号例题", numbered:"完整编号例题",
+        method_construction:"补充构造与方法", supplemental:"补充构造与方法",
+        concept_demonstration:"方法原理示例", direct_metric:"直接度量构型",
+        direct_metric_illustration:"直接度量构型"};
+      return labels[text(item.category)] || "补充构造与方法";
+    }
+
+    function updateReading(item) {
+      const explanation = byId("case-explanation"); explanation.replaceChildren();
+      const answer = byId("case-answer"), answerText = text(item.answer_summary).trim();
+      answer.open = false;
+      answer.hidden = !isTextbook || !answerText;
+      byId("case-answer-summary").textContent = isTextbook ? answerText : "";
+      if (isTextbook) {
+        for (const [label, id, tag, content, fallback] of [
+          ["已知条件", "case-known", "ul", item.known, "请按上方教材来源核对题设。"],
+          ["作图步骤", "case-solution-steps", "ol", item.solution_steps, "本例未附结构化作图步骤。"]
+        ]) {
+          const heading = document.createElement("h3"); heading.className = "textbook-subheading"; heading.textContent = label;
+          const list = document.createElement(tag); list.id = id; list.className = "textbook-list";
+          const entries = textList(content);
+          (entries.length ? entries : [fallback]).forEach(entry => {
+            const row = document.createElement("li"); row.textContent = entry; list.appendChild(row);
+          });
+          explanation.appendChild(heading); explanation.appendChild(list);
+        }
+        return;
+      }
+      const paragraphs = Array.isArray(item.explanation) ? item.explanation : [item.explanation];
+      paragraphs.filter(value => text(value).trim()).forEach(value => {
+        const paragraph = document.createElement("p"); paragraph.className = "principle-paragraph"; paragraph.textContent = text(value); explanation.appendChild(paragraph);
+      });
     }
 
     async function copyUsagePrompt(paragraph, button, status) {
@@ -287,7 +349,7 @@
       const panel = byId("case-usage"), list = byId("usage-list");
       const examples = Array.isArray(item.usage_examples) ? item.usage_examples.filter(example => example && text(example.prompt).trim()) : [];
       panel.open = false;
-      panel.hidden = !isRegression || !examples.length;
+      panel.hidden = !hasSourceSummary || !examples.length;
       list.replaceChildren();
       byId("usage-count").textContent = examples.length ? examples.length + " 种用法 · 展开后复制完整提问" : "";
       if (panel.hidden) return;
@@ -348,7 +410,7 @@
       // player timers, camera state, controls and pointer captures are released.
       const nextFrame = frame.cloneNode(false);
       nextFrame.removeAttribute("srcdoc");
-      nextFrame.title = item.title + " · 四区投影与可旋转三维";
+      nextFrame.title = item.title + (isTextbook ? " · 教材作图与可旋转三维" : " · 四区投影与可旋转三维");
       nextFrame.dataset.caseId = item.id;
       nextFrame.addEventListener("load", () => {
         if (thisLoad !== loadNumber || nextFrame !== frame) return;
@@ -390,18 +452,19 @@
       const item = cases[index];
       byId("case-select").value = item.id;
       byId("case-count").textContent = (index + 1) + " / " + cases.length;
-      byId("case-number").textContent = "案例 " + String(index + 1).padStart(2, "0");
+      byId("case-number").textContent = isTextbook && text(item.example_number).trim() ? "例 " + text(item.example_number).trim() : (isTextbook ? "补充方法 " : "案例 ") + String(index + 1).padStart(2, "0");
       byId("case-section").textContent = text(item.section);
       byId("case-pages").textContent = pages(item.source_pages) ? "教材印刷页 " + pages(item.source_pages) : "";
+      const figures = textList(item.source_figures);
+      byId("case-figures").textContent = figures.length ? "教材图号 " + figures.join("、") : "";
+      byId("case-figures").hidden = !isTextbook || !figures.length;
+      byId("case-category").textContent = isTextbook ? textbookCategory(item) : "";
+      byId("case-category").hidden = !isTextbook;
       byId("case-title").textContent = item.title;
       updateModelSummary(item);
       byId("case-goal").textContent = text(item.goal);
       byId("case-pitfall").textContent = text(item.pitfall);
-      const explanation = byId("case-explanation"); explanation.replaceChildren();
-      const paragraphs = Array.isArray(item.explanation) ? item.explanation : [item.explanation];
-      paragraphs.filter(value => text(value).trim()).forEach(value => {
-        const paragraph = document.createElement("p"); paragraph.className = "principle-paragraph"; paragraph.textContent = text(value); explanation.appendChild(paragraph);
-      });
+      updateReading(item);
       byId("case-prev").disabled = index === 0;
       byId("case-next").disabled = index === cases.length - 1;
       updateChecks(item);

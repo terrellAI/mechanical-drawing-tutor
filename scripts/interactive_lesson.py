@@ -37,7 +37,8 @@ ELEMENT_FIELDS = {
     "point": ("at", "radius"),
     "text": ("at", "text", "size", "rotation", "anchor", "bold"),
 }
-COMMON_FIELDS = ("id", "type", "layer", "stage", "view", "line_type", "color", "width", "opacity")
+COMMON_FIELDS = ("id", "type", "layer", "stage", "view", "line_type", "color", "width", "opacity",
+                 "hide_after_action_id")
 ACTION_FIELDS = ("id", "stage", "kind", "targets", "sources", "title", "description",
                  "duration_ms", "hold_ms", "disclosure")
 
@@ -61,8 +62,8 @@ def validate_lesson(lesson):
     if not isinstance(views, dict):
         raise ValueError("lesson.views must be an object")
     for key, view in views.items():
-        if not isinstance(key, str) or key not in VIEW_KEYS:
-            raise ValueError("view keys must be front, left, right, top, bottom, rear, iso, or guide")
+        if not isinstance(key, str) or (key not in VIEW_KEYS and not re.fullmatch(r"[VHW](?:[1-9][0-9]*)?", key)):
+            raise ValueError("view keys must name a standard view or a projection plane (V, H, W, V1, H2, ...)")
         if not isinstance(view, dict):
             raise ValueError(f"views.{key} must be an object")
         _text(view.get("label"), f"views.{key}.label", nonempty=True)
@@ -104,6 +105,14 @@ def validate_lesson(lesson):
             raise ValueError("lesson.initial_stage exceeds the last stage")
     if "timeline" in lesson:
         _validate_timeline(lesson["timeline"], lesson["scene"])
+    timeline = lesson.get("timeline") or _compatibility_timeline(lesson["scene"])
+    action_ids = {action["id"] for action in timeline["actions"]}
+    for element in lesson["scene"]["elements"]:
+        if "hide_after_action_id" in element:
+            identifier = element["hide_after_action_id"]
+            _text(identifier, "element.hide_after_action_id", nonempty=True)
+            if identifier not in action_ids:
+                raise ValueError("element.hide_after_action_id must name an existing timeline action")
     if "model3d" in lesson:
         validate_model3d(lesson["model3d"])
         if "iso" not in views:
@@ -111,12 +120,15 @@ def validate_lesson(lesson):
         teaching = (lesson["model3d"] if lesson["model3d"].get("version") == 2
                     else lesson["model3d"].get("teaching_primitives"))
         if teaching is not None:
-            timeline = lesson.get("timeline") or _compatibility_timeline(lesson["scene"])
-            action_ids = {action["id"] for action in timeline["actions"]}
             for kind in ("points", "lines", "faces"):
                 for primitive in teaching[kind]:
                     if "action_id" in primitive and primitive["action_id"] not in action_ids:
                         raise ValueError("Teaching primitive action_id must name an existing timeline action")
+            for stage in teaching.get('projection_stages', [])[1:]:
+                if any(stage[key] not in action_ids for key in ('start_action_id', 'end_action_id')):
+                    raise ValueError('Each 3D plane-change result must be bound to real timeline actions')
+            if any(event['action_id'] not in action_ids for event in teaching.get('projection_events',[])):
+                raise ValueError('Each 3D forward or inverse change must be bound to a real action')
 
 
 def validate_model3d(model):
@@ -172,8 +184,6 @@ def validate_model3d(model):
             raise ValueError("STEP assumptions must be strings")
     if "teaching_primitives" in model:
         validate_primitives_model(model["teaching_primitives"])
-        if model["teaching_primitives"]["faces"]:
-            raise ValueError("A solid teaching_primitives overlay supports points and lines only")
 
 
 def _validate_timeline(timeline, scene):
@@ -317,6 +327,10 @@ def _prepare_lesson(lesson, mode):
         if safe["kind"] == "observe" and not safe["sources"]:
             continue
         actions.append(safe)
+    retained_action_ids = {action["id"] for action in actions}
+    for element in elements:
+        if element.get("hide_after_action_id") not in retained_action_ids:
+            element.pop("hide_after_action_id", None)
     steps = []
     for step in lesson["steps"]:
         if step["disclosure"] not in DISCLOSURES[mode]:
@@ -347,7 +361,7 @@ def _prepare_lesson(lesson, mode):
             if mode == "full" and "teaching_primitives" in lesson["model3d"]:
                 teaching = primitive_model_payload(lesson["model3d"]["teaching_primitives"],
                                                    action_ids={a["id"] for a in actions})
-                if teaching["points"] or teaching["lines"]:
+                if any(teaching[kind] for kind in ("points", "lines", "faces")):
                     payload["model3d"]["teaching_primitives"] = teaching
     return payload
 

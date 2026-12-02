@@ -1,0 +1,3017 @@
+{
+  "schema_version": 1,
+  "release": "2026.12.02-projection.3",
+  "book": {
+    "title": "机械制图",
+    "edition": 7,
+    "editors": [
+      "何铭新",
+      "钱可强",
+      "徐祖茂"
+    ],
+    "chapters": [
+      {
+        "number": 3,
+        "title": "点、直线、平面的投影",
+        "printed_pages": [
+          67,
+          115
+        ]
+      },
+      {
+        "number": 4,
+        "title": "立体的投影",
+        "printed_pages": [
+          116,
+          175
+        ]
+      }
+    ]
+  },
+  "source_policy": "按原始教材页面核对后独立整理题设、页码、图号和方法。本索引不含教材PDF、扫描图片或临时文件路径。",
+  "page_mapping": {
+    "pdf_page_numbering": "1-based",
+    "pdf_page_offset_from_printed": 7
+  },
+  "coordinate_convention": {
+    "world": "x向右、y向后、z向上",
+    "planes": {
+      "H": "z=0",
+      "V": "y=0",
+      "W": "x=0"
+    },
+    "layout": "沿用既有第一角布局、物理视向与默认轴测；不因教材点坐标记法另翻转模型。"
+  },
+  "coverage": {
+    "total_task_families": 68,
+    "numbered_solved_examples": 40,
+    "supplemental_families": 28,
+    "chapters": [
+      {
+        "chapter": 3,
+        "numbered_solved_examples": 23,
+        "supplemental_families": 16,
+        "total_task_families": 39
+      },
+      {
+        "chapter": 4,
+        "numbered_solved_examples": 17,
+        "supplemental_families": 12,
+        "total_task_families": 29
+      }
+    ],
+    "counting_rule": "同一编号题的子问、解支、替代方法及立体图/投影图保留在同一任务族中；补充方法和直接度量构型不冒充编号例题。",
+    "excluded": "无完整解答的章末练习与单纯说明图不因此成为额外编号题。"
+  },
+  "plane_change_method_coverage": {
+    "printed_pages": [
+      101,
+      115
+    ],
+    "figures": [
+      {
+        "figure": "3-51",
+        "task_ids": [
+          "ch3_fig_3_51a",
+          "ch3_fig_3_51b"
+        ]
+      },
+      {
+        "figure": "3-52",
+        "task_ids": [
+          "ch3_fig_3_52"
+        ]
+      },
+      {
+        "figure": "3-53",
+        "task_ids": [
+          "ch3_ex_13"
+        ]
+      },
+      {
+        "figure": "3-54",
+        "task_ids": [
+          "ch3_ex_14"
+        ]
+      },
+      {
+        "figure": "3-55",
+        "task_ids": [
+          "ch3_ex_15"
+        ]
+      },
+      {
+        "figure": "3-56",
+        "task_ids": [
+          "ch3_fig_3_56"
+        ]
+      },
+      {
+        "figure": "3-57",
+        "task_ids": [
+          "ch3_fig_3_57"
+        ]
+      },
+      {
+        "figure": "3-58",
+        "task_ids": [
+          "ch3_fig_3_58"
+        ]
+      },
+      {
+        "figure": "3-59",
+        "task_ids": [
+          "ch3_fig_3_59"
+        ]
+      },
+      {
+        "figure": "3-60",
+        "task_ids": [
+          "ch3_ex_16"
+        ]
+      },
+      {
+        "figure": "3-61",
+        "task_ids": [
+          "ch3_ex_17"
+        ]
+      },
+      {
+        "figure": "3-62",
+        "task_ids": [
+          "ch3_fig_3_62"
+        ]
+      },
+      {
+        "figure": "3-63",
+        "task_ids": [
+          "ch3_fig_3_63a",
+          "ch3_fig_3_63b",
+          "ch3_fig_3_63c",
+          "ch3_fig_3_63d",
+          "ch3_fig_3_63e",
+          "ch3_fig_3_63f",
+          "ch3_fig_3_63g"
+        ]
+      },
+      {
+        "figure": "3-64",
+        "task_ids": [
+          "ch3_ex_18"
+        ]
+      },
+      {
+        "figure": "3-65",
+        "task_ids": [
+          "ch3_ex_19"
+        ]
+      },
+      {
+        "figure": "3-66",
+        "task_ids": [
+          "ch3_ex_20"
+        ]
+      },
+      {
+        "figure": "3-67",
+        "task_ids": [
+          "ch3_fig_3_67"
+        ]
+      },
+      {
+        "figure": "3-68",
+        "task_ids": [
+          "ch3_ex_21"
+        ]
+      },
+      {
+        "figure": "3-69",
+        "task_ids": [
+          "ch3_ex_22"
+        ]
+      },
+      {
+        "figure": "3-70",
+        "task_ids": [
+          "ch3_ex_23"
+        ]
+      }
+    ],
+    "classification_note": "换面法保持物体不动，旋转法保持投影面不动；图3-63a—g是已处于特殊位置的直接度量构型。"
+  },
+  "cases": [
+    {
+      "id": "ch3_ex_01",
+      "chapter": 3,
+      "example_number": "3-1",
+      "category": "numbered_solved",
+      "title": "按3:2分割已知线段",
+      "printed_pages": [
+        74,
+        75
+      ],
+      "pdf_pages": [
+        81,
+        82
+      ],
+      "figures": [
+        "3-15a",
+        "3-15b"
+      ],
+      "known": [
+        "已知线段AB的正面与水平投影；C按AC:CB=3:2内分AB。"
+      ],
+      "goals": [
+        "作C的两面投影。"
+      ],
+      "method_type": "basic_projection",
+      "solution_steps": [
+        "在一幅非积聚投影中，用辅助射线等分为5份，取第3份并作平行线得到C投影；沿同一投射线回传另一投影。"
+      ],
+      "answer_criteria": [
+        "C=A+0.6*(B-A)",
+        "(C-A)叉(B-A)=0",
+        "AC/CB=3/2",
+        "每幅非积聚正投影均保持同一内分比；积聚投影仅检验重合，不除以零"
+      ],
+      "book_numeric_givens": [
+        {
+          "name": "AC:CB",
+          "value": [
+            3,
+            2
+          ],
+          "unit": "ratio"
+        }
+      ],
+      "parameter_note": "只有分割比为教材给定，其余坐标不得当作教材尺寸",
+      "source_answer": "C为AB内部的3/5分点。"
+    },
+    {
+      "id": "ch3_ex_02",
+      "chapter": 3,
+      "example_number": "3-2",
+      "category": "numbered_solved",
+      "title": "由真长、两倾角和方向反求线段两面投影",
+      "printed_pages": [
+        76,
+        77
+      ],
+      "pdf_pages": [
+        83,
+        84
+      ],
+      "figures": [
+        "3-18a",
+        "3-18b"
+      ],
+      "known": [
+        "已知A的正面与水平投影及AB真长L（题图以线段给出，未标数值）。",
+        "alpha=30°、beta=45°；从A到B向右、向后、向下。"
+      ],
+      "goals": [
+        "作AB的正面与水平投影。"
+      ],
+      "method_type": "basic_projection",
+      "solution_steps": [
+        "以给定真长为直径作圆，利用圆周角为直角构造两个直角三角形，求各投影长和端点到H/V的距离差。",
+        "依题目给定的左右、前后、上下方向，把投影长与距离差从A迁移到B；确定两投影共同的横向对应。"
+      ],
+      "answer_criteria": [
+        "在现world中B-A=(L/2,L/sqrt(2),-L/2)",
+        "|AB|=L",
+        "asin(|dz|/L)=30°；asin(|dy|/L)=45°",
+        "|ab|=L*cos30°；|a'b'|=L*cos45°",
+        "由两角还原dx前须满足sin(alpha)^2+sin(beta)^2<=1；本例剩余平方为L^2/4"
+      ],
+      "book_numeric_givens": [
+        {
+          "name": "alpha",
+          "value": 30,
+          "unit": "degree"
+        },
+        {
+          "name": "beta",
+          "value": 45,
+          "unit": "degree"
+        }
+      ],
+      "parameter_note": "角度与物理方向来自教材；L为图示给定长度而非数字"
+    },
+    {
+      "id": "ch3_ex_03",
+      "chapter": 3,
+      "example_number": "3-3",
+      "category": "numbered_solved",
+      "title": "用三种方法判断两侧平线的相对位置",
+      "printed_pages": [
+        80,
+        81
+      ],
+      "pdf_pages": [
+        87,
+        88
+      ],
+      "figures": [
+        "3-20a",
+        "3-20b",
+        "3-20c"
+      ],
+      "known": [
+        "已知两条侧平线AB、CD的正面与水平投影；两条线有左右距离差，因而不相交。",
+        "题图中两线的有向侧向斜率一致，教材结论为平行。"
+      ],
+      "goals": [
+        "在平行/交叉之间判定；不能只凭前俯两图各自平行。"
+      ],
+      "method_type": "basic_projection",
+      "solution_steps": [
+        "解法一：增加W投影；a''b''与c''d''平行则AB//CD，否则交叉。",
+        "解法二：连AD、BC，检验两条对角连接线在前俯图中的交点是否对应同一空间点，从而检验四点共面。",
+        "解法三：先比较前后/上下指向，再比较a'b':ab与c'd':cd的有向对应比例；仅无向长度比相同不足以判定。"
+      ],
+      "answer_criteria": [
+        "图示正确结论AB//CD",
+        "两方向叉积为零",
+        "三条解法返回同一结论",
+        "另增教学反例时须明确标为自拟：交换一个dz符号或改变dy/dz应判交叉；不能沿用教材答案"
+      ],
+      "book_numeric_givens": [],
+      "parameter_note": "无数值尺寸；三种解法针对同一例题，不计成三个不同教材模型",
+      "source_answer": "图示AB与CD平行。"
+    },
+    {
+      "id": "ch3_ex_04",
+      "chapter": 3,
+      "example_number": "3-4",
+      "category": "numbered_solved",
+      "title": "重影交点与真正空间交点的区别",
+      "printed_pages": [
+        81,
+        82
+      ],
+      "pdf_pages": [
+        88,
+        89
+      ],
+      "figures": [
+        "3-21"
+      ],
+      "known": [
+        "已知AB、CD两面投影；图示AB为侧平线，CD水平，前图有交叉。",
+        "两线同面投影不平行，先排除空间平行。"
+      ],
+      "goals": [
+        "判断AB、CD相交还是交叉。"
+      ],
+      "method_type": "basic_projection",
+      "solution_steps": [
+        "把前图交点视为AB上的E投影；利用线上点的定比分割，把E准确求到AB的水平投影。",
+        "检查所得e是否恰为ab与cd的交点；本图并不重合，所以两线交叉。"
+      ],
+      "answer_criteria": [
+        "来源图的答案为skew而非intersecting",
+        "从前图参数求E=A+t(B-A)，其水平投影不在CD水平投影上",
+        "两线方向不平行，最短线间距>0；不得仅凭二维交叉返回相交"
+      ],
+      "book_numeric_givens": [],
+      "parameter_note": "无数值尺寸",
+      "source_answer": "交叉（异面）两直线。"
+    },
+    {
+      "id": "ch3_ex_05",
+      "chapter": 3,
+      "example_number": "3-5",
+      "category": "numbered_solved",
+      "title": "作横截三条已知直线的水平线，并指定端点离V的距离",
+      "printed_pages": [
+        82
+      ],
+      "pdf_pages": [
+        89
+      ],
+      "figures": [
+        "3-22"
+      ],
+      "known": [
+        "已知AB、CD、EF两面投影；图示AB侧平，CD正垂，EF铅垂。",
+        "要求水平线MN分别在M、S、T与三线相交；N在V面之前6 mm。"
+      ],
+      "goals": [
+        "作MN的两面投影及M、S、T、N。"
+      ],
+      "method_type": "basic_projection",
+      "solution_steps": [
+        "CD的正投影积聚为一点，确定水平线MN的高度；通过该高度与AB、EF的正投影求m'、t'。",
+        "由AB定比分割求m；EF积聚的水平投影直接给t；连接mt，与cd求s。",
+        "在水平投影中取V前6 mm的基准线，与mt延长线求n，再回传n'。"
+      ],
+      "answer_criteria": [
+        "M在AB、S在CD、T在EF",
+        "M、S、T、N共线",
+        "z_M=z_S=z_T=z_N",
+        "在现world的V:y=0约定下y_N=-6",
+        "同高层、mt与CD及y=-6均须有唯一交点"
+      ],
+      "book_numeric_givens": [
+        {
+          "name": "N在V前的距离",
+          "value": 6,
+          "unit": "mm"
+        }
+      ],
+      "parameter_note": "仅N距V的6 mm为教材给定"
+    },
+    {
+      "id": "ch3_ex_06",
+      "chapter": 3,
+      "example_number": "3-6",
+      "category": "numbered_solved",
+      "title": "点到正平线的垂足和真实距离",
+      "printed_pages": [
+        83
+      ],
+      "pdf_pages": [
+        90
+      ],
+      "figures": [
+        "3-24"
+      ],
+      "known": [
+        "已知点C与正平线AB两面投影，AB//V。"
+      ],
+      "goals": [
+        "过C作CD垂直AB，求垂足D和点线真实距离。"
+      ],
+      "method_type": "basic_projection",
+      "solution_steps": [
+        "在V投影作c'd'垂直a'b'，与a'b'交得d'；沿对应线到ab求d。",
+        "教材再用直角三角形法：以水平投影cd为一条直角边，以C、D距H之差为另一边，构造CD真长。"
+      ],
+      "answer_criteria": [
+        "D=A+dot(C-A,B-A)/|B-A|^2*(B-A)",
+        "CD点积AB=0",
+        "D在AB",
+        "|CD|^2=|cd|^2+(z_C-z_D)^2",
+        "不能把前投影c'd'自动当成真距；CD本身未必//V"
+      ],
+      "book_numeric_givens": [],
+      "parameter_note": "无数值尺寸"
+    },
+    {
+      "id": "ch3_ex_07",
+      "chapter": 3,
+      "example_number": "3-7",
+      "category": "numbered_solved",
+      "title": "铅垂线与一般线的公垂线",
+      "printed_pages": [
+        83,
+        84
+      ],
+      "pdf_pages": [
+        90,
+        91
+      ],
+      "figures": [
+        "3-25a",
+        "3-25b"
+      ],
+      "known": [
+        "已知交叉两线AB、CD；AB铅垂，其H投影为a=b；CD有非零H投影。"
+      ],
+      "goals": [
+        "求公垂线EF及两线真实距离。"
+      ],
+      "method_type": "basic_projection",
+      "solution_steps": [
+        "E的H投影e重合于a=b；过e作ef垂直cd，交得f。",
+        "由f回传到c'd'求f'；过f'作平行X的线交a'b'得e'。",
+        "EF水平，所以H投影ef直接反映公垂线真长。"
+      ],
+      "answer_criteria": [
+        "E在AB，F在CD",
+        "(F-E)点积AB=0且(F-E)点积CD=0",
+        "z_E=z_F",
+        "|EF|=|ef|=两异面直线最短距离"
+      ],
+      "book_numeric_givens": [],
+      "parameter_note": "无数值尺寸"
+    },
+    {
+      "id": "ch3_ex_08",
+      "chapter": 3,
+      "example_number": "3-8",
+      "category": "numbered_solved",
+      "title": "检验点是否属于已知平面",
+      "printed_pages": [
+        90
+      ],
+      "pdf_pages": [
+        97
+      ],
+      "figures": [
+        "3-32"
+      ],
+      "known": [
+        "已知三角形ABC与点D两面投影。"
+      ],
+      "goals": [
+        "判断D是否在平面ABC上。"
+      ],
+      "method_type": "basic_projection",
+      "solution_steps": [
+        "连接A、D的同面投影并延长，与BC同面投影分别相交。",
+        "两交点在同一对应投射线上，给出BC上的同一个空间点E；因此AE位于平面ABC且D在AE上。"
+      ],
+      "answer_criteria": [
+        "dot(D-A,cross(B-A,C-A))=0",
+        "前俯图各自求得的E须还原为同一三维点",
+        "A,D,E共线且E在BC",
+        "若另做非成员反例，必须标为扩展而非教材本图结论"
+      ],
+      "book_numeric_givens": [],
+      "parameter_note": "无数值尺寸",
+      "source_answer": "图示点D在平面ABC上。"
+    },
+    {
+      "id": "ch3_ex_09",
+      "chapter": 3,
+      "example_number": "3-9",
+      "category": "numbered_solved",
+      "title": "在平面上取到H/V距离均给定的点",
+      "printed_pages": [
+        90,
+        91
+      ],
+      "pdf_pages": [
+        97,
+        98
+      ],
+      "figures": [
+        "3-33"
+      ],
+      "known": [
+        "已知共面四边形ABCD两面投影；未给矩形或平行四边形条件。",
+        "K在H面之上10 mm，在V面之前15 mm。"
+      ],
+      "goals": [
+        "在该平面上作K的两面投影。"
+      ],
+      "method_type": "basic_projection",
+      "solution_steps": [
+        "先在平面上取z=10的水平线EF：其正投影位于X轴上方10 mm，再从边界相交点作水平投影ef。",
+        "在ef上取位于V前15 mm的k，再回传到e'f'得k'。"
+      ],
+      "answer_criteria": [
+        "K在平面ABCD",
+        "z_K=10；y_K=-15",
+        "K在所选有限四边形内",
+        "该构造需平面法向x分量非零以保证x唯一"
+      ],
+      "book_numeric_givens": [
+        {
+          "name": "K在H上",
+          "value": 10,
+          "unit": "mm"
+        },
+        {
+          "name": "K在V前",
+          "value": 15,
+          "unit": "mm"
+        }
+      ],
+      "parameter_note": "10、15 mm来自教材，其余尺寸不赋教材来源"
+    },
+    {
+      "id": "ch3_ex_10",
+      "chapter": 3,
+      "example_number": "3-10",
+      "category": "numbered_solved",
+      "title": "过点或直线作特殊位置平面（三个子任务）",
+      "printed_pages": [
+        91,
+        92
+      ],
+      "pdf_pages": [
+        98,
+        99
+      ],
+      "figures": [
+        "3-35a",
+        "3-35b",
+        "3-35c"
+      ],
+      "known": [
+        "已知点A、B及直线CD的两面投影。"
+      ],
+      "goals": [
+        "过A作正平面；过B作对H倾角45°的正垂面；过CD作铅垂面。"
+      ],
+      "method_type": "basic_projection",
+      "solution_steps": [
+        "a：过a作平行X的积聚边线P_H，表示唯一过A且//V的正平面。",
+        "b：过b'作与X成+45°、-45°的两条积聚边线，分别表示Q与R；两个解都必须保留。",
+        "c：延长非积聚的cd，以其作为铅垂面S的H投影积聚边线。"
+      ],
+      "answer_criteria": [
+        "P包含A且法向平行world y",
+        "Q/R包含B，法向y=0，与H夹角45°，两面不同且恰有两个解",
+        "S包含C/D，法向z=0",
+        "CD若铅垂应报告非唯一，不能沿用本例唯一结论"
+      ],
+      "book_numeric_givens": [
+        {
+          "name": "正垂面对H倾角alpha",
+          "value": 45,
+          "unit": "degree"
+        }
+      ],
+      "parameter_note": "45°来自教材",
+      "subtasks": [
+        {
+          "id": "ch3_ex_10_a",
+          "goal": "过A作正平面",
+          "expected_solution_count": 1
+        },
+        {
+          "id": "ch3_ex_10_b",
+          "goal": "过B作alpha=45°正垂面",
+          "expected_solution_count": 2
+        },
+        {
+          "id": "ch3_ex_10_c",
+          "goal": "过CD作铅垂面",
+          "expected_solution_count": 1
+        }
+      ]
+    },
+    {
+      "id": "ch3_ex_11",
+      "chapter": 3,
+      "example_number": "3-11",
+      "category": "numbered_solved",
+      "title": "过点作与线平行的特殊平面及与已知平面平行的平面",
+      "printed_pages": [
+        98
+      ],
+      "pdf_pages": [
+        105
+      ],
+      "figures": [
+        "3-46"
+      ],
+      "known": [
+        "已知点A、直线BC、平面四边形DEFG。",
+        "图示DEFG的H投影积聚为斜线，故DEFG为铅垂面。"
+      ],
+      "goals": [
+        "过A作平行BC的正垂面P；过A作平行DEFG的平面Q。"
+      ],
+      "method_type": "basic_projection",
+      "solution_steps": [
+        "P：过a'作P_V平行b'c'；P垂直V，所以其V积聚边线已足以表示。需要画另一迹线时从P_V与X的交点作垂直X的P_H。",
+        "Q：过a作Q_H平行defg；Q也为铅垂面。需要另一迹线时从Q_H与X的交点作垂直X的Q_V。"
+      ],
+      "answer_criteria": [
+        "P过A、法向y=0、n_P点积(C-B)=0；BC与P分离",
+        "Q过A、n_Q平行n_DEFG且两面分离",
+        "Q法向z=0，H积聚线互相平行",
+        "不能将任意两平面在某一图中的平行当成空间平行"
+      ],
+      "book_numeric_givens": [],
+      "parameter_note": "无数值尺寸",
+      "subtasks": [
+        {
+          "id": "ch3_ex_11_a",
+          "goal": "过A作P//BC且P垂直V"
+        },
+        {
+          "id": "ch3_ex_11_b",
+          "goal": "过A作Q//DEFG"
+        }
+      ]
+    },
+    {
+      "id": "ch3_ex_12",
+      "chapter": 3,
+      "example_number": "3-12",
+      "category": "numbered_solved",
+      "title": "点到正垂面的法线、垂足和真距",
+      "printed_pages": [
+        99
+      ],
+      "pdf_pages": [
+        106
+      ],
+      "figures": [
+        "3-49"
+      ],
+      "known": [
+        "已知点A和正垂面四边形BCDE的两面投影；BCDE的V投影积聚为一条斜线。"
+      ],
+      "goals": [
+        "作AF垂直平面BCDE，求垂足F和真实距离。"
+      ],
+      "method_type": "basic_projection",
+      "solution_steps": [
+        "AF必须是正平线：在H图过a作af平行X；在V图过a'作a'f'垂直b'c'd'e'。",
+        "先由V图求f'，再沿对应线与af交得f；由于AF//V，a'f'直接反映真距。"
+      ],
+      "answer_criteria": [
+        "F为A到平面的正交投影",
+        "AF平行面法向；F在平面内",
+        "y_F=y_A，即AF//V",
+        "|AF|=|a'f'|=abs(dot(n,A-B))/|n|",
+        "仅画前图垂线不足以保证空间垂直，还必须满足AF//V"
+      ],
+      "book_numeric_givens": [],
+      "parameter_note": "无数值尺寸"
+    },
+    {
+      "id": "ch3_ex_13",
+      "chapter": 3,
+      "example_number": "3-13",
+      "category": "numbered_solved",
+      "title": "保留V、换H，求一般线真长及对V倾角",
+      "printed_pages": [
+        103
+      ],
+      "pdf_pages": [
+        110
+      ],
+      "figures": [
+        "3-53"
+      ],
+      "known": [
+        "已知一般位置AB的V/H两面投影。"
+      ],
+      "goals": [
+        "求AB真长及对V的倾角beta。"
+      ],
+      "method_type": "plane_change",
+      "solution_steps": [
+        "保留V，用既垂直V又平行AB的H1替换H。",
+        "作X1平行a'b'；从保留投影a'、b'作垂直X1的对应线，复制原a、b到旧X的距离到H1一侧，得a1、b1。",
+        "a1b1反映AB真长，其与X1的锐夹角为beta。"
+      ],
+      "answer_criteria": [
+        "H1垂直V、AB平行H1",
+        "world几何不动；保留V点不动",
+        "各点到保留V的有向距离逐点保持",
+        "|a1b1|=|AB|；beta=asin(|dy|/|AB|)",
+        "新投影与保留投影对应线垂直X1"
+      ],
+      "book_numeric_givens": [],
+      "parameter_note": "无数值尺寸；新轴位置自由但方向受约束"
+    },
+    {
+      "id": "ch3_ex_14",
+      "chapter": 3,
+      "example_number": "3-14",
+      "category": "numbered_solved",
+      "title": "在V/W体系保留W换V，求真长及对W倾角",
+      "printed_pages": [
+        103
+      ],
+      "pdf_pages": [
+        110
+      ],
+      "figures": [
+        "3-54"
+      ],
+      "known": [
+        "已知一般位置AB的V投影a'b'和W投影a''b''。"
+      ],
+      "goals": [
+        "求AB真长及对W倾角gamma。"
+      ],
+      "method_type": "plane_change",
+      "solution_steps": [
+        "保留W，以垂直W且平行AB的V1替换V。",
+        "作Z1平行a''b''，由保留的W点作垂直Z1的对应线；把旧V点到旧Z的距离量到V1一侧。",
+        "连a1'b1'得真长，它与Z1的锐夹角为gamma。"
+      ],
+      "answer_criteria": [
+        "V1垂直W且AB平行V1",
+        "保留W投影不动，逐点保留到W的有向距离",
+        "新投影长度=三维真长；gamma=asin(|dx|/|AB|)",
+        "不能继续复制z或y代替本题到W的横向距离"
+      ],
+      "book_numeric_givens": [],
+      "parameter_note": "无数值尺寸"
+    },
+    {
+      "id": "ch3_ex_15",
+      "chapter": 3,
+      "example_number": "3-15",
+      "category": "numbered_solved",
+      "title": "由前图、A俯图和beta=45度反求B俯图",
+      "printed_pages": [
+        103,
+        104
+      ],
+      "pdf_pages": [
+        110,
+        111
+      ],
+      "figures": [
+        "3-55"
+      ],
+      "known": [
+        "已知AB的正面投影a'b'、A的水平投影a。",
+        "B在A后方，AB对V倾角beta=45°。"
+      ],
+      "goals": [
+        "求水平投影ab。"
+      ],
+      "method_type": "plane_change",
+      "solution_steps": [
+        "保留V，X1平行a'b'，变为H1平行线；先由已知A作a1。",
+        "从a1向后（教材该图中朝向X1）作与X1成45°的线，与由b'引出的对应线交得b1。",
+        "逆用换面基本作图：从b'向原H作旧对应线，把b1到X1的距离复制到旧X的H侧求b。"
+      ],
+      "answer_criteria": [
+        "B的x/z由给定前图确定",
+        "在现world中y_B>y_A",
+        "|y_B-y_A|=|a'b'|*tan45°",
+        "beta=asin(|dy|/|AB|)=45°",
+        "新体系构造后逆变换必须回到给定a'b'及a"
+      ],
+      "book_numeric_givens": [
+        {
+          "name": "beta",
+          "value": 45,
+          "unit": "degree"
+        }
+      ],
+      "parameter_note": "45°及后方分支为教材条件"
+    },
+    {
+      "id": "ch3_ex_16",
+      "chapter": 3,
+      "example_number": "3-16",
+      "category": "numbered_solved",
+      "title": "V/W中侧垂三角形一次换面求真形",
+      "printed_pages": [
+        106,
+        107
+      ],
+      "pdf_pages": [
+        113,
+        114
+      ],
+      "figures": [
+        "3-60"
+      ],
+      "known": [
+        "已知侧垂面三角形ABC在V/W中的两面投影；W投影积聚为直线。"
+      ],
+      "goals": [
+        "求ABC真形。"
+      ],
+      "method_type": "plane_change",
+      "solution_steps": [
+        "保留W，以平行ABC且垂直W的V1换V。",
+        "作Z1平行积聚的a''b''c''，逐点用换面基本作图，复制各原V点到旧Z的距离。",
+        "连接新a1'b1'c1'，得到V1中的真形。"
+      ],
+      "answer_criteria": [
+        "新V1平行ABC且垂直W",
+        "三边、全部两点距离及面积与原3D三角形一致",
+        "保留W投影各点不动；新旧到W的有向距离一致"
+      ],
+      "book_numeric_givens": [],
+      "parameter_note": "无数值尺寸"
+    },
+    {
+      "id": "ch3_ex_17",
+      "chapter": 3,
+      "example_number": "3-17",
+      "category": "numbered_solved",
+      "title": "在正垂面内由一条边构造等边三角形再回传",
+      "printed_pages": [
+        107
+      ],
+      "pdf_pages": [
+        114
+      ],
+      "figures": [
+        "3-61"
+      ],
+      "known": [
+        "已知等边三角形ABC为正垂面，图给AB两面投影。",
+        "C在AB的前方，用此条件选择等边三角形的分支。"
+      ],
+      "goals": [
+        "补全ABC两面投影。"
+      ],
+      "method_type": "plane_change",
+      "solution_steps": [
+        "保留V，作X1平行a'b'（亦为三角形正投影积聚线），以H1平行ABC替换H；求a1b1真长。",
+        "在H1真形中以a1、b1为圆心、a1b1为半径作弧，取AB前方的一支c1。",
+        "由c1沿垂直X1的对应线与原V积聚线相交得c'；再把c1到X1的距离按原H一侧回传得到c。"
+      ],
+      "answer_criteria": [
+        "AB=AC=BC",
+        "ABC法向y=0",
+        "H1投影三边反映真长",
+        "两圆本有两个对称交点，按面内朝前(-y)一侧取C",
+        "C不能按全局y比A、B都小的过强规则替代面内半平面条件",
+        "逆变换恢复同一C的V/H投影"
+      ],
+      "book_numeric_givens": [],
+      "parameter_note": "只有形状与分支条件，无数值边长"
+    },
+    {
+      "id": "ch3_ex_18",
+      "chapter": 3,
+      "example_number": "3-18",
+      "category": "numbered_solved",
+      "title": "一般点面距离：先使平面积聚，求垂足后回传",
+      "printed_pages": [
+        109
+      ],
+      "pdf_pages": [
+        116
+      ],
+      "figures": [
+        "3-64"
+      ],
+      "known": [
+        "已知点A和一般位置三角形BCD的V/H两面投影。"
+      ],
+      "goals": [
+        "求AK垂直BCD、垂足K及点面真实距离。"
+      ],
+      "method_type": "plane_change",
+      "solution_steps": [
+        "在BCD内作正平线BE：先使be平行X，再求b'e'。",
+        "保留V，X1垂直b'e'；以H1垂直BE替换H，使BCD在H1中积聚成b1c1d1，并求a1。",
+        "在H1作a1k1垂直该积聚线；a1k1即真距。V中作a'k'平行X1，与k1对应线交得k'。",
+        "从k'引旧对应线，将k1到X1距离复制回旧H侧得k。"
+      ],
+      "answer_criteria": [
+        "BE在BCD且平行V",
+        "H1垂直V并垂直BE；BCD在H1积聚",
+        "AK平行平面法向且K在BCD支持平面",
+        "|a1k1|=|AK|=abs(dot(n,A-B))/|n|",
+        "K逐级逆变换与解析正交垂足一致；图示有限三角形内分支可额外作包含检查"
+      ],
+      "book_numeric_givens": [],
+      "parameter_note": "无数值尺寸"
+    },
+    {
+      "id": "ch3_ex_19",
+      "chapter": 3,
+      "example_number": "3-19",
+      "category": "numbered_solved",
+      "title": "料斗相邻梯形面的真实夹角",
+      "printed_pages": [
+        110
+      ],
+      "pdf_pages": [
+        117
+      ],
+      "figures": [
+        "3-65"
+      ],
+      "known": [
+        "已知四个梯形平面组成的料斗两面投影；要求相邻面ABCD、CDEF的夹角，公共边CD为一般线。"
+      ],
+      "goals": [
+        "求图示两相邻面之间的真实角theta。"
+      ],
+      "method_type": "plane_change",
+      "solution_steps": [
+        "只需变换公共线CD及两个面上各一个不共线点A、E。",
+        "第一次保留H，X1平行cd，使CD在V1中反映真长。",
+        "第二次保留V1，X2垂直c1'd1'，使CD在H2积聚c2=d2，两邻面同时积聚。",
+        "连接a2与c2d2、e2与c2d2，按题图所选面内射线读取夹角。"
+      ],
+      "answer_criteria": [
+        "两邻面共用CD，分别共面",
+        "第一轮|c1'd1'|=|CD|；第二轮c2=d2",
+        "H2法向平行CD，两面各自积聚为直线",
+        "所选射线夹角与3D中两面内垂直CD方向的夹角一致",
+        "保留图示内角分支，不可无条件用abs(n1点积n2)把钝角改成锐角"
+      ],
+      "book_numeric_givens": [],
+      "parameter_note": "无数值尺寸；不得假定图示角为任意给定数值"
+    },
+    {
+      "id": "ch3_ex_20",
+      "chapter": 3,
+      "example_number": "3-20",
+      "category": "numbered_solved",
+      "title": "三角形内同时满足高度与到顶点距离的点",
+      "printed_pages": [
+        110,
+        111
+      ],
+      "pdf_pages": [
+        117,
+        118
+      ],
+      "figures": [
+        "3-66"
+      ],
+      "known": [
+        "已知一般位置ABC的V/H两面投影。",
+        "D在三角形内部，位于H上10 mm，CD=20 mm。",
+        "图示C在H面上（c'在X上）；此图形入面条件不得泛化为所有同类问题。"
+      ],
+      "goals": [
+        "求所有满足题设且在有限三角形内的D，并回到原两面图。"
+      ],
+      "method_type": "plane_change",
+      "solution_steps": [
+        "先求ABC与z=10的有限水平截线EF，图示E在AB、F在AC。",
+        "保留H，X1垂直ef，换V为V1使ABC积聚，E/F在新图重合。",
+        "保留V1，X2平行该积聚线，再换H为H2，显示ABC及EF真形。",
+        "以c2为圆心、20为半径与e2f2求交；只保留有限三角域内的点。",
+        "d2→d1'→原d→原d'按当前轴的有向距离逐级逆变换。"
+      ],
+      "answer_criteria": [
+        "D在ABC支持平面且重心坐标均在[0,1]内并和为1",
+        "z_D=10；|CD|=20",
+        "第一轮ABC共线且E1=F1，第二轮三边/面积为真值",
+        "无限直线与圆可有0/1/2解，有限EF必须过滤",
+        "原坐标→两轮换面→逐级逆变换闭环误差为零"
+      ],
+      "book_numeric_givens": [
+        {
+          "name": "D在H上",
+          "value": 10,
+          "unit": "mm"
+        },
+        {
+          "name": "CD",
+          "value": 20,
+          "unit": "mm"
+        }
+      ],
+      "parameter_note": "10、20 mm为教材给定；自拟ABC需保留有限域与图示C在H的关系"
+    },
+    {
+      "id": "ch3_ex_21",
+      "chapter": 3,
+      "example_number": "3-21",
+      "category": "numbered_solved",
+      "title": "绕正垂轴旋转一般线，求真长及对V倾角",
+      "printed_pages": [
+        113,
+        114
+      ],
+      "pdf_pages": [
+        120,
+        121
+      ],
+      "figures": [
+        "3-68"
+      ],
+      "known": [
+        "已知一般线AB的V/H两面投影。"
+      ],
+      "goals": [
+        "求AB真长与对V的倾角beta。"
+      ],
+      "method_type": "rotation",
+      "solution_steps": [
+        "以过A的正垂线（world y方向）为轴，保持投影面不动。",
+        "以a'为圆心，把a'b'整体旋转至平行X，左右两支皆可。",
+        "从新b1'作对应线、从原b作X平行线，交得b1；AB1成为水平线。",
+        "ab1是真长，ab1与X的锐角为beta。"
+      ],
+      "answer_criteria": [
+        "A固定，B的y不变；xz径向距离不变",
+        "所有点由同一正交旋转矩阵且det=+1生成",
+        "z_B1=z_A",
+        "H新投影长=原AB长；beta=asin(|dy|/|AB|)",
+        "转角不是beta；左右两支真长/锐倾角相同"
+      ],
+      "book_numeric_givens": [],
+      "parameter_note": "无数值尺寸"
+    },
+    {
+      "id": "ch3_ex_22",
+      "chapter": 3,
+      "example_number": "3-22",
+      "category": "numbered_solved",
+      "title": "绕铅垂边旋转铅垂三角形求真形",
+      "printed_pages": [
+        114
+      ],
+      "pdf_pages": [
+        121
+      ],
+      "figures": [
+        "3-69"
+      ],
+      "known": [
+        "已知铅垂面ABC的V/H投影；图中AB恰为铅垂边，H中a=b。"
+      ],
+      "goals": [
+        "求ABC真形。"
+      ],
+      "method_type": "rotation",
+      "solution_steps": [
+        "取AB为共同旋转轴（world z方向）；A、B均不动。",
+        "H中以ab为圆心，把c旋转到过ab且平行X的线上，得到c1。",
+        "从c1引对应线、从原c'作X平行线求c1'；a'b'c1'为正平三角形真形。"
+      ],
+      "answer_criteria": [
+        "A、B固定；C的z和到AB轴距离不变",
+        "转后y_A=y_B=y_C1",
+        "V新投影三边与原3D三边一一相等；面积相等",
+        "左右分支皆是同轴同角刚体变换，不能独立镜像个别顶点"
+      ],
+      "book_numeric_givens": [],
+      "parameter_note": "无数值尺寸；已有铅垂边是本图条件，不是所有铅垂三角形必有"
+    },
+    {
+      "id": "ch3_ex_23",
+      "chapter": 3,
+      "example_number": "3-23",
+      "category": "numbered_solved",
+      "title": "V/W体系绕侧垂轴旋转侧垂三角形求真形",
+      "printed_pages": [
+        114,
+        115
+      ],
+      "pdf_pages": [
+        121,
+        122
+      ],
+      "figures": [
+        "3-70"
+      ],
+      "known": [
+        "已知侧垂面ABC在V/W的两面投影；W中a''b''c''积聚成线。"
+      ],
+      "goals": [
+        "求ABC真形。"
+      ],
+      "method_type": "rotation",
+      "solution_steps": [
+        "过A作侧垂轴（world x方向），选统一向上或向下分支；教材图取向下。",
+        "在W图以a''为共同圆心，把b''、c''用同一转角旋到过a''且平行Z的直线上。",
+        "从新W点作垂直Z的对应线，从原b'、c'分别作平行Z的线，得到b1'、c1'；V新三角形为真形。"
+      ],
+      "answer_criteria": [
+        "A固定，所有点各自x不变",
+        "每个点到轴的yz半径保持；B/C必须共享同一Rx角",
+        "转后所有点y相同；W积聚线平行Z",
+        "V新投影三边、Gram矩阵及面积与原3D一致",
+        "把B向上、C向下独立选支会破坏BC长度，必须拒绝"
+      ],
+      "book_numeric_givens": [],
+      "parameter_note": "无数值尺寸"
+    },
+    {
+      "id": "ch3_fig_3_51a",
+      "chapter": 3,
+      "example_number": null,
+      "category": "concept_demonstration",
+      "title": "换面概念 · 铅垂直角三角形的真形",
+      "printed_pages": [
+        100,
+        101
+      ],
+      "pdf_pages": [
+        107,
+        108
+      ],
+      "figures": [
+        "3-51a"
+      ],
+      "known": [
+        "三角形 ABC 垂直 H，其 H 投影积聚为一条直线。",
+        "图3-51a为概念示意：AC铅垂、BC水平，直角在C。"
+      ],
+      "goals": [
+        "求三角形 ABC 真形。"
+      ],
+      "method_type": "plane_change",
+      "solution_steps": [
+        "保留 H，作新轴平行 ABC 的积聚投影。",
+        "令新 V1 面平行 ABC，逐点按当前轴转移有向距离。",
+        "连接三个新投影，以三边和面积核验真形。"
+      ],
+      "book_numeric_givens": [],
+      "parameter_note": "图中未标出的坐标、边长和轴偏移均为满足教材关系的自拟测试参数，不是从原图测量的教材尺寸。"
+    },
+    {
+      "id": "ch3_fig_3_51b",
+      "chapter": 3,
+      "example_number": null,
+      "category": "concept_demonstration",
+      "title": "旋转概念 · 固定投影面求直线真长",
+      "printed_pages": [
+        100,
+        101
+      ],
+      "pdf_pages": [
+        107,
+        108
+      ],
+      "figures": [
+        "3-51b"
+      ],
+      "known": [
+        "一般线 AB 的 V/H 两面投影。"
+      ],
+      "goals": [
+        "固定投影面，将 AB 旋转为正平线，求真长及对 H 倾角。"
+      ],
+      "method_type": "rotation",
+      "solution_steps": [
+        "过 A 作铅垂轴；其 H 投影积聚为 a。",
+        "在 H 以 a 为心，将 b 旋到过 a 的 X 平行线上，保留左右两分支。",
+        "另一面通过原点的 X 平行线与新对应线求交；图示选左支。",
+        "从 V 新投影读真长和 α；转角不是 α，圆轨迹半径不是线段真长。"
+      ],
+      "book_numeric_givens": [],
+      "parameter_note": "图中未标出的坐标、边长和轴偏移均为满足教材关系的自拟测试参数，不是从原图测量的教材尺寸。"
+    },
+    {
+      "id": "ch3_fig_3_52",
+      "chapter": 3,
+      "example_number": null,
+      "category": "method_construction",
+      "title": "一般直线换面求真长与对 H 倾角",
+      "printed_pages": [
+        101,
+        102
+      ],
+      "pdf_pages": [
+        108,
+        109
+      ],
+      "figures": [
+        "3-52a",
+        "3-52b"
+      ],
+      "known": [
+        "一般线 AB 在 V/H 中的两面投影。"
+      ],
+      "goals": [
+        "求 AB 真长及对 H 面的真实倾角。"
+      ],
+      "method_type": "plane_change",
+      "solution_steps": [
+        "保留 H，作新轴平行 AB 的保留投影。",
+        "由保留投影作垂直新轴的对应线，逐点转移被替换图到旧轴的有向距离。",
+        "连接新 V1 投影；量取其真长及与新轴的锐角。"
+      ],
+      "book_numeric_givens": [],
+      "parameter_note": "图中未标出的坐标、边长和轴偏移均为满足教材关系的自拟测试参数，不是从原图测量的教材尺寸。"
+    },
+    {
+      "id": "ch3_fig_3_56",
+      "chapter": 3,
+      "example_number": null,
+      "category": "method_construction",
+      "title": "正平线一次换面成为积聚点",
+      "printed_pages": [
+        104
+      ],
+      "pdf_pages": [
+        111
+      ],
+      "figures": [
+        "3-56a",
+        "3-56b"
+      ],
+      "known": [
+        "AB 为正平线，V 投影已显示真长。"
+      ],
+      "goals": [
+        "使 AB 垂直新投影面，得到重合的端点投影。"
+      ],
+      "method_type": "plane_change",
+      "solution_steps": [
+        "保留显示真长的投影面，新轴垂直该真长投影。",
+        "转移两点相同的前后距离，得到 a1=b1。"
+      ],
+      "book_numeric_givens": [],
+      "parameter_note": "图中未标出的坐标、边长和轴偏移均为满足教材关系的自拟测试参数，不是从原图测量的教材尺寸。"
+    },
+    {
+      "id": "ch3_fig_3_57",
+      "chapter": 3,
+      "example_number": null,
+      "category": "method_construction",
+      "title": "一般线两次换面成为积聚点",
+      "printed_pages": [
+        104,
+        105
+      ],
+      "pdf_pages": [
+        111,
+        112
+      ],
+      "figures": [
+        "3-57a",
+        "3-57b"
+      ],
+      "known": [
+        "AB 为一般位置线。"
+      ],
+      "goals": [
+        "使 AB 垂直新投影面，得到重合的端点投影。"
+      ],
+      "method_type": "plane_change",
+      "solution_steps": [
+        "保留 H，令 X1 平行 ab，先取得 V1 中的真长。",
+        "保留显示真长的投影面，新轴垂直该真长投影。",
+        "按当前体系旧轴的距离转移，得到 a2=b2。"
+      ],
+      "book_numeric_givens": [],
+      "parameter_note": "图中未标出的坐标、边长和轴偏移均为满足教材关系的自拟测试参数，不是从原图测量的教材尺寸。"
+    },
+    {
+      "id": "ch3_fig_3_58",
+      "chapter": 3,
+      "example_number": null,
+      "category": "method_construction",
+      "title": "一般面一次换面成为积聚线",
+      "printed_pages": [
+        105,
+        106
+      ],
+      "pdf_pages": [
+        112,
+        113
+      ],
+      "figures": [
+        "3-58a",
+        "3-58b"
+      ],
+      "known": [
+        "一般位置三角形 ABC；A 的高度位于 B、C 的高度之间。"
+      ],
+      "goals": [
+        "令 ABC 积聚，并求其对 H 的真实倾角。"
+      ],
+      "method_type": "plane_change",
+      "solution_steps": [
+        "过 A 作面内水平线 AD，D 取在有限边 BC 上。",
+        "保留 H，作 X1 垂直 ad；新 V1 垂直 AD，使 ABC 积聚。",
+        "从 V1 积聚线与 X1 的锐角读取平面对 H 的倾角。"
+      ],
+      "book_numeric_givens": [],
+      "parameter_note": "图中未标出的坐标、边长和轴偏移均为满足教材关系的自拟测试参数，不是从原图测量的教材尺寸。"
+    },
+    {
+      "id": "ch3_fig_3_59",
+      "chapter": 3,
+      "example_number": null,
+      "category": "method_construction",
+      "title": "正垂面一次换面求真形",
+      "printed_pages": [
+        106
+      ],
+      "pdf_pages": [
+        113
+      ],
+      "figures": [
+        "3-59"
+      ],
+      "known": [
+        "三角形 ABC 垂直 V，其 V 投影积聚为一条直线。"
+      ],
+      "goals": [
+        "求三角形 ABC 真形。"
+      ],
+      "method_type": "plane_change",
+      "solution_steps": [
+        "保留 V，作新轴平行 ABC 的积聚投影。",
+        "令新 H1 面平行 ABC，逐点按当前轴转移有向距离。",
+        "连接三个新投影，以三边和面积核验真形。"
+      ],
+      "book_numeric_givens": [],
+      "parameter_note": "图中未标出的坐标、边长和轴偏移均为满足教材关系的自拟测试参数，不是从原图测量的教材尺寸。"
+    },
+    {
+      "id": "ch3_fig_3_62",
+      "chapter": 3,
+      "example_number": null,
+      "category": "method_construction",
+      "title": "一般面两次换面求真形",
+      "printed_pages": [
+        107,
+        108
+      ],
+      "pdf_pages": [
+        114,
+        115
+      ],
+      "figures": [
+        "3-62"
+      ],
+      "known": [
+        "一般位置三角形 ABC；A 的高度位于 B、C 的高度之间。"
+      ],
+      "goals": [
+        "求 ABC 真形。"
+      ],
+      "method_type": "plane_change",
+      "solution_steps": [
+        "过 A 作面内水平线 AD，D 取在有限边 BC 上。",
+        "保留 H，作 X1 垂直 ad；新 V1 垂直 AD，使 ABC 积聚。",
+        "保留 V1，作 X2 平行平面积聚线，以 H2 平行 ABC。",
+        "逐点用上一体系的距离换出真形并逆传核验。"
+      ],
+      "book_numeric_givens": [],
+      "parameter_note": "图中未标出的坐标、边长和轴偏移均为满足教材关系的自拟测试参数，不是从原图测量的教材尺寸。"
+    },
+    {
+      "id": "ch3_fig_3_63a",
+      "chapter": 3,
+      "example_number": null,
+      "category": "direct_metric_illustration",
+      "title": "图3-63a · 水平两点的真距",
+      "printed_pages": [
+        108
+      ],
+      "pdf_pages": [
+        115
+      ],
+      "figures": [
+        "3-63a"
+      ],
+      "known": [
+        "A、B同高，AB为水平线。",
+        "原图已经位于能直接度量的特殊位置，不额外虚构一般位置或换面轴。"
+      ],
+      "goals": [
+        "从 H 投影直接读两点距离。"
+      ],
+      "method_type": "direct_metric",
+      "solution_steps": [
+        "确认题设的特殊位置关系及积聚投影。",
+        "从 H 投影直接读两点距离。",
+        "用同一空间几何的距离或角度核验。"
+      ],
+      "book_numeric_givens": [],
+      "parameter_note": "图中未标出的坐标、边长和轴偏移均为满足教材关系的自拟测试参数，不是从原图测量的教材尺寸。"
+    },
+    {
+      "id": "ch3_fig_3_63b",
+      "chapter": 3,
+      "example_number": null,
+      "category": "direct_metric_illustration",
+      "title": "图3-63b · 点到铅垂线的真距",
+      "printed_pages": [
+        108
+      ],
+      "pdf_pages": [
+        115
+      ],
+      "figures": [
+        "3-63b"
+      ],
+      "known": [
+        "AB铅垂，M在线外；H中a=b。",
+        "原图已经位于能直接度量的特殊位置，不额外虚构一般位置或换面轴。"
+      ],
+      "goals": [
+        "从 H 中 m 到积聚点 ab 的距离求点线真距。"
+      ],
+      "method_type": "direct_metric",
+      "solution_steps": [
+        "确认题设的特殊位置关系及积聚投影。",
+        "从 H 中 m 到积聚点 ab 的距离求点线真距。",
+        "用同一空间几何的距离或角度核验。"
+      ],
+      "book_numeric_givens": [],
+      "parameter_note": "图中未标出的坐标、边长和轴偏移均为满足教材关系的自拟测试参数，不是从原图测量的教材尺寸。"
+    },
+    {
+      "id": "ch3_fig_3_63c",
+      "chapter": 3,
+      "example_number": null,
+      "category": "direct_metric_illustration",
+      "title": "图3-63c · 一线铅垂时两交叉线的真距",
+      "printed_pages": [
+        108
+      ],
+      "pdf_pages": [
+        115
+      ],
+      "figures": [
+        "3-63c"
+      ],
+      "known": [
+        "AB铅垂，与CD交叉。",
+        "原图已经位于能直接度量的特殊位置，不额外虚构一般位置或换面轴。"
+      ],
+      "goals": [
+        "在 H 中从 ab 向 cd 作垂线，求两线公垂距。"
+      ],
+      "method_type": "direct_metric",
+      "solution_steps": [
+        "确认题设的特殊位置关系及积聚投影。",
+        "在 H 中从 ab 向 cd 作垂线，求两线公垂距。",
+        "用同一空间几何的距离或角度核验。"
+      ],
+      "book_numeric_givens": [],
+      "parameter_note": "图中未标出的坐标、边长和轴偏移均为满足教材关系的自拟测试参数，不是从原图测量的教材尺寸。"
+    },
+    {
+      "id": "ch3_fig_3_63d",
+      "chapter": 3,
+      "example_number": null,
+      "category": "direct_metric_illustration",
+      "title": "图3-63d · 点到铅垂面的真距",
+      "printed_pages": [
+        108
+      ],
+      "pdf_pages": [
+        115
+      ],
+      "figures": [
+        "3-63d"
+      ],
+      "known": [
+        "ABCD铅垂，H中积聚为直线；M在面外。",
+        "原图已经位于能直接度量的特殊位置，不额外虚构一般位置或换面轴。"
+      ],
+      "goals": [
+        "在 H 中从 m 向平面积聚线作垂线。"
+      ],
+      "method_type": "direct_metric",
+      "solution_steps": [
+        "确认题设的特殊位置关系及积聚投影。",
+        "在 H 中从 m 向平面积聚线作垂线。",
+        "用同一空间几何的距离或角度核验。"
+      ],
+      "book_numeric_givens": [],
+      "parameter_note": "图中未标出的坐标、边长和轴偏移均为满足教材关系的自拟测试参数，不是从原图测量的教材尺寸。"
+    },
+    {
+      "id": "ch3_fig_3_63e",
+      "chapter": 3,
+      "example_number": null,
+      "category": "direct_metric_illustration",
+      "title": "图3-63e · 两水平射线的真实夹角",
+      "printed_pages": [
+        108
+      ],
+      "pdf_pages": [
+        115
+      ],
+      "figures": [
+        "3-63e"
+      ],
+      "known": [
+        "BA、BC相交于B且均为水平线。",
+        "原图已经位于能直接度量的特殊位置，不额外虚构一般位置或换面轴。"
+      ],
+      "goals": [
+        "在 H 中读取题设两射线的真实角，不丢弃钝角分支。"
+      ],
+      "method_type": "direct_metric",
+      "solution_steps": [
+        "确认题设的特殊位置关系及积聚投影。",
+        "在 H 中读取题设两射线的真实角，不丢弃钝角分支。",
+        "用同一空间几何的距离或角度核验。"
+      ],
+      "book_numeric_givens": [],
+      "parameter_note": "图中未标出的坐标、边长和轴偏移均为满足教材关系的自拟测试参数，不是从原图测量的教材尺寸。"
+    },
+    {
+      "id": "ch3_fig_3_63f",
+      "chapter": 3,
+      "example_number": null,
+      "category": "direct_metric_illustration",
+      "title": "图3-63f · 水平线与铅垂面的真实夹角",
+      "printed_pages": [
+        108
+      ],
+      "pdf_pages": [
+        115
+      ],
+      "figures": [
+        "3-63f"
+      ],
+      "known": [
+        "MN水平，在M穿过铅垂面ABCD。",
+        "原图已经位于能直接度量的特殊位置，不额外虚构一般位置或换面轴。"
+      ],
+      "goals": [
+        "在 H 中由 mn 与平面积聚线的锐角读取线面倾角。"
+      ],
+      "method_type": "direct_metric",
+      "solution_steps": [
+        "确认题设的特殊位置关系及积聚投影。",
+        "在 H 中由 mn 与平面积聚线的锐角读取线面倾角。",
+        "用同一空间几何的距离或角度核验。"
+      ],
+      "book_numeric_givens": [],
+      "parameter_note": "图中未标出的坐标、边长和轴偏移均为满足教材关系的自拟测试参数，不是从原图测量的教材尺寸。"
+    },
+    {
+      "id": "ch3_fig_3_63g",
+      "chapter": 3,
+      "example_number": null,
+      "category": "direct_metric_illustration",
+      "title": "图3-63g · 两铅垂面的真实二面角",
+      "printed_pages": [
+        108
+      ],
+      "pdf_pages": [
+        115
+      ],
+      "figures": [
+        "3-63g"
+      ],
+      "known": [
+        "两铅垂面ABCD/CDEF共用铅垂边CD。",
+        "原图已经位于能直接度量的特殊位置，不额外虚构一般位置或换面轴。"
+      ],
+      "goals": [
+        "在 H 中读取两指定面内半射线的二面角。"
+      ],
+      "method_type": "direct_metric",
+      "solution_steps": [
+        "确认题设的特殊位置关系及积聚投影。",
+        "在 H 中读取两指定面内半射线的二面角。",
+        "用同一空间几何的距离或角度核验。"
+      ],
+      "book_numeric_givens": [],
+      "parameter_note": "图中未标出的坐标、边长和轴偏移均为满足教材关系的自拟测试参数，不是从原图测量的教材尺寸。"
+    },
+    {
+      "id": "ch3_fig_3_67",
+      "chapter": 3,
+      "example_number": null,
+      "category": "method_construction",
+      "title": "铅垂轴旋转一般线，求真长与 α",
+      "printed_pages": [
+        111,
+        112,
+        113
+      ],
+      "pdf_pages": [
+        118,
+        119,
+        120
+      ],
+      "figures": [
+        "3-67a",
+        "3-67b"
+      ],
+      "known": [
+        "一般线 AC 的 V/H 两面投影。"
+      ],
+      "goals": [
+        "固定投影面，将 AC 旋转为正平线，求真长及对 H 倾角。"
+      ],
+      "method_type": "rotation",
+      "solution_steps": [
+        "过 A 作铅垂轴；其 H 投影积聚为 a。",
+        "在 H 以 a 为心，将 c 旋到过 a 的 X 平行线上，保留左右两分支。",
+        "另一面通过原点的 X 平行线与新对应线求交；图示选左支。",
+        "从 V 新投影读真长和 α；转角不是 α，圆轨迹半径不是线段真长。"
+      ],
+      "book_numeric_givens": [],
+      "parameter_note": "图中未标出的坐标、边长和轴偏移均为满足教材关系的自拟测试参数，不是从原图测量的教材尺寸。"
+    },
+    {
+      "id": "ch4-ex-4-1",
+      "chapter": 4,
+      "example_number": "4-1",
+      "category": "numbered_solved",
+      "title": "斜三棱柱及表面折线 PQR 的投影",
+      "printed_pages": [
+        118,
+        119
+      ],
+      "pdf_pages": [
+        125,
+        126
+      ],
+      "figures": [
+        "4-6"
+      ],
+      "known": [
+        "给斜三棱柱正面、水平投影和表面折线 PQR 的可见正面投影 p′q′r′；顶、底为水平面，后面 ADFC 为正平面，前面 ADEB、BEFC 为一般位置平面，侧棱为正平线。"
+      ],
+      "goals": [
+        "作棱柱侧面投影，并求 PQR 的水平、侧面投影。"
+      ],
+      "method_type": "solid_projection",
+      "method_names": [
+        "面内辅助线法",
+        "投影对应",
+        "逐面判定显隐"
+      ],
+      "solution_steps": [
+        "由后面 ADFC 的积聚水平投影及长对正、高平齐、宽相等，作侧面投影。",
+        "延长 p′q′至 a′d′交 m′，由 m′、q′求面内辅助线 MQ 的水平、侧面投影，再由 p′定位 P。",
+        "在另一所属面 BEFC 中按同样面内线法作 QR，分别判定各段显隐。"
+      ],
+      "answer_criteria": [
+        "顶部 ABC=底部 DEF 加同一平移 t；t_y=0，t_x≠0，t_z>0。",
+        "P、Q 在 ADEB；Q、R 在 BEFC；Q 在公共棱 BE；辅助点 M 在 AD。",
+        "各段在所属有限面内，投影得到同一世界点，不由二维拐点猜深度。",
+        "PQ：front/top/left 可见；QR：front 可见，top/left 隐藏。",
+        "实体棱与折线是不同图线来源，折线不凭空改变面边界。"
+      ],
+      "book_numeric_givens": [],
+      "parameter_note": "原例无数字尺寸；以下坐标、长度和角度为保持原题拓扑与几何关系的独立自拟复现。"
+    },
+    {
+      "id": "ch4-ex-4-2",
+      "chapter": 4,
+      "example_number": "4-2",
+      "category": "numbered_solved",
+      "title": "相切半球—圆柱表面闭合线 ABCDEFGA",
+      "printed_pages": [
+        125,
+        126,
+        127
+      ],
+      "pdf_pages": [
+        132,
+        133,
+        134
+      ],
+      "figures": [
+        "4-15"
+      ],
+      "known": [
+        "给同一侧垂轴上的左半球、右圆柱三面投影及闭合线 ABCDEFGA 的正面投影；闭合线前后对称。"
+      ],
+      "goals": [
+        "求闭合线的水平、侧面投影。"
+      ],
+      "method_type": "solid_projection",
+      "method_names": [
+        "辅助圆法",
+        "柱面素线",
+        "分段投影与显隐"
+      ],
+      "solution_steps": [
+        "识别 ABC 为左半球上水平半圆，AG/CD 为圆柱侧垂素线，GF/DE 为前后圆柱面上的椭圆弧，FE 为右端面正垂线。",
+        "先作 ABC 的水平真形和侧面直径，作 AG/CD。",
+        "求 GF/DE 端点、最前/最后素线上的切点 III/IV，再补中间重影点 I/II，按原曲线顺序连接。",
+        "以 III/IV 为水平投影显隐分界；作右端 FE 的隐藏侧投影。"
+      ],
+      "answer_criteria": [
+        "半球与圆柱半径相同、轴线同一侧垂线，接合处切平面连续。",
+        "ABC 位于同一水平面，AG/CD 为真素线，GF/DE 均满足柱面及同一斜平面方程。",
+        "闭合顺序 A-B-C-D-E-F-G-A，不按二维近邻重连前后支。",
+        "III/IV 必须满足 z=z_axis，且是曲线与俯视轮廓的切点。",
+        "半球—圆柱相切圆不另画棱线。",
+        "GF/DE 的俯视显隐在 z=z_axis 处变化。",
+        "右端面 FE 被遮挡；重合时实线优先。"
+      ],
+      "book_numeric_givens": [],
+      "parameter_note": "原例无数字尺寸；以下坐标、长度和角度为保持原题拓扑与几何关系的独立自拟复现。"
+    },
+    {
+      "id": "ch4-ex-4-3",
+      "chapter": 4,
+      "example_number": "4-3",
+      "category": "numbered_solved",
+      "title": "双斜切触头的截交线",
+      "printed_pages": [
+        137
+      ],
+      "pdf_pages": [
+        144
+      ],
+      "figures": [
+        "4-22"
+      ],
+      "known": [
+        "给轴为侧垂线、由一大一小同轴圆柱组成的触头；大柱左端由上下对称的两个正垂斜面切削，两面均经过左端面内的一条水平直径 AE。"
+      ],
+      "goals": [
+        "补全截交线的水平投影。"
+      ],
+      "method_type": "solid_projection",
+      "method_names": [
+        "圆柱截交特殊点与一般点"
+      ],
+      "solution_steps": [
+        "标共同直径 AE，识别它是两个截线半椭圆的短轴。",
+        "取最高点 C（长轴端），由前/侧投影定位水平点 c。",
+        "补重影一般点 B/D，按 a-b-c-d-e 连成半椭圆。"
+      ],
+      "answer_criteria": [
+        "两个截平面共有 AE，且上下镜面对称。",
+        "每个截面闭边界=AE+一条有限半椭圆，不是整椭圆。",
+        "每一点同时在真实圆柱面和对应截平面内。",
+        "上下两支投影重合时不重复描边。",
+        "先求真实端点和极值，再补一般点；被切掉的柱端轮廓删除。"
+      ],
+      "book_numeric_givens": [],
+      "parameter_note": "原例无数字尺寸；以下坐标、长度和角度为保持原题拓扑与几何关系的独立自拟复现。"
+    },
+    {
+      "id": "ch4-ex-4-4",
+      "chapter": 4,
+      "example_number": "4-4",
+      "category": "numbered_solved",
+      "title": "接头左槽口与右凸榫",
+      "printed_pages": [
+        137,
+        138,
+        139
+      ],
+      "pdf_pages": [
+        144,
+        145,
+        146
+      ],
+      "figures": [
+        "4-23",
+        "4-24"
+      ],
+      "known": [
+        "给接头部分正面、水平投影及圆柱侧投影。左槽由两个正平面 P/Q 和一个侧平面 R 构成；右凸榫由上下两个水平面与一个侧平面切圆柱形成。"
+      ],
+      "goals": [
+        "补全接头正面、水平投影。"
+      ],
+      "method_type": "solid_projection",
+      "method_names": [
+        "平面截圆柱",
+        "多切平面互交",
+        "最终实体裁边"
+      ],
+      "solution_steps": [
+        "在圆柱积聚侧圆上求左槽四条侧垂素线 AA0/BB0/CC0/DD0，再传正面。",
+        "求槽底侧平面 R 的两段圆弧，以及 P-R、Q-R 的交线。",
+        "用两水平面与侧平面的同类方法求右凸榫及相应平面互交线。",
+        "清除被切除的旧轮廓，按最终实体判实虚。"
+      ],
+      "answer_criteria": [
+        "左槽 P/Q 平行柱轴，R 垂直柱轴。",
+        "右凸榫上下切面平行 H，端阶面垂直轴。",
+        "保留平面-平面新边；每条圆弧/素线都裁剪到实际槽/榫范围。",
+        "P-R、Q-R 后挡边正投影为虚线。",
+        "保留实体边、被遮挡边、被删除边须分三类。"
+      ],
+      "book_numeric_givens": [],
+      "parameter_note": "原例无数字尺寸；以下坐标、长度和角度为保持原题拓扑与几何关系的独立自拟复现。"
+    },
+    {
+      "id": "ch4-ex-4-5",
+      "chapter": 4,
+      "example_number": "4-5",
+      "category": "numbered_solved",
+      "title": "带三棱柱通孔的圆柱复合切削",
+      "printed_pages": [
+        139,
+        140
+      ],
+      "pdf_pages": [
+        146,
+        147
+      ],
+      "figures": [
+        "4-25"
+      ],
+      "known": [
+        "侧垂圆柱有侧垂三棱柱通孔；被水平面和正垂面截去左上部分。给完整切后正面投影、侧圆和孔三角形的部分侧投影。体前后对称。"
+      ],
+      "goals": [
+        "补全侧面投影，作切后水平投影。"
+      ],
+      "method_type": "solid_projection",
+      "method_names": [
+        "平面截柱面及孔壁",
+        "积聚投影定位",
+        "复合切削"
+      ],
+      "solution_steps": [
+        "标水平切面与左端面、柱面交线及两切面交棱；标正垂斜面与外柱面的椭圆弧。",
+        "求孔三条轴向棱与斜切平面的 A/B/C，得到孔壁与切面交三角形。",
+        "利用柱面与孔壁积聚投影完成侧视。",
+        "先取斜截弧最前/最后点 VI/VII，再补 VIII/IX；作孔口三角形和仍存在的孔壁棱。"
+      ],
+      "answer_criteria": [
+        "有限圆柱被分段上包络切削，水平切面在左、斜面向右上升。",
+        "三角孔沿柱轴贯穿，不能换成表面三角凹槽。",
+        "A/B/C 位于三条孔棱及同一斜切平面。",
+        "外椭圆与柱面轮廓在 VI/VII 相接，原轮廓只保留其右侧段。",
+        "孔壁三条轴向棱 top 隐藏。",
+        "斜面孔口 top 可见；左右、前后重合投影采用实线优先。"
+      ],
+      "book_numeric_givens": [],
+      "parameter_note": "原例无数字尺寸；以下坐标、长度和角度为保持原题拓扑与几何关系的独立自拟复现。"
+    },
+    {
+      "id": "ch4-ex-4-6",
+      "chapter": 4,
+      "example_number": "4-6",
+      "category": "numbered_solved",
+      "title": "正平面切圆锥所得双曲线",
+      "printed_pages": [
+        141,
+        142
+      ],
+      "pdf_pages": [
+        148,
+        149
+      ],
+      "figures": [
+        "4-26"
+      ],
+      "known": [
+        "铅垂轴圆锥被正平面 P 切去前方一部分，已给三维关系及水平投影 PH。"
+      ],
+      "goals": [
+        "补出 P 与圆锥面交线的正面投影。"
+      ],
+      "method_type": "solid_projection",
+      "method_names": [
+        "圆锥素线法",
+        "水平纬圆法",
+        "双曲线截交"
+      ],
+      "solution_steps": [
+        "先求交线与底圆的端点 A/E。",
+        "用水平辅助纬圆求对称轴上的最高点 C。",
+        "由任取 B/D 的水平投影，作过锥顶的素线定位正投影。",
+        "按 a′-b′-c′-d′-e′连接可见双曲线段。"
+      ],
+      "answer_criteria": [
+        "P∥V 且与锥轴平行；P 不过锥顶。",
+        "端点在底圆及 P 上，最高点在公共对称面内。",
+        "每个一般点满足锥方程、截平面方程和 0<=z<=H。",
+        "切去前部分后，所求双曲线正投影均可见。",
+        "底面弦的正投影与原底面线重合，不重复增加线。"
+      ],
+      "book_numeric_givens": [],
+      "parameter_note": "原例无数字尺寸；以下坐标、长度和角度为保持原题拓扑与几何关系的独立自拟复现。"
+    },
+    {
+      "id": "ch4-ex-4-7",
+      "chapter": 4,
+      "example_number": "4-7",
+      "category": "numbered_solved",
+      "title": "圆锥斜截椭圆、真形及侧视",
+      "printed_pages": [
+        142,
+        143
+      ],
+      "pdf_pages": [
+        149,
+        150
+      ],
+      "figures": [
+        "4-27"
+      ],
+      "known": [
+        "铅垂圆锥被正垂面 P 截去左上端，切平面不经过锥顶、不截底面，属于完整椭圆截线。给切后正面与相关原体投影。"
+      ],
+      "goals": [
+        "作截交线水平投影、断面真形，并补切后圆锥侧面投影。"
+      ],
+      "method_type": "solid_projection",
+      "method_names": [
+        "截椭圆轴端与切点",
+        "换面求断面真形",
+        "切后轮廓"
+      ],
+      "solution_steps": [
+        "以左右素线交点 I/II 为真长轴端，求水平点 1/2。",
+        "取 I/II 真长中点，用纬圆定位短轴端 III/IV。",
+        "求最前/最后素线上的 V/VI（侧视相切点），补一般点 VII/VIII。",
+        "按 1-7-3-5-2-6-4-8 闭合水平椭圆；用与 P 平行的新投影面、保留有符号深度作断面真形。",
+        "投到侧视并修剪原轮廓，曲线在 V/VI 与存留轮廓相切。"
+      ],
+      "answer_criteria": [
+        "P 法向无 y 分量，|斜率| 小于 H/R，保证非退化完整椭圆。",
+        "I/II 位于 y=轴深度；III/IV 关于该面镜对称且为真短轴端。",
+        "真形投影平面平行 P，三维边弦长度、面积与真形一致。",
+        "截掉上部后，H 与 W 中截线可见。",
+        "W 中仅保留底圆至 V/VI 的原前/后轮廓素线。"
+      ],
+      "book_numeric_givens": [],
+      "parameter_note": "原例无数字尺寸；以下坐标、长度和角度为保持原题拓扑与几何关系的独立自拟复现。"
+    },
+    {
+      "id": "ch4-ex-4-8",
+      "chapter": 4,
+      "example_number": "4-8",
+      "category": "numbered_solved",
+      "title": "侧向圆锥经 P/Q/R 三平面切削",
+      "printed_pages": [
+        143,
+        144,
+        145
+      ],
+      "pdf_pages": [
+        150,
+        151,
+        152
+      ],
+      "figures": [
+        "4-28"
+      ],
+      "known": [
+        "圆锥轴为侧垂线、锥顶在左；正垂面 P 的延长面通过锥顶 S，Q 是侧平面，正垂面 R 平行未切圆锥的最高素线。三个截面形成分段切口，切去左上部分。"
+      ],
+      "goals": [
+        "补全切后侧面投影，并作水平投影。"
+      ],
+      "method_type": "solid_projection",
+      "method_names": [
+        "过锥顶切面",
+        "侧平截圆",
+        "平行素线的抛物线截交"
+      ],
+      "solution_steps": [
+        "标 P 与底面正垂弦 I/II，P 与圆锥面的两素线 I-III、II-IV，以及 P-Q 交棱 III-IV。",
+        "Q 与锥面为侧平圆上的两弧 III-V、IV-VI；Q-R 交棱为 V-VI。",
+        "R 平行锥面的一条素线，截线是抛物线 V-VII-VI；先作最低素线上的顶点 VII，再用过 S 的素线取 VIII/IX。",
+        "保留 V/VI 右方原前/后素线，删除其左方被切除的段。"
+      ],
+      "answer_criteria": [
+        "P 延长通过 S，但实际 P 截面只保留 Q 右侧。",
+        "R∥最高素线且不过 S，产生有限抛物线段。",
+        "Q 同时裁剪 P/R 与锥面的交线；三面公共端点严格一致。",
+        "书中所求 H/W 图线均可见。",
+        "S 已被切除，是原体辅助点；不能将 S 当最终实体上的结果点。",
+        "最前/最后旧轮廓在 V/VI 左方真实不存在，不作隐藏线。"
+      ],
+      "book_numeric_givens": [],
+      "parameter_note": "原例无数字尺寸；以下坐标、长度和角度为保持原题拓扑与几何关系的独立自拟复现。"
+    },
+    {
+      "id": "ch4-ex-4-9",
+      "chapter": 4,
+      "example_number": "4-9",
+      "category": "numbered_solved",
+      "title": "球的正垂斜截与俯视轮廓",
+      "printed_pages": [
+        145,
+        146
+      ],
+      "pdf_pages": [
+        152,
+        153
+      ],
+      "figures": [
+        "4-30"
+      ],
+      "known": [
+        "球被正垂面切去左上部分；给切后正面投影，水平投影中原球轮廓尚未确定。"
+      ],
+      "goals": [
+        "补全球被截后的水平投影。"
+      ],
+      "method_type": "solid_projection",
+      "method_names": [
+        "球面辅助圆",
+        "投影椭圆轴端与轮廓切点"
+      ],
+      "solution_steps": [
+        "由正平直径 AB 求 H 投影短轴 a/b。",
+        "取 AB 中点，借球面水平纬圆求正垂直径 CD，得到 H 椭圆长轴 c/d。",
+        "求截圆与球上/下分界大圆的 E/F，作为 H 椭圆与原球轮廓的切点。",
+        "依次连 a-e-c-b-d-f-a，删除 E/F 左侧不存在的原球轮廓弧。"
+      ],
+      "answer_criteria": [
+        "截圆心是球心在截平面上的正交投影，半径 sqrt(R²-δ²)。",
+        "E/F 满足球面、截平面和 z=z_center；两曲线 H 投影在该点相切。",
+        "投影短轴不能按球半径取值；辅助圆半径须由实际高度求得。",
+        "切口 H 椭圆可见。",
+        "原 H 圆不是整圈保留：左侧被切掉弧应删除。"
+      ],
+      "book_numeric_givens": [],
+      "parameter_note": "原例无数字尺寸；以下坐标、长度和角度为保持原题拓扑与几何关系的独立自拟复现。"
+    },
+    {
+      "id": "ch4-ex-4-10",
+      "chapter": 4,
+      "example_number": "4-10",
+      "category": "numbered_solved",
+      "title": "球阀阀芯：双侧平切、侧向通孔与贯通槽",
+      "printed_pages": [
+        146,
+        147,
+        148
+      ],
+      "pdf_pages": [
+        153,
+        154,
+        155
+      ],
+      "figures": [
+        "4-31"
+      ],
+      "known": [
+        "给阀芯正面投影，以及其侧垂圆柱孔的侧面投影。阀芯左右、前后对称：球左右两侧被侧平面截圆，轴向圆孔沿 x，上部前后贯通凹槽由两侧平面及一水平底面构成。"
+      ],
+      "goals": [
+        "补出阀芯水平、侧面投影。"
+      ],
+      "method_type": "solid_projection",
+      "method_names": [
+        "球面截圆",
+        "圆柱孔",
+        "多平面槽口"
+      ],
+      "solution_steps": [
+        "作左右侧圆、孔的 H/W 投影，孔的 H 轮廓为虚线。",
+        "延展槽侧平面在 V 的投影，求球截圆半径，作左右槽壁圆弧在 W 的真形。",
+        "延展槽底水平面，求前后两圆弧的 H 真形；作槽底/槽壁两条正垂交棱。",
+        "仅保留两侧截面之间的球 H 轮廓与槽底以下的球 W 轮廓；清除临时原球弧。"
+      ],
+      "answer_criteria": [
+        "截两侧平面关于中心左右对称；孔轴通过球心且沿 x。",
+        "槽两壁 x=常数，底 z=常数，必须贯通 y。",
+        "槽侧圆/底圆每点同时满足球面与对应平面。",
+        "孔与槽保持原题互不贯通关系。",
+        "孔的 top 两轴向轮廓隐藏。",
+        "W 顶部原球弧被槽移除；H 外球弧左右部分因平切移除。",
+        "槽底/槽壁交棱 W 为隐藏线，不能把所有槽边画实线。"
+      ],
+      "book_numeric_givens": [],
+      "parameter_note": "原例无数字尺寸；以下坐标、长度和角度为保持原题拓扑与几何关系的独立自拟复现。"
+    },
+    {
+      "id": "ch4-ex-4-11",
+      "chapter": 4,
+      "example_number": "4-11",
+      "category": "numbered_solved",
+      "title": "圆柱—环面组合回转体的对称正平切口",
+      "printed_pages": [
+        149,
+        150
+      ],
+      "pdf_pages": [
+        156,
+        157
+      ],
+      "figures": [
+        "4-33"
+      ],
+      "known": [
+        "给同轴上/下圆柱与中间环面形成的组合体；前后对称正平面 P/Q 各切去一部分。图 4-33 的表面为顶面、上柱面、环面、下柱面、底面。"
+      ],
+      "goals": [
+        "补全切后正面投影。"
+      ],
+      "method_type": "solid_projection",
+      "method_names": [
+        "水平纬圆法",
+        "环面截交",
+        "有限轮廓保留"
+      ],
+      "solution_steps": [
+        "作 P 与底面交线 AG、下柱面交线 BA/FG。",
+        "求 P 与环面交线的最低连接点 B/F、最高点 D；以通过各点的水平纬圆求一般点 C/E。",
+        "依次连接 BCDEF，与直线边界拼接；裁去前后截切范围内的原接合圆投影。"
+      ],
+      "answer_criteria": [
+        "下柱与环面直接相接；本题没有说明图 4-32 的环形顶面平台。",
+        "上柱半径 r，环面母圆半径 q=R-r，环面大半径 R 等于下柱半径。",
+        "前后切面 y=yc±d，须满足 r<d<R，保持上柱未切。",
+        "环面截线每点满足 (sqrt((x-xc)²+(y-yc)²)-R)²+(z-z_torus)²=q²，并限内凹四分之一面域。",
+        "正面前后同形重合，画实线。",
+        "只保留切口外仍存在的下柱/环面交圈投影。",
+        "不要沿相切上柱/环面接合处加假棱。"
+      ],
+      "book_numeric_givens": [],
+      "parameter_note": "原例无数字尺寸；以下坐标、长度和角度为保持原题拓扑与几何关系的独立自拟复现。"
+    },
+    {
+      "id": "ch4-ex-4-12",
+      "chapter": 4,
+      "example_number": "4-12",
+      "category": "numbered_solved",
+      "title": "侧垂四棱柱单端穿入半球",
+      "printed_pages": [
+        150,
+        151,
+        152
+      ],
+      "pdf_pages": [
+        157,
+        158,
+        159
+      ],
+      "figures": [
+        "4-34"
+      ],
+      "known": [
+        "侧垂四棱柱从左侧全部穿入上半球，未从右侧穿出，两体有共同前后对称面。给相贯体部分 V/H 与侧视定位。"
+      ],
+      "goals": [
+        "作相贯线并补全正面、水平投影。"
+      ],
+      "method_type": "solid_projection",
+      "method_names": [
+        "四棱柱各面截球",
+        "分段相贯",
+        "并集裁边"
+      ],
+      "solution_steps": [
+        "上/下水平棱面分别截半球得到不同半径的水平圆弧 ABC、DEF，先求公共对称面内 B/E 再作弧。",
+        "前后正平棱面分别截球得到相互对称、V 重合的圆弧 AD/CF。",
+        "连接四段弧；只保留棱柱伸出球面部分的轮廓，删除埋入球内的原棱。"
+      ],
+      "answer_criteria": [
+        "一端进入、不贯穿，只有一组闭合相贯线。",
+        "四段弧连接点 A/C/D/F 同时属于球及两相邻棱面。",
+        "上下弧半径分别 sqrt(R²-z_top²)、sqrt(R²-z_bottom²)，不能相同。",
+        "下水平弧 DEF 在 H 为虚线，上弧 ABC 在 H 为实线。",
+        "内部原棱删除，不画为隐藏线。",
+        "侧投影四弧积聚到矩形相应边。"
+      ],
+      "book_numeric_givens": [],
+      "parameter_note": "原例无数字尺寸；以下坐标、长度和角度为保持原题拓扑与几何关系的独立自拟复现。"
+    },
+    {
+      "id": "ch4-ex-4-13",
+      "chapter": 4,
+      "example_number": "4-13",
+      "category": "numbered_solved",
+      "title": "半球上的偏置铅垂圆柱通孔",
+      "printed_pages": [
+        154,
+        155,
+        156
+      ],
+      "pdf_pages": [
+        161,
+        162,
+        163
+      ],
+      "figures": [
+        "4-38"
+      ],
+      "known": [
+        "半球中穿通一铅垂圆柱孔，孔轴在球心左方，孔与球有共同前后对称面；底孔口在半球底面内。给孔的积聚圆及原体定位。"
+      ],
+      "goals": [
+        "补全穿孔半球正面、侧面投影。"
+      ],
+      "method_type": "solid_projection",
+      "method_names": [
+        "圆柱积聚性",
+        "球面辅助圆",
+        "偏置孔口"
+      ],
+      "solution_steps": [
+        "识别上孔口为空间闭曲线、下孔口为底面水平圆。",
+        "在 H 孔圆取最左/右 A/E 和最前/后 C/G；A/E 也是本图最高/最低点，借球面辅助圆作 C/G。",
+        "补 B/D/F/H，按圆周顺序连接 V/W 投影。",
+        "柱孔壁的最左/右、最前/后转向轮廓只延至孔口。"
+      ],
+      "answer_criteria": [
+        "孔轴竖直但偏离球心，不能把上口当作平面截圆。",
+        "孔圆整体位于半球底盘内，形成完整底口。",
+        "上口 z=+sqrt(R²-(x-xc)²-(y-yc)²)，有限域 z>=0。",
+        "V 可见前支与隐藏后支重合，取实线。",
+        "W 上孔口在左半球可见；孔壁素线隐藏且截止到真实孔口。"
+      ],
+      "book_numeric_givens": [],
+      "parameter_note": "原例无数字尺寸；以下坐标、长度和角度为保持原题拓扑与几何关系的独立自拟复现。"
+    },
+    {
+      "id": "ch4-ex-4-14",
+      "chapter": 4,
+      "example_number": "4-14",
+      "category": "numbered_solved",
+      "title": "圆柱单端穿入圆锥的相贯线",
+      "printed_pages": [
+        156,
+        157,
+        158,
+        159
+      ],
+      "pdf_pages": [
+        163,
+        164,
+        165,
+        166
+      ],
+      "figures": [
+        "4-39",
+        "4-41"
+      ],
+      "known": [
+        "侧垂圆柱从左方全部穿入铅垂圆锥，两轴所在前后对称面共用，柱右端在锥内；相贯线为一条闭合空间曲线。给相贯体部分三视图。"
+      ],
+      "goals": [
+        "作相贯线并补全水平投影。"
+      ],
+      "method_type": "solid_projection",
+      "method_names": [
+        "公共对称面",
+        "水平辅助截面",
+        "过锥顶切平面",
+        "有限曲面相贯"
+      ],
+      "solution_steps": [
+        "用公共正平对称面 N 作最高 B、最低 A。",
+        "用通过柱轴的水平面 P 作最前/后 C/D，并据此截断圆柱俯视转向轮廓。",
+        "用过锥顶且与柱面相切的两个侧垂辅助面 Q/S 作 E/F，限定相贯范围。",
+        "另取水平面 R，柱上截两素线、锥上截纬圆；共同点 G/H 才是相贯点。",
+        "按圆柱侧积聚圆的参数顺序连接，H 上上半柱面弧可见，下半弧隐藏。"
+      ],
+      "answer_criteria": [
+        "辅助面必须同时截两曲面，取两截线真正共有点。",
+        "每点满足圆锥、圆柱两方程及有限轴向域。",
+        "E/F 来自过锥顶的柱面切平面，不是极值微分条件。",
+        "圆柱顶端圆盘埋入锥内并从并集边界消失。",
+        "H 上、下圆柱面两支须实虚分开。",
+        "V 前后重合取实线。",
+        "圆柱前后轮廓从外端至 C/D，不进入锥内。"
+      ],
+      "book_numeric_givens": [
+        {
+          "parameter": "cone_radius",
+          "value": 25,
+          "unit": "mm",
+          "source": "表4-3第2步",
+          "pages": [
+            174
+          ]
+        },
+        {
+          "parameter": "cone_height",
+          "value": 50,
+          "unit": "mm",
+          "source": "表4-3第2步",
+          "pages": [
+            174
+          ]
+        },
+        {
+          "parameter": "cylinder_radius",
+          "value": 12,
+          "unit": "mm",
+          "source": "表4-3第4步",
+          "pages": [
+            175
+          ]
+        },
+        {
+          "parameter": "cylinder_length",
+          "value": 35,
+          "unit": "mm",
+          "source": "表4-3第4步，局部Z方向-35",
+          "pages": [
+            175
+          ]
+        },
+        {
+          "parameter": "cylinder_axis_height",
+          "value": 15,
+          "unit": "mm",
+          "source": "表4-3第5步上移15",
+          "pages": [
+            175
+          ]
+        }
+      ],
+      "parameter_note": "图 4-39 本身无数字尺寸；采用表 4-3 明确用于图 4-39 的建模尺寸。世界坐标位置是等价改写。",
+      "additional_references": [
+        {
+          "table": "4-3",
+          "printed_pages": [
+            174,
+            175
+          ],
+          "pdf_pages": [
+            181,
+            182
+          ],
+          "purpose": "图4-39相贯体的明确建模尺寸来源"
+        }
+      ]
+    },
+    {
+      "id": "ch4-ex-4-15",
+      "chapter": 4,
+      "example_number": "4-15",
+      "category": "numbered_solved",
+      "title": "偏轴圆台与球相贯",
+      "printed_pages": [
+        159,
+        160,
+        161
+      ],
+      "pdf_pages": [
+        166,
+        167,
+        168
+      ],
+      "figures": [
+        "4-42",
+        "4-43b"
+      ],
+      "known": [
+        "圆台轴不通过球心，圆台从球左上全部穿入；两体共用前后对称面。两个曲面均无圆柱式积聚投影。"
+      ],
+      "goals": [
+        "求相贯线并补全侧面投影。"
+      ],
+      "method_type": "solid_projection",
+      "method_names": [
+        "两圆辅助截面法",
+        "转向轮廓特殊点"
+      ],
+      "solution_steps": [
+        "公共正平对称面 S 中求圆台最左/右素线上的 A/B。",
+        "过台轴的侧平面 T 求圆台最前/后素线上的 C/D，用作 W 转向轮廓终点。",
+        "在 A 与 C/D 的高度之间取水平辅助面 P，同时截球和圆台为两圆，两圆交点 E/F 是一般点。",
+        "按原曲线次序连接各视图并判实虚。"
+      ],
+      "answer_criteria": [
+        "圆台轴与球心偏置，禁止套同轴圆或圆柱积聚。",
+        "水平辅助面内两截圆必须同高；圆-圆交点须同时满足两曲面。",
+        "台下端完全埋入球内，故只一条外相贯闭环。",
+        "W 上存在真实隐藏相贯弧。",
+        "圆台 W 原轮廓仅保留 C/D 以上的外露段。",
+        "H 外露相贯线全实线。"
+      ],
+      "book_numeric_givens": [],
+      "parameter_note": "原例无数字尺寸；以下坐标、长度和角度为保持原题拓扑与几何关系的独立自拟复现。"
+    },
+    {
+      "id": "ch4-ex-4-16",
+      "chapter": 4,
+      "example_number": "4-16",
+      "category": "numbered_solved",
+      "title": "斜交圆柱相贯",
+      "printed_pages": [
+        161,
+        162,
+        163
+      ],
+      "pdf_pages": [
+        168,
+        169,
+        170
+      ],
+      "figures": [
+        "4-44"
+      ],
+      "known": [
+        "大圆柱轴为侧垂线，小圆柱轴为正平斜线；小柱从左上全部穿进大柱上半柱面，两体共用前后对称面。"
+      ],
+      "goals": [
+        "求两圆柱相贯线并补全水平投影。"
+      ],
+      "method_type": "solid_projection",
+      "method_names": [
+        "正平辅助面截两柱素线",
+        "分支与显隐"
+      ],
+      "solution_steps": [
+        "用公共正平面 P 求 A/B，均在大柱最高素线上，同时是相贯线最高点和最左/右点。",
+        "取与小柱相切的前后正平面 Q/R，得最前/后 C/D，也是最低点、H 轮廓终点。",
+        "取一般正平辅助面 S/T，同时截两柱成素线，求 E/F/G/H。",
+        "按 A-E-C-F-B-H-D-G-A 次序连接；按小柱上/下半面区分 H 显隐。"
+      ],
+      "answer_criteria": [
+        "两柱轴都平行 V，但斜交不垂直。",
+        "同一辅助正平面截得的线线交点才是相贯点。",
+        "有限小柱的内端面完全在大柱内部。",
+        "A/B 高度相同，C/D 高度相同，曲线闭合且 y 镜对称。",
+        "小柱上半柱面对应 H 可见支，下半对应 H 隐藏支。",
+        "小柱 H 两轮廓只延至 C/D，埋入段删除。",
+        "V 前后重合取实线。"
+      ],
+      "book_numeric_givens": [],
+      "parameter_note": "原例无数字尺寸；以下坐标、长度和角度为保持原题拓扑与几何关系的独立自拟复现。"
+    },
+    {
+      "id": "ch4-ex-4-17",
+      "chapter": 4,
+      "example_number": "4-17",
+      "category": "numbered_solved",
+      "title": "半球—大圆柱—小圆柱三体组合相贯",
+      "printed_pages": [
+        164,
+        165
+      ],
+      "pdf_pages": [
+        171,
+        172
+      ],
+      "figures": [
+        "4-47"
+      ],
+      "known": [
+        "大铅垂圆柱上接相切半球；左侧小侧垂圆柱的轴通过球心，且位于球—大柱接合高度。小柱上半穿入球，下半穿入大柱。"
+      ],
+      "goals": [
+        "求三体组合相贯线。"
+      ],
+      "method_type": "solid_projection",
+      "method_names": [
+        "同轴回转面相交",
+        "两圆柱积聚性",
+        "三面公共点拼接"
+      ],
+      "solution_steps": [
+        "球与小柱以同一水平轴看作同轴回转体，上段相贯为侧平半圆。",
+        "小柱下半与大铅垂柱相交，用两柱积聚性求下段空间曲线。",
+        "在前/后两处三面公共点拼接上下段；只保留最终整体的边界。"
+      ],
+      "answer_criteria": [
+        "半球和大柱 R 相同、轴同一铅垂线，接合相切。",
+        "小柱 x 轴通过球心；上段 x=xc-sqrt(R²-r²)，z>=z_center。",
+        "下段满足大柱径向圆与小柱径向圆，z<=z_center。",
+        "两交接点同时满足球、大柱、小柱三方程，坐标必须完全共用。",
+        "球/大柱相切接合圆不加轮廓棱。",
+        "H 下段隐藏但仍存在，不能当作并集内埋边删除。",
+        "所有进入另体内部的原轮廓删除。"
+      ],
+      "book_numeric_givens": [],
+      "parameter_note": "原例无数字尺寸；以下坐标、长度和角度为保持原题拓扑与几何关系的独立自拟复现。"
+    },
+    {
+      "id": "ch4-fig-4-3",
+      "chapter": 4,
+      "example_number": null,
+      "category": "supplemental_construction",
+      "title": "正五棱柱表面重影点 F/G",
+      "printed_pages": [
+        117
+      ],
+      "pdf_pages": [
+        124
+      ],
+      "figures": [
+        "4-3"
+      ],
+      "known": [
+        "五棱柱三视图和重合的 f′/(g′)，F 正视可见、G 正视不可见。"
+      ],
+      "goals": [
+        "F/G 的水平、侧面投影。"
+      ],
+      "method_type": "solid_projection",
+      "method_names": [
+        "平面积聚"
+      ],
+      "solution_steps": [
+        "F 属前面 BB0A0A，G 属后面 DD0E0E；各自由所属面积聚图定位，再传第三视图。"
+      ],
+      "answer_criteria": [
+        "F/G 的 x,z 相等但 y 不同",
+        "分别属于真实有限面",
+        "前后可见信息决定分支"
+      ],
+      "book_numeric_givens": [],
+      "parameter_note": "图示无数字尺寸；配置为独立自拟，保持原图结构和分支。"
+    },
+    {
+      "id": "ch4-fig-4-4",
+      "chapter": 4,
+      "example_number": null,
+      "category": "supplemental_construction",
+      "title": "三棱锥表面点 D/E 与三种面内线法",
+      "printed_pages": [
+        117,
+        118
+      ],
+      "pdf_pages": [
+        124,
+        125
+      ],
+      "figures": [
+        "4-4a",
+        "4-4b",
+        "4-4c"
+      ],
+      "known": [
+        "三棱锥两面投影，重合的 d/(e)，D 在可见侧面 SAB，E 在不可见底面 ABC。"
+      ],
+      "goals": [
+        "求 d′/e′，D 分别用三法。"
+      ],
+      "method_type": "solid_projection",
+      "method_names": [
+        "锥顶连线",
+        "平行已知边",
+        "任意面内直线"
+      ],
+      "solution_steps": [
+        "E 从底面积聚正投影定位；D 可过锥顶作 SD、过 D 作平行 AB 的 DG，或过 D 作面内任意线 MN。三法同解。"
+      ],
+      "answer_criteria": [
+        "三种构造所得 D 相同",
+        "辅助线严格在 SAB 有限面内",
+        "E 位于有限底面而非无界延伸"
+      ],
+      "book_numeric_givens": [],
+      "parameter_note": "图示无数字尺寸；配置为独立自拟，保持原图结构和分支。"
+    },
+    {
+      "id": "ch4-fig-4-9",
+      "chapter": 4,
+      "example_number": null,
+      "category": "supplemental_construction",
+      "title": "圆柱表面可见/不可见重影点 A/B",
+      "printed_pages": [
+        121
+      ],
+      "pdf_pages": [
+        128
+      ],
+      "figures": [
+        "4-9"
+      ],
+      "known": [
+        "铅垂圆柱和重合的 a′/(b′)，A 在前、B 在后，两点均在左半柱面。"
+      ],
+      "goals": [
+        "作 A/B 的 H/W 投影。"
+      ],
+      "method_type": "solid_projection",
+      "method_names": [
+        "柱面积聚"
+      ],
+      "solution_steps": [
+        "以 H 圆与已知 x 的两根配前/后分支，再传侧投影；两点 W 均可见。"
+      ],
+      "answer_criteria": [
+        "柱面残差零",
+        "A/B同x,z异y",
+        "两点x<轴x，W可见"
+      ],
+      "book_numeric_givens": [],
+      "parameter_note": "图示无数字尺寸；配置为独立自拟，保持原图结构和分支。"
+    },
+    {
+      "id": "ch4-fig-4-11",
+      "chapter": 4,
+      "example_number": null,
+      "category": "supplemental_construction",
+      "title": "圆锥表面点 A：素线与纬圆两法",
+      "printed_pages": [
+        122,
+        123
+      ],
+      "pdf_pages": [
+        129,
+        130
+      ],
+      "figures": [
+        "4-11a",
+        "4-11b"
+      ],
+      "known": [
+        "铅垂圆锥三视图及可见正投影 a′；A 在前、左半锥面。"
+      ],
+      "goals": [
+        "求 a/a″，两法同解。"
+      ],
+      "method_type": "solid_projection",
+      "method_names": [
+        "素线法",
+        "纬圆法"
+      ],
+      "solution_steps": [
+        "素线法先延锥顶-A 至底圆取前支；纬圆法用 A 高度求实际纬圆半径再取前支。"
+      ],
+      "answer_criteria": [
+        "两法 A 坐标一致",
+        "素线共锥顶且落有限锥面",
+        "纬圆半径按高度变化",
+        "A属于前左半面"
+      ],
+      "book_numeric_givens": [],
+      "parameter_note": "图示无数字尺寸；配置为独立自拟，保持原图结构和分支。"
+    },
+    {
+      "id": "ch4-fig-4-12",
+      "chapter": 4,
+      "example_number": null,
+      "category": "supplemental_construction",
+      "title": "球面点 A 的辅助圆定位",
+      "printed_pages": [
+        123
+      ],
+      "pdf_pages": [
+        130
+      ],
+      "figures": [
+        "4-12"
+      ],
+      "known": [
+        "球三视图和可见 a′；A 在上、左、前半球。"
+      ],
+      "goals": [
+        "求 a/a″。"
+      ],
+      "method_type": "solid_projection",
+      "method_names": [
+        "水平辅助圆"
+      ],
+      "solution_steps": [
+        "由高度平面与球求纬圆，在 H 选择前半圆点，再宽相等传 W；H/W 均可见。"
+      ],
+      "answer_criteria": [
+        "球面与纬圆双残差",
+        "可见性筛选前支",
+        "A.x<cx,A.y<cy,A.z>cz"
+      ],
+      "book_numeric_givens": [],
+      "parameter_note": "图示无数字尺寸；配置为独立自拟，保持原图结构和分支。"
+    },
+    {
+      "id": "ch4-fig-4-13",
+      "chapter": 4,
+      "example_number": null,
+      "category": "supplemental_construction",
+      "title": "环面四个正面重影点 E/F/G/H",
+      "printed_pages": [
+        123,
+        124
+      ],
+      "pdf_pages": [
+        130,
+        131
+      ],
+      "figures": [
+        "4-13"
+      ],
+      "known": [
+        "环面及四点同正投影，按由前到后 E/F/G/H；四点在上半环面。"
+      ],
+      "goals": [
+        "作四点 H 投影。"
+      ],
+      "method_type": "solid_projection",
+      "method_names": [
+        "内外环面水平纬圆"
+      ],
+      "solution_steps": [
+        "E/H 属前/后外环面，F/G 属前/后内环面；同高度有内外两纬圆，每圆再取前后两根。四点 H 均可见。"
+      ],
+      "answer_criteria": [
+        "四点同x,z且y严格递增",
+        "满足真实环面方程",
+        "两内/外分支不得合并",
+        "四点均上半面"
+      ],
+      "book_numeric_givens": [],
+      "parameter_note": "图示无数字尺寸；配置为独立自拟，保持原图结构和分支。"
+    },
+    {
+      "id": "ch4-fig-4-16",
+      "chapter": 4,
+      "example_number": null,
+      "category": "supplemental_construction",
+      "title": "三棱锥正垂截交三角形及真形",
+      "printed_pages": [
+        127,
+        128,
+        129
+      ],
+      "pdf_pages": [
+        134,
+        135,
+        136
+      ],
+      "figures": [
+        "4-16a",
+        "4-16b",
+        "4-16c"
+      ],
+      "known": [
+        "三棱锥 SABC 和正垂截平面 P。"
+      ],
+      "goals": [
+        "截交线三面投影及断面真形。"
+      ],
+      "method_type": "solid_projection",
+      "method_names": [
+        "棱平面求交",
+        "换面真形"
+      ],
+      "solution_steps": [
+        "I/II/III 分别在 SA/SB/SC，与 P 共面；H 三边可见，W 的 SBC 上边隐藏；保留 V、替换 H 使新轴平行 Pv 求真形。"
+      ],
+      "answer_criteria": [
+        "三点在有限侧棱且同P面",
+        "按同面连接",
+        "真形边长面积保真",
+        "换面保留有符号深度"
+      ],
+      "book_numeric_givens": [],
+      "parameter_note": "图示无数字尺寸；配置为独立自拟，保持原图结构和分支。"
+    },
+    {
+      "id": "ch4-fig-4-17",
+      "chapter": 4,
+      "example_number": null,
+      "category": "supplemental_construction",
+      "title": "五棱柱切去左上角与五边形断面真形",
+      "printed_pages": [
+        129,
+        130
+      ],
+      "pdf_pages": [
+        136,
+        137
+      ],
+      "figures": [
+        "4-17a",
+        "4-17b"
+      ],
+      "known": [
+        "正五棱柱正/水平投影，用正垂 P 切去左上部分；切面同时截侧面与顶面。"
+      ],
+      "goals": [
+        "截线、切后三视图、断面真形。"
+      ],
+      "method_type": "solid_projection",
+      "method_names": [
+        "有限棱/面交点",
+        "无轴换面真形"
+      ],
+      "solution_steps": [
+        "截线为 F-G-H-I-J 五边形；F/G/J 在三条侧棱，H/I 在顶面边；顶面交线 HI 为正垂线。W 原 AA0 的被切段与仍存 CC0 投影重合，相关段改虚线而非全部删除。"
+      ],
+      "answer_criteria": [
+        "恰五个断面顶点及正确边源",
+        "顶面边真实截点",
+        "重合投影按真实存留源分辨",
+        "真形长度面积保真"
+      ],
+      "book_numeric_givens": [],
+      "parameter_note": "图示无数字尺寸；配置为独立自拟，保持原图结构和分支。"
+    },
+    {
+      "id": "ch4-fig-4-18",
+      "chapter": 4,
+      "example_number": null,
+      "category": "supplemental_construction",
+      "title": "缺口三棱锥：水平/正垂两切面",
+      "printed_pages": [
+        130,
+        131
+      ],
+      "pdf_pages": [
+        137,
+        138
+      ],
+      "figures": [
+        "4-18a",
+        "4-18b"
+      ],
+      "known": [
+        "三棱锥有一侧缺口，给其正投影；由水平面和正垂面切出，SA 中段 GD 被删除。"
+      ],
+      "goals": [
+        "补全 H/W。"
+      ],
+      "method_type": "solid_projection",
+      "method_names": [
+        "同面交线",
+        "两截平面互交"
+      ],
+      "solution_steps": [
+        "水平面侧截线 DE/DF 分别平行底边 AB/AC；斜面交线 GE/GF；两面交棱 EF 为正垂线。SA 仅 SG、DA 存在，中间 GD 真实不存在。"
+      ],
+      "answer_criteria": [
+        "截面交棱EF同时在两面",
+        "SG/DA保留而GD删除",
+        "水平截线平行底边",
+        "H中EF遮挡应为虚线"
+      ],
+      "book_numeric_givens": [],
+      "parameter_note": "图示无数字尺寸；配置为独立自拟，保持原图结构和分支。"
+    },
+    {
+      "id": "ch4-fig-4-19",
+      "chapter": 4,
+      "example_number": null,
+      "category": "supplemental_construction",
+      "title": "正垂三棱柱单端穿入铅垂六棱柱",
+      "printed_pages": [
+        132,
+        133,
+        134
+      ],
+      "pdf_pages": [
+        139,
+        140,
+        141
+      ],
+      "figures": [
+        "4-19a",
+        "4-19b"
+      ],
+      "known": [
+        "正垂三棱柱从六棱柱前方全部穿入，未从后方穿出；共用左右对称面。"
+      ],
+      "goals": [
+        "作相贯体三视图及闭合七段折线。"
+      ],
+      "method_type": "solid_projection",
+      "method_names": [
+        "积聚面求折点",
+        "真并集裁边"
+      ],
+      "solution_steps": [
+        "闭环 A-B-C-D-E-F-G-A：依次为两体各面交线；只有一组相贯线。进入另一体内部的旧棱不得保留成虚线。"
+      ],
+      "answer_criteria": [
+        "闭环七折点/七边",
+        "每段共属一对真实面",
+        "内部旧棱删除",
+        "GF侧垂，在W积聚为一点"
+      ],
+      "book_numeric_givens": [],
+      "parameter_note": "图示无数字尺寸；配置为独立自拟，保持原图结构和分支。"
+    },
+    {
+      "id": "ch4-fig-4-20",
+      "chapter": 4,
+      "example_number": null,
+      "category": "supplemental_construction",
+      "title": "正六棱柱的正垂三棱柱贯穿孔",
+      "printed_pages": [
+        134,
+        135
+      ],
+      "pdf_pages": [
+        141,
+        142
+      ],
+      "figures": [
+        "4-20a",
+        "4-20b"
+      ],
+      "known": [
+        "六棱柱有正垂三棱柱通孔，给正投影及未穿孔的正六边形水平投影。左右、前后对称。"
+      ],
+      "goals": [
+        "补 H 并作 W。"
+      ],
+      "method_type": "solid_projection",
+      "method_names": [
+        "双孔口",
+        "孔壁真实棱线"
+      ],
+      "solution_steps": [
+        "前/后各一组七边形孔口互相镜对称；还须画三条孔壁轴向棱 AA0/CC0/EE0，在 H/W 均隐藏。"
+      ],
+      "answer_criteria": [
+        "前后两个七边孔口",
+        "三条真实孔壁棱",
+        "孔区的旧外棱真实删除",
+        "中心线重合实线/虚线时不覆盖后者"
+      ],
+      "book_numeric_givens": [],
+      "parameter_note": "图示无数字尺寸；配置为独立自拟，保持原图结构和分支。"
+    },
+    {
+      "id": "ch4-fig-4-36",
+      "chapter": 4,
+      "example_number": null,
+      "category": "supplemental_construction",
+      "title": "不等径正交圆柱单端相贯",
+      "printed_pages": [
+        153,
+        154
+      ],
+      "pdf_pages": [
+        160,
+        161
+      ],
+      "figures": [
+        "4-36a",
+        "4-36b"
+      ],
+      "known": [
+        "大柱侧垂轴，小柱铅垂轴，两轴垂直相交；小柱全部穿入大柱但不穿透。前后、左右对称。"
+      ],
+      "goals": [
+        "作两柱相贯线。"
+      ],
+      "method_type": "solid_projection",
+      "method_names": [
+        "双柱面积聚"
+      ],
+      "solution_steps": [
+        "H 落在小柱积聚圆，W 落在大柱上半积聚圆；V 前后分支重合。相贯线为一条闭合空间曲线，不是等径两平面椭圆特例。"
+      ],
+      "answer_criteria": [
+        "满足两柱方程及有限域",
+        "最高点左右两个，最低点前后两个",
+        "V关系 z_rel²-x_rel²=R²-r²",
+        "单闭环，非双贯穿"
+      ],
+      "book_numeric_givens": [],
+      "parameter_note": "图示无数字尺寸；配置为独立自拟，保持原图结构和分支。"
+    }
+  ]
+}

@@ -1,7 +1,7 @@
 interface:
   display_name: 机械制图学习助手
-  short_description: 内置离线投影教学、20个复杂模型测试与四图同屏逐笔补图
-  default_prompt: 请用 $mechanical-drawing-tutor 先检查两份内置离线HTML；已有时给直接打开或导出的入口，安装完成后若缺失才询问是否先生成（已有选择不重复问）。安装后用测试模型给出六种可复制用法示例；课件本身无需AI、Python或CAD环境即可使用，再按当前任务逐笔补图或核验。
+  short_description: 离线投影教学、68组教材例题、逐轮三维换面与20个复杂模型测试
+  default_prompt: 请用 $mechanical-drawing-tutor 先检查三份内置离线HTML；已有时给36教学、68教材任务族和20复杂模型的直接入口。本轮已有明确请求或选择时直接执行，不重复询问；缺失且未授权补齐时才询问是否先生成。安装后用具体测试案例给出可复制用法。课件本身无需AI、Python或CAD环境即可使用；换面题逐次展示真实二维量距、三维新面和结果，反求未知点按解答依赖延后出现。
   icon_small: assets/icon.svg
   icon_large: assets/icon.svg
 policy:

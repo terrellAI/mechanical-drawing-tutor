@@ -90,6 +90,43 @@ def _segment_covered(first, last, visible_segments, tolerance):
     return False
 
 
+def _refine_curve_samples(curve, parameters, deflection, screen_axes):
+    """Check the actual curve between quasi-uniform samples before drawing.
+
+    HLR can return trimmed/BSpline adaptors for which the initial sampler's
+    nominal deflection is optimistic. Quarter/midpoint checks refine those
+    intervals, retaining straight edges as two-point paths. No visual fitting
+    or curve type inference is used here: every new vertex is on the adaptor.
+    """
+    def point(parameter):
+        value=curve.Value(parameter)
+        xyz=(value.X(),value.Y(),value.Z())
+        result=tuple(sum(v*a for v,a in zip(xyz,axis)) for axis in screen_axes)
+        if not all(isfinite(v) for v in result):
+            raise RuntimeError('HLR curve returned a nonfinite sample')
+        return result
+    def distance_to_chord(value,a,b):
+        dx,dy=b[0]-a[0],b[1]-a[1]
+        squared=dx*dx+dy*dy
+        t=max(0.,min(1.,((value[0]-a[0])*dx+(value[1]-a[1])*dy)/squared)) if squared else 0.
+        return hypot(value[0]-a[0]-t*dx,value[1]-a[1]-t*dy)
+    values=[point(t) for t in parameters]
+    result=[values[0]]
+    def interval(start,end,a,b,depth=0):
+        probes=[point(start+(end-start)*fraction) for fraction in (.25,.5,.75)]
+        if max(distance_to_chord(value,a,b) for value in probes)<=deflection:
+            result.append(b)
+            return
+        if depth>=24 or len(result)>100000:
+            raise RuntimeError('HLR curve sampling did not converge at the requested deflection')
+        middle=(start+end)/2
+        interval(start,middle,a,probes[1],depth+1)
+        interval(middle,end,probes[1],b,depth+1)
+    for start,end,a,b in zip(parameters,parameters[1:],values,values[1:]):
+        interval(start,end,a,b)
+    return result
+
+
 def project_shape(shape, view, deflection=0.1):
     """Return {'visible': [...], 'hidden': [...], 'bounds': (xmin,ymin,xmax,ymax)}.
 
@@ -129,10 +166,10 @@ def project_shape(shape, view, deflection=0.1):
 
     try:
         import cadquery as cq
-        from OCP.BRepLib import BRepLib
         from OCP.GCPnts import GCPnts_QuasiUniformDeflection
+        from OCP.GeomAbs import GeomAbs_Line
         from OCP.HLRAlgo import HLRAlgo_Projector
-        from OCP.HLRBRep import HLRBRep_Algo, HLRBRep_HLRToShape
+        from OCP.HLRBRep import HLRBRep_Algo, HLRBRep_HLRToShape, HLRBRep_TypeOfResultingEdge
         from OCP.gp import gp_Ax2, gp_Dir, gp_Pnt
     except (ImportError, OSError) as error:
         raise RuntimeError(
@@ -159,6 +196,11 @@ def project_shape(shape, view, deflection=0.1):
     tolerance = max(_KERNEL_TOLERANCE, diagonal*1e-12)
 
     normal, x_direction = _VIEWS[view]
+    screen_x=tuple(v/hypot(*x_direction) for v in x_direction)
+    n=tuple(v/hypot(*normal) for v in normal)
+    screen_y=(n[1]*screen_x[2]-n[2]*screen_x[1],
+              n[2]*screen_x[0]-n[0]*screen_x[2],
+              n[0]*screen_x[1]-n[1]*screen_x[0])
     try:
         hlr = HLRBRep_Algo()
         hlr.Add(shape.wrapped)
@@ -173,10 +215,10 @@ def project_shape(shape, view, deflection=0.1):
             for compound in compounds:
                 if compound.IsNull():
                     continue
-                # As in CadQuery's SVG exporter: HLR edges initially have 2D
-                # p-curves only. Sampling before this repair can segfault.
-                if not BRepLib.BuildCurves3d_s(compound, _KERNEL_TOLERANCE):
-                    raise RuntimeError("could not build 3D curves for HLR output")
+                # Request source 3D curves with exact HLR visibility intervals.
+                # The kernel's already-projected VCompound can downgrade an
+                # oblique ellipse to a coarse linear BSpline, losing accuracy
+                # before our requested drawing deflection is applied.
                 for edge in cq.Shape(compound).Edges():
                     length = edge.Length()
                     if not isfinite(length):
@@ -191,16 +233,23 @@ def project_shape(shape, view, deflection=0.1):
                         curve, min(requested, length/16), start, end)
                     if not sampling.IsDone() or sampling.NbPoints() < 2:
                         raise RuntimeError("could not sample an HLR curve")
-                    points = [sampling.Value(index)
-                              for index in range(1, sampling.NbPoints() + 1)]
-                    path = _clean_path([(point.X(), point.Y()) for point in points],
+                    parameters = [sampling.Parameter(index)
+                                  for index in range(1, sampling.NbPoints() + 1)]
+                    # A short curved visibility interval may meet the drawing
+                    # deflection with one chord. Keep its actual curvature so
+                    # partial input/answer matching never mistakes it for an
+                    # independent straight edge. These are real curve points.
+                    if curve.GetType()!=GeomAbs_Line and len(parameters)<9:
+                        parameters=sorted(set(parameters+[start+(end-start)*i/8 for i in range(9)]))
+                    path = _clean_path(_refine_curve_samples(curve,parameters,min(requested,length/16),(screen_x,screen_y)),
                                        tolerance)
                     if path is not None:
                         paths.append(path)
             return _unique_paths(paths, tolerance)
 
-        visible = sample_compounds((converted.VCompound(), converted.OutLineVCompound()))
-        hidden = sample_compounds((converted.HCompound(), converted.OutLineHCompound()))
+        kinds=(HLRBRep_TypeOfResultingEdge.HLRBRep_Sharp,HLRBRep_TypeOfResultingEdge.HLRBRep_OutLine)
+        visible = sample_compounds(tuple(converted.CompoundOfEdges(kind,True,True) for kind in kinds))
+        hidden = sample_compounds(tuple(converted.CompoundOfEdges(kind,False,True) for kind in kinds))
     except Exception as error:
         raise RuntimeError(f"CAD hidden-line projection failed: {error}") from error
 

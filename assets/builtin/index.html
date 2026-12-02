@@ -40,6 +40,10 @@
       .courses { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
       .course-card { padding: 28px; }
     }
+    @media (min-width: 1040px) {
+      .courses { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      .course-card { padding: 24px; }
+    }
     @media (max-width: 359px) {
       .hub { padding-left: 12px; padding-right: 12px; }
       .course-card { padding: 19px; }
@@ -52,7 +56,7 @@
     <header class="intro">
       <p class="eyebrow">机械制图 · 内置课件</p>
       <h1>打开课件，开始学习</h1>
-      <p class="lead">两份完整课件随 Skill 提供。选择一份，在浏览器中学习投影关系、播放逐笔作图过程，或旋转三维模型观察结构。</p>
+      <p class="lead">三份完整课件随 Skill 提供。学习基本投影关系，按教材完整例题练习作图，或用复杂模型检查三视图与三维结构。</p>
       <p class="ready">现成课件 · 离线运行 · 无需 AI 调用</p>
     </header>
 
@@ -67,6 +71,18 @@
           <li>辅助线开关，三视图与可旋转三维同屏观察</li>
         </ul>
         <a class="open-course" href="projection_teaching_ch3_ch4.html">打开投影教学<span aria-hidden="true">→</span></a>
+      </article>
+
+      <article class="course-card" aria-labelledby="textbook-title">
+        <p class="kind">教材完整例题</p>
+        <h2 id="textbook-title">第3—4章解答与方法</h2>
+        <p class="count">40 道编号例题 · 28 组补充方法</p>
+        <p class="description">按教材题号、图号和印刷页选择例题，查看已知条件、分步作图、空间关系与实际几何核验。</p>
+        <ul class="features">
+          <li>覆盖例 3-1—3-23、例 4-1—4-17，共 68 组可选测试</li>
+          <li>区分换面与旋转，保留解支、逐级回传和有限范围条件</li>
+        </ul>
+        <a class="open-course" href="projection_textbook_cases_ch3_ch4.html">打开教材完整例题<span aria-hidden="true">→</span></a>
       </article>
 
       <article class="course-card" aria-labelledby="testing-title">
@@ -84,8 +100,8 @@
 
     <footer class="usage-note">
       <p><strong>学习功能已经在页面内。</strong>单元与案例切换、播放控制、三维操作和已附 STEP 下载均可离线使用，无需 AI、Python、CAD、CDN 或网络。</p>
-      <p>课件中的 AI 用法提问仅供扩展：需要处理新题目、修改模型或生成其他练习时，可以再使用；打开和使用这两份课件不以 AI 调用为前提。</p>
-      <p>用普通浏览器打开本页即可。请将本页与两份 HTML 课件保留在同一文件夹，以便直接进入。</p>
+      <p>课件中的 AI 用法提问仅供扩展：需要处理新题目、修改模型或生成其他练习时，可以再使用；打开和使用三份课件均不以 AI 调用为前提。</p>
+      <p>用普通浏览器打开本页即可。请将本页与三份 HTML 课件保留在同一文件夹，以便直接进入。</p>
     </footer>
   </main>
 </body>

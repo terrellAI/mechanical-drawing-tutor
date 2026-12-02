@@ -36,8 +36,9 @@
     .cad-host { position: absolute; border: 1px solid #bcc9d8; border-radius: 10px; overflow: hidden; background: linear-gradient(#d6e1ef,#edf2f8 65%,#fafcff); }
     .cad-host canvas { width: 100%; height: 100%; display: block; touch-action: none; cursor: grab; }
     .cad-host canvas:active { cursor: grabbing; }
+    .cad-plane-labels { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: hidden; }
     .cad-axis { position: absolute; left: 3px; bottom: 3px; width: 58px; height: 58px; pointer-events: none; }
-    .cad-caption { position: absolute; top: 4px; left: 7px; font-size: 11px; color: #46617d; pointer-events: none; }
+    .cad-caption { position: absolute; top: 4px; left: 7px; right: 7px; font-size: 11px; color: #46617d; pointer-events: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .has-cad-viewer:not(.cad-expanded) [data-view="iso"] { visibility: hidden; }
     .cad-tools { padding: 10px 12px 12px; border-top: 1px solid var(--border); background: #fafbfd; }
     .cad-heading { display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: wrap; margin-bottom: 8px; }
@@ -46,6 +47,9 @@
     .cad-grid label { min-width: 0; color: var(--muted); font-size: 16px; }
     .cad-grid select { width: 100%; min-width: 0; min-height: 44px; border: 1px solid #d3dbe5; border-radius: 9px; background: white; padding: 4px 2px; font-size: 16px; }
     .cad-buttons { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+    .cad-plane-controls { display: flex; align-items: end; flex-wrap: wrap; gap: 8px; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--border); }
+    .cad-plane-controls label { flex: 1 1 240px; color: var(--muted); }
+    .cad-plane-controls select { display: block; width: 100%; min-height: 44px; margin-top: 4px; border: 1px solid #d3dbe5; border-radius: 9px; background: white; padding: 5px 10px; }
     .cad-tools button { min-height: 44px; min-width: 44px; padding: 8px 11px; border: 1px solid #d3dbe5; border-radius: 10px; background: white; font-size: 16px; }
     .cad-tools button[aria-pressed="true"] { color: #0061b9; background: #e7f2ff; border-color: #9bc5ed; }
     .cad-tools .cad-download { color: white; background: #0071e3; border-color: #0071e3; }
@@ -107,7 +111,8 @@
             </svg>
             <div id="cad-host" class="cad-host" hidden>
               <canvas id="cad-canvas" tabindex="0" aria-label="可旋转、平移和缩放的三维模型"></canvas>
-              <span class="cad-caption">三维 · 拖动旋转</span>
+              <svg class="cad-plane-labels" id="cad-plane-labels" aria-hidden="true"></svg>
+              <span class="cad-caption" id="cad-caption">三维 · 拖动旋转</span>
               <svg class="cad-axis" id="cad-axis" viewBox="0 0 62 62" aria-hidden="true">
                 <line id="cad-axis-x" x1="28" y1="30" x2="49" y2="30" stroke="#bf4a43" stroke-width="2"/><text id="cad-axis-label-x" x="53" y="34" fill="#a33c36" font-size="11">X</text>
                 <line id="cad-axis-y" x1="28" y1="30" x2="28" y2="9" stroke="#40845f" stroke-width="2"/><text id="cad-axis-label-y" x="28" y="7" fill="#32704d" font-size="11">Y</text>
@@ -123,6 +128,7 @@
               <label for="cad-display">显示方式<select id="cad-display"><option value="shaded-edges">着色带边</option><option value="shaded">着色</option><option value="wireframe">线框</option></select></label>
             </div>
             <div class="cad-buttons"><button id="cad-rotate" type="button" aria-pressed="true">旋转</button><button id="cad-pan" type="button" aria-pressed="false">平移</button><button id="cad-minus" type="button" aria-label="缩小三维模型">−</button><button id="cad-plus" type="button" aria-label="放大三维模型">+</button><button id="cad-fit" type="button">适应</button><button id="cad-reset" type="button">重置</button><button id="cad-download" class="cad-download" type="button" hidden>下载 STEP</button></div>
+            <div id="cad-plane-controls" class="cad-plane-controls" hidden><label for="cad-plane-stage">逐次换面的三维结果<select id="cad-plane-stage"></select></label><button id="cad-plane-replay" type="button">重放本次换面</button></div>
             <p id="cad-status" class="cad-help"></p><p class="cad-help">模型区：单指旋转；双指平移与缩放。鼠标中键／右键平移，滚轮缩放。三维视向仅改变模型，二维图纸保持原位。</p>
           </section>
           <div id="cad-expanded-box" class="cad-expanded-box" hidden></div>
@@ -175,7 +181,7 @@
     };
     const dashes = {visible: "", hidden: "6 4", center: "12 4 2 4"};
     const auxLayers = new Set(["construction", "transfer"]);
-    const records = [], recordById = new Map(), targetActions = new Map();
+    const records = [], recordById = new Map(), targetActions = new Map(), lifecycleTargets = new Map();
     let total = 0;
     const actions = lesson.timeline.actions.map((source, index) => {
       const action = Object.assign({}, source, {index, startMs: total, drawEndMs: total + source.duration_ms});
@@ -184,6 +190,7 @@
       action.targets.forEach(id => targetActions.set(id, index));
       return action;
     });
+    const actionIndexById = new Map(actions.map(action => [action.id, action.index]));
     const state = {
       timeMs: 0, durationMs: total, playing: false, speed: 1, stopAt: null,
       frameId: null, lastFrameTime: null, actionIndex: -1, actionProgress: 0,
@@ -254,7 +261,12 @@
       }
       group.appendChild(node);
       const owner = targetActions.has(element.id) ? targetActions.get(element.id) : -1;
-      const record = {element, node, owner, color, width, opacity, fullGeometry, visible: null, progress: null, currentPoint: null};
+      const hideAfter = actionIndexById.get(element.hide_after_action_id) ?? -1;
+      const record = {element, node, owner, hideAfter, color, width, opacity, fullGeometry, visible: null, progress: null, currentPoint: null};
+      if (hideAfter >= 0) {
+        if (!lifecycleTargets.has(hideAfter)) lifecycleTargets.set(hideAfter, []);
+        lifecycleTargets.get(hideAfter).push(record);
+      }
       if (owner >= 0 && actions[owner].kind === "draw") record.geometry = makeGeometry(element);
       records.push(record);
       recordById.set(element.id, record);
@@ -369,14 +381,20 @@
       state.actionIndex = position.index;
       state.actionProgress = position.progress;
       const action = actions[position.index];
+      let visibilityChanged = false;
       const updateRecord = record => {
         const progress = record.owner < 0 ? 1 : record.owner < position.index ? 1 : record.owner === position.index ? position.progress : 0;
-        const visible = (record.owner < 0 ? (record.element.stage ?? 0) === 0 : progress > 0) && (state.auxiliary || !auxLayers.has(record.element.layer));
+        const retired = record.hideAfter >= 0 && (record.hideAfter < position.index || (record.hideAfter === position.index && position.progress > 0));
+        const visible = !retired && (record.owner < 0 ? (record.element.stage ?? 0) === 0 : progress > 0) && (state.auxiliary || !auxLayers.has(record.element.layer));
+        visibilityChanged = visibilityChanged || record.visible !== visible;
         setVisible(record, visible);
         if (record.owner >= 0) setProgress(record, progress);
       };
       if (force || changed) records.forEach(updateRecord);
-      else if (action) action.targets.forEach(id => updateRecord(recordById.get(id)));
+      else if (action) {
+        action.targets.forEach(id => updateRecord(recordById.get(id)));
+        (lifecycleTargets.get(position.index) ?? []).forEach(updateRecord);
+      }
       state.stage = state.timeMs <= 0 ? 0 : action ? action.stage : 0;
       state.stepIndex = chapterIndex(state.stage);
       byId("step-select").value = String(state.stepIndex);
@@ -395,7 +413,7 @@
         }
       }
       updatePen();
-      refreshHighlights(force || changed);
+      refreshHighlights(force || changed || visibilityChanged);
       updateControls();
       if (cadViewer && typeof cadViewer.setTeachingState === "function") {
         const progressByActionId = Object.create(null);
@@ -403,6 +421,12 @@
           progressByActionId[item.id] = index < position.index ? 1 : index === position.index ? position.progress : 0;
         });
         cadViewer.setTeachingState({progressByActionId, auxiliary: state.auxiliary});
+        const stages=(lesson.model3d?.teaching_primitives??lesson.model3d)?.projection_stages;
+        if(stages?.length){
+          let index=cadViewer.getState().projectionStageIndex??0;
+          byId('cad-plane-stage').value=String(index);
+          byId('cad-plane-replay').disabled=index===0;
+        }
       }
     }
     function pause() {
@@ -649,9 +673,24 @@
         console.error(error);
       }
     }
+    function setProjectionStage(index,replay=false){
+      const stages=(lesson.model3d?.teaching_primitives??lesson.model3d)?.projection_stages;
+      if(!stages||!Number.isInteger(index)||index<0||index>=stages.length)throw new RangeError('Unknown projection stage');
+      if(index===0){seek(0);return;}
+      const stage=stages[index],start=actions.find(a=>a.id===stage.start_action_id),end=actions.find(a=>a.id===stage.end_action_id);
+      if(replay){seek(start.startMs);startPlayback(end.endMs);}else seek(end.endMs);
+    }
+    if((lesson.model3d?.teaching_primitives??lesson.model3d)?.projection_stages?.length){
+      const projectionStages=(lesson.model3d?.teaching_primitives??lesson.model3d).projection_stages;
+      const select=byId('cad-plane-stage');
+      projectionStages.forEach((stage,index)=>{const option=document.createElement('option');option.value=String(index);option.textContent=stage.label+(index?' · 完成结果':'');select.appendChild(option);});
+      byId('cad-plane-controls').hidden=false;
+      select.addEventListener('change',event=>setProjectionStage(Number(event.target.value)));
+      byId('cad-plane-replay').addEventListener('click',()=>setProjectionStage(Number(select.value),true));
+    }
     window.mechanicalLesson = Object.freeze({
       seek, play, pause, nextStroke, previousStroke, setSpeed,
-      setStep, setStage, setAuxiliary, fitView, zoomBy, reset,
+      setStep, setStage, setAuxiliary, fitView, zoomBy, reset, setProjectionStage,
       getState: () => ({
         timeMs: state.timeMs, durationMs: total, actionIndex: state.actionIndex,
         actionProgress: state.actionProgress, actionId: actions[state.actionIndex]?.id ?? null,

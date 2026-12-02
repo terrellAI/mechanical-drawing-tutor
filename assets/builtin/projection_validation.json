@@ -1,0 +1,34 @@
+{
+  "status": "passed",
+  "source_printed_pages": [
+    67,
+    175
+  ],
+  "coordinate_convention": "existing skill: x right, y back, z up",
+  "outputs": [
+    {
+      "file": "projection_teaching_ch3_ch4.html",
+      "bytes": 7778500,
+      "sha256": "7b099b37690d48a4eab592e0c2164d76405555f8cd46c6dd536d660faad83c27",
+      "case_count": 36,
+      "check_count": 674,
+      "all_checks_passed": true
+    },
+    {
+      "file": "projection_test_cases_20.html",
+      "bytes": 11760761,
+      "sha256": "af19af74e256319ce2438ff89b02e810ae14fd8c2e87da86262dba82f6c7abbb",
+      "case_count": 20,
+      "check_count": 601,
+      "all_checks_passed": true
+    },
+    {
+      "file": "projection_textbook_cases_ch3_ch4.html",
+      "bytes": 22485112,
+      "sha256": "32f75eb3577a7e183282a695c1af2b655f4e55098ab76e6cceb3cdaf0d914cf7",
+      "case_count": 68,
+      "check_count": 2338,
+      "all_checks_passed": true
+    }
+  ]
+}
