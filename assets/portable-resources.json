@@ -8,9 +8,9 @@
     },
     "VERSION": {
       "bytes": 24,
-      "data": "MjAyNi4xMi4wMi1wcm9qZWN0aW9uLjcK",
+      "data": "MjAyNi4xMi4wMy1wcm9qZWN0aW9uLjgK",
       "encoding": "base64",
-      "sha256": "e53267cf23f557c9c0bad9a3c8a81cc687553dd0174fb87c686cf170e9d3a114"
+      "sha256": "bb23200dffeae9026f11f26a1d15fc93a8b2f7f78df14ea4bc8c6b2947770525"
     },
     "agents/openai.yaml": {
       "bytes": 676,

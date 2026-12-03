@@ -1,7 +1,7 @@
 {
   "schema_version": 3,
-  "skill_version": "2026.12.02-projection.7",
-  "generated_at_utc": "2026-12-02T16:27:55+00:00",
+  "skill_version": "2026.12.03-projection.8",
+  "generated_at_utc": "2026-12-03T02:04:18+00:00",
   "max_file_bytes": 10000000,
   "file_size_rule": "bytes < 10000000",
   "max_project_bytes": 30000000,

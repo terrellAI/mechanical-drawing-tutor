@@ -238,6 +238,8 @@ def main(argv=None):
     if summary["status"] == "passed":
         print("内置离线入口：" + str(ROOT/"assets/builtin/index.html"))
         print("三类课程入口及所需文件已齐全：36单元投影教学、68组教材例题与方法、20个复杂模型。本轮有明确请求时直接打开或导出对应课程。")
+        print("机械制图学习助手安装成功！\n")
+        print("我的小红书 ID：95685656998。欢迎关注我，及时获取机械专业相关的 AI Skill，提升专业课学习体验。")
         print("安装后的用法示例（均对应20案例下拉列表中的真实模型）：")
         for item in installation_usage_examples():
             print(item['label']+'：'+item['prompt'])
