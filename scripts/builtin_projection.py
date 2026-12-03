@@ -191,7 +191,24 @@ def _embedded_model_present(model, edition):
     return False
 
 
-def _inspect_course(raw, record, expected_count):
+_projection_validator = None
+
+
+def _validate_projection_contract(lesson, required):
+    """Load only the adjacent standard-library validator, including under -I."""
+    global _projection_validator
+    if required and 'projection_contract' not in lesson:
+        raise ValueError('projection_contract is required for this course')
+    if _projection_validator is None:
+        if __package__:
+            from .projection_constraints import validate_projection_contract
+            _projection_validator = validate_projection_contract
+        else:
+            _projection_validator = _bundled_helper('projection_constraints').validate_projection_contract
+    return _projection_validator(lesson, require=required)
+
+
+def _inspect_course(raw, record, expected_count, require_contract=False):
     errors = record["errors"]
     try:
         course = _embedded_json(raw.decode("utf-8-sig"), "course-data")
@@ -210,6 +227,16 @@ def _inspect_course(raw, record, expected_count):
     if len(cases) != expected_count:
         errors.append("实际案例数应为 " + str(expected_count) + "，得到 " + str(len(cases)))
     owners = _inspect_packaging(course, record, cases)
+    packaging = course.get('packaging', {})
+    construction_version = (packaging.get('construction_contract_version')
+                            if isinstance(packaging, dict) else None)
+    record['construction_contract_version'] = construction_version
+    if isinstance(packaging, dict) and 'construction_contract_version' in packaging and (
+            type(construction_version) is not int or construction_version != 1):
+        errors.append('packaging.construction_contract_version 必须为 1')
+    if require_contract and construction_version != 1:
+        errors.append('当前内置课程必须声明 packaging.construction_contract_version=1')
+    require_contract = require_contract or construction_version is not None
     ids = set()
     groups = Counter()
     textbook_numbers = []
@@ -247,6 +274,13 @@ def _inspect_course(raw, record, expected_count):
                     raise ValueError("本册案例缺少内嵌 document")
                 document = decode_case_document(case)
                 lesson = _embedded_json(document, "lesson-data")
+                if require_contract or 'projection_contract' in lesson:
+                    proof = _validate_projection_contract(lesson, require_contract)
+                    record['projection_contract_count'] += 1
+                    for source, field in (('points', 'constructed_point_count'),
+                                          ('strokes', 'constrained_stroke_count'),
+                                          ('transfers', 'miter_transfer_count')):
+                        record[field] += proof[source]
                 if not _embedded_model_present(lesson.get("model3d"), edition):
                     raise ValueError("缺少有效的内嵌 model3d 数据")
                 record["model3d_count"] += 1
@@ -326,8 +360,12 @@ def _read_manifest(root, missing, errors):
     if not isinstance(manifest, dict):
         errors[MANIFEST_NAME] = ["清单必须是 JSON 对象"]
         return None
-    if type(manifest.get("schema_version")) is not int or manifest["schema_version"] != 2:
-        problems.append("清单 schema_version 必须为 2；维护者需先完成分册迁移再刷新清单")
+    if type(manifest.get("schema_version")) is not int or manifest["schema_version"] not in (2, 3):
+        problems.append("清单 schema_version 必须为 2（旧版）或 3（构造约束版）")
+    contract_version = manifest.get('construction_contract_version')
+    if (manifest.get('schema_version') == 3 or contract_version is not None) and (
+            type(contract_version) is not int or contract_version != 1):
+        problems.append('构造约束清单 construction_contract_version 必须为 1')
     if type(manifest.get("max_file_bytes")) is not int or manifest["max_file_bytes"] != MAX_FILE_BYTES:
         problems.append("清单 max_file_bytes 必须为 10000000")
     if type(manifest.get("max_project_bytes")) is not int or manifest["max_project_bytes"] != MAX_PROJECT_BYTES:
@@ -438,6 +476,8 @@ def _inspect_assets(asset_root=None, check_manifest=True):
     if not budget["ready"]:
         errors[PROJECT_BUDGET_KEY] = budget["errors"]
     manifest = _read_manifest(root, missing, errors) if check_manifest else None
+    require_contract = (root.resolve() == DEFAULT_ASSET_ROOT.resolve()
+                        or manifest is not None and manifest.get('construction_contract_version') == 1)
 
     def read_file(name, edition, count):
         if name in records:
@@ -448,7 +488,9 @@ def _inspect_assets(asset_root=None, check_manifest=True):
                       entry=EDITION_SPECS[edition][0], part_index=None, part_count=None,
                       model3d_count=0, compressed_case_count=0, decoded_document_bytes=0, source_group_count=0,
                       usage_example_count=0, source_groups={}, numbered_example_count=0,
-                      supplemental_family_count=0, errors=[])
+                      supplemental_family_count=0, construction_contract_version=None,
+                      projection_contract_count=0, constructed_point_count=0,
+                      constrained_stroke_count=0, miter_transfer_count=0, errors=[])
         records[name] = record
         if path.is_symlink():
             record["errors"].append("内置分册不能使用符号链接；文件必须实际位于课程目录")
@@ -468,7 +510,7 @@ def _inspect_assets(asset_root=None, check_manifest=True):
                 record["errors"].append(name + " 实际为 " + str(len(raw))
                                         + " 字节；单文件必须严格小于 10,000,000 字节，请拆分为多个严格小于10MB的文件")
             else:
-                courses[name] = _inspect_course(raw, record, count)
+                courses[name] = _inspect_course(raw, record, count, require_contract=require_contract)
             if manifest is not None:
                 expected = manifest["files"].get(name)
                 if expected is None:
@@ -660,12 +702,17 @@ def refresh_builtin_manifest(asset_root=None):
     report, _ = _inspect_assets(asset_root, check_manifest=False)
     if not report["ready"]:
         raise BuiltinAssetsError(report)
+    contract_versions = {record['construction_contract_version'] for record in report['files']}
+    if len(contract_versions) != 1:
+        raise ValueError('不能混合发布带构造约束与旧版课程；全部课程必须采用同一 construction_contract_version')
+    contract_version = contract_versions.pop()
     try:
         instructions = (SKILL_ROOT / "SKILL.md").read_text(encoding="utf-8")
         version = re.search(r"当前更新[：:]\s*`([^`]+)`", instructions)
     except OSError:
         version = None
-    manifest = dict(schema_version=2, skill_version=version.group(1) if version else "unversioned",
+    manifest = dict(schema_version=3 if contract_version == 1 else 2,
+                    skill_version=version.group(1) if version else "unversioned",
                     generated_at_utc=datetime.now(timezone.utc).isoformat(timespec="seconds"),
                     max_file_bytes=MAX_FILE_BYTES, file_size_rule="bytes < 10000000",
                     max_project_bytes=MAX_PROJECT_BYTES, project_size_rule="total_bytes <= 30000000",
@@ -675,6 +722,8 @@ def refresh_builtin_manifest(asset_root=None):
                                                                         "local_case_count", "catalog_case_count",
                                                                         "part_index", "part_count")}
                            for record in report["files"]})
+    if contract_version is not None:
+        manifest['construction_contract_version'] = contract_version
     target = Path(report["manifest_path"])
     raw = (json.dumps(manifest, ensure_ascii=False, indent=2) + "\n").encode("utf-8")
     project = Path(report["project_size_budget"]["root"])

@@ -122,6 +122,64 @@ class CADProjectionTest(ProjectionAPI):
         with self.assertRaises(ValueError):
             project(cq.Compound.makeCompound([]), "front")
 
+    def test_optional_source_samples_preserve_real_curve_points_after_hlr_filtering(self):
+        # A translated block and bore exercise source coordinates, deduplication,
+        # hidden intervals, and curved paths without relying on course case IDs.
+        shape = self.bored_block.translate((7, -11, 13))
+        for view in ("front", "top", "left", "iso"):
+            with self.subTest(view=view):
+                plain = self.api()(shape, view, deflection=0.03)
+                result = self.api()(shape, view, deflection=0.03, include_sources=True)
+                self.assertEqual({key: result[key] for key in plain}, plain)
+                for visibility in ("visible", "hidden"):
+                    records = result["source_paths"][visibility]
+                    self.assertEqual(len(records), len(result[visibility]))
+                    for path, record in zip(result[visibility], records):
+                        self.assertEqual(len(path), len(record["points"]))
+                        self.assertEqual(len(path), len(record["parameters"]))
+                        self.assertTrue(record["curve_type"])
+                        self.assertGreater(record["parameter_range"][1], record["parameter_range"][0])
+                        for xy, xyz in zip(path, record["points"]):
+                            x, y, z = xyz
+                            expected = {"front": (x, z), "top": (x, y), "left": (-y, z),
+                                        "iso": ((x+y)/math.sqrt(2), (-x+y+2*z)/math.sqrt(6))}[view]
+                            self.assertCoordinatesClose(xy, expected)
+                            self.assertLess(min(cq.Vertex.makeVertex(*xyz).distance(face)
+                                                for face in shape.Faces()), 1e-6)
+                        self.assertTrue(all(a <= b for a, b in zip(record["parameters"], record["parameters"][1:])))
+        # The bore circumference lives on the original front plane y=-19 or
+        # the rear plane y=-3; it must not be flattened to the drawing plane.
+        front = self.api()(shape, "front", include_sources=True)
+        circles = [record for record in front["source_paths"]["visible"]
+                   if record["curve_type"] == "circle"]
+        self.assertEqual(len(circles), 1)
+        for x, y, z in circles[0]["points"]:
+            self.assertAlmostEqual(math.hypot(x-7, z-13), 3, delta=1e-6)
+            self.assertTrue(abs(y+19) < 1e-6 or abs(y+3) < 1e-6)
+
+    def test_conic_sampling_keeps_coordinate_extrema_for_cross_view_transfer(self):
+        # Curves sampled within a chord-error tolerance can still omit their
+        # exact extrema. A different view then cannot transfer the same depth
+        # to the finite given outline. These bounds are derived analytically.
+        radius, height = 17.3, 29
+        origin = (7, -11, 3)
+        for angle in (0, 27):
+            cone = cq.Solid.makeCone(radius, 0, height)
+            cone = cone.rotate((0, 0, 0), (1, 1, 0), angle).translate(origin)
+            tilt = math.sin(math.radians(angle))/math.sqrt(2)
+            n = (tilt, -tilt, math.cos(math.radians(angle)))
+            radii = [radius*math.sqrt(1-value*value) for value in n]
+            low = [min(origin[i]-radii[i], origin[i]+height*n[i]) for i in range(3)]
+            high = [max(origin[i]+radii[i], origin[i]+height*n[i]) for i in range(3)]
+            expected = {'front': (low[0], low[2], high[0], high[2]),
+                        'top': (low[0], low[1], high[0], high[1]),
+                        'left': (-high[1], low[2], -low[1], high[2])}
+            for deflection in (0.13, 0.27):
+                for view in expected:
+                    with self.subTest(angle=angle, deflection=deflection, view=view):
+                        result = self.api()(cone, view, deflection, include_sources=True)
+                        self.assertCoordinatesClose(result['bounds'], expected[view])
+
 
 if __name__ == "__main__":
     unittest.main()

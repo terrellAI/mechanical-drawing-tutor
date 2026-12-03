@@ -21,11 +21,13 @@ try:
     from .mesh_export import validate_primitives_model, primitive_model_payload
     from .course_packaging import MAX_FILE_BYTES
     from .size_budget import validate_planned_writes
+    from .projection_constraints import validate_projection_contract
 except ImportError:
     import render_scene
     from mesh_export import validate_primitives_model, primitive_model_payload
     from course_packaging import MAX_FILE_BYTES
     from size_budget import validate_planned_writes
+    from projection_constraints import validate_projection_contract
 
 
 VIEW_KEYS = frozenset(("front", "left", "right", "top", "bottom", "rear", "iso", "guide"))
@@ -109,6 +111,8 @@ def validate_lesson(lesson):
             raise ValueError("lesson.initial_stage exceeds the last stage")
     if "timeline" in lesson:
         _validate_timeline(lesson["timeline"], lesson["scene"])
+    if "projection_contract" in lesson:
+        validate_projection_contract(lesson, require=True)
     timeline = lesson.get("timeline") or _compatibility_timeline(lesson["scene"])
     action_ids = {action["id"] for action in timeline["actions"]}
     for element in lesson["scene"]["elements"]:
@@ -350,6 +354,9 @@ def _prepare_lesson(lesson, mode):
         "timeline": {"version": 1, "actions": actions},
         "note": lesson.get("note", ""), "auxiliary_visible": True,
     }
+    if mode == 'full' and 'projection_contract' in lesson:
+        from copy import deepcopy
+        payload['projection_contract'] = deepcopy(lesson['projection_contract'])
     if mode in ("full","answer") and "model3d" in lesson:
         if lesson["model3d"].get("version") == 2:
             model = primitive_model_payload(lesson["model3d"], action_ids={a["id"] for a in actions},

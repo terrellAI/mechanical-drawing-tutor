@@ -8,15 +8,15 @@
     },
     "VERSION": {
       "bytes": 24,
-      "data": "MjAyNi4xMi4wMi1wcm9qZWN0aW9uLjYK",
+      "data": "MjAyNi4xMi4wMi1wcm9qZWN0aW9uLjcK",
       "encoding": "base64",
-      "sha256": "7c0963828e3cf9b067e5169cc74bb3439691983346b18310fafaf7792c84684b"
+      "sha256": "e53267cf23f557c9c0bad9a3c8a81cc687553dd0174fb87c686cf170e9d3a114"
     },
     "agents/openai.yaml": {
-      "bytes": 694,
-      "data": "aW50ZXJmYWNlOgogIGRpc3BsYXlfbmFtZTogIuacuuaisOWItuWbvuWtpuS5oOWKqeaJiyIKICBzaG9ydF9kZXNjcmlwdGlvbjogIuWFvOWuueWwj+e6ouS5puWIhuWPkeeahDEyNOS+i+emu+e6v+WItuWbvuaVmeWtpuOAgeS4iee7tOaNoumdouS4juWujOaVtOivvuS7tueUn+aIkCIKICBkZWZhdWx0X3Byb21wdDogIuivt+eUqCAkbWVjaGFuaWNhbC1kcmF3aW5nLXR1dG9yIOajgOafpeWGhee9ruS4ieS7veivvueoi+S4jui1hOa6kOWMhe+8jOaMiemcgOimgeWxleekujM25pWZ5a2m44CBNjjmlZnmnZDlkowyMOWkjeadguaooeWei++8jOaIlueUn+aIkOS4iee7tOS4jumAkOeslOaKleW9seivvuS7tu+8m+aMieWwj+e6ouS5puWFreexu+WFgeiuuOWQjue8gOW8gOWPke+8jOS9v+eUqC5qc+WPiuaYjuehrueahOaooeWdl+mFjee9ruS4juaXoOaNn0pTT07otYTmupDvvIzlr7zlh7rlubbpqozor4HlrozmlbTliIblj5Hnm67lvZXvvIzkv53mjIHljZXmlofku7blsI/kuo4xME1C44CB6aG555uu5LiN6LaF6L+HMzBNQuOAgiIKICBpY29uX3NtYWxsOiAiYXNzZXRzL2ljb24uc3ZnIgogIGljb25fbGFyZ2U6ICJhc3NldHMvaWNvbi5zdmciCnBvbGljeToKICBwcm9kdWN0czoKICAtICJjaGF0Z3B0IgogIC0gImNvZGV4IgogIC0gImFwaSIKICAtICJhdGxhcyIKICBhbGxvd19pbXBsaWNpdF9pbnZvY2F0aW9uOiB0cnVlCg==",
+      "bytes": 676,
+      "data": "aW50ZXJmYWNlOgogIGRpc3BsYXlfbmFtZTog5py65qKw5Yi25Zu+5a2m5Lmg5Yqp5omLCiAgc2hvcnRfZGVzY3JpcHRpb246IOWFvOWuueWwj+e6ouS5puWIhuWPkeeahDEyNOS+i+emu+e6v+WItuWbvuaVmeWtpuOAgeS4iee7tOaNoumdouS4juWujOaVtOivvuS7tueUn+aIkAogIGRlZmF1bHRfcHJvbXB0OiDor7fnlKggJG1lY2hhbmljYWwtZHJhd2luZy10dXRvciDmo4Dmn6XlhoXnva7kuInku73or77nqIvkuI7otYTmupDljIXvvIzmjInpnIDopoHlsZXnpLozNuaVmeWtpuOAgTY45pWZ5p2Q5ZKMMjDlpI3mnYLmqKHlnovvvIzmiJbnlJ/miJDkuInnu7TkuI7pgJDnrJTmipXlvbHor77ku7bvvJvmjInlsI/nuqLkuablha3nsbvlhYHorrjlkI7nvIDlvIDlj5HvvIzkvb/nlKguanPlj4rmmI7noa7nmoTmqKHlnZfphY3nva7kuI7ml6DmjZ9KU09O6LWE5rqQ77yM5a+85Ye65bm26aqM6K+B5a6M5pW05YiG5Y+R55uu5b2V77yM5L+d5oyB5Y2V5paH5Lu25bCP5LqOMTBNQuOAgemhueebruS4jei2hei/hzMwTULjgIIKICBpY29uX3NtYWxsOiBhc3NldHMvaWNvbi5zdmcKICBpY29uX2xhcmdlOiBhc3NldHMvaWNvbi5zdmcKcG9saWN5OgogIHByb2R1Y3RzOgogIC0gY2hhdGdwdAogIC0gY29kZXgKICAtIGFwaQogIC0gYXRsYXMKICBhbGxvd19pbXBsaWNpdF9pbnZvY2F0aW9uOiB0cnVlCg==",
       "encoding": "base64",
-      "sha256": "43367ecfbcd8e791a717b78653fe520a947ff331247b8fc3cbbb30ad96d12239"
+      "sha256": "c8eae57a061c0da2cc604279fef8046da059e6b5b7963b12d7e84937181fe09f"
     },
     "assets/icon.svg": {
       "bytes": 1210,

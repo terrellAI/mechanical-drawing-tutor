@@ -13,6 +13,7 @@ import tempfile
 
 from interactive_lesson import validate_lesson
 from projection_geometry import project_point
+from projection_constraints import constrain_projection_lesson, required_support_indices
 from projection_textbook_lesson import ConstructionCanvas, _model_bounds, BLACK, BLUE, GRAY, ORANGE
 
 
@@ -111,6 +112,8 @@ def build_primitive_textbook_lesson(case):
     canvas.action('observe-givens',[],source_ids,'观察题设条件','；'.join(case['known']),'given',duration=800,hold=500)
     processed=set()
     binding={}
+    projection_sources={}
+    projection_point_sources={}
     def draw_item(item, kind):
         layer=item.get('role','construction')
         if layer not in ('given','construction','solution'):layer='construction'
@@ -124,6 +127,11 @@ def build_primitive_textbook_lesson(case):
             view_layer='solution' if layer=='given' and view not in given_views else layer
             identifier=f'{kind}-{item["id"]}-{view}'
             element=canvas.line(identifier,xy,view_layer,view)
+            if canvas.by_id[element]['type']=='polyline':
+                projection_sources[element]=dict(points=deepcopy(path),
+                    curve_type='line' if len(path)==2 else 'polyline',source_id=item['id'])
+            else:
+                projection_point_sources[element]=deepcopy(path[0])
             element_ids.append(element)
             if view_layer!='given':
                 aid=canvas.action('draw-'+identifier,[element],source_ids,
@@ -144,17 +152,15 @@ def build_primitive_textbook_lesson(case):
                 mark_point(name,'solution' if name in results else 'construction',method['description'],element_ids)
     lines={item['id']:item for item in case.get('lines',[])}
     faces={item['id']:item for item in case.get('faces',[])}
-    if 'left' in views and 'left' not in given_views:
-        from projection_geometry import miter_route
+    if set(VIEW_PLANES).issubset(views):
+        # The shared constraint pass constructs the missing projection before
+        # these named marks and lines.  A single compound L-shaped stroke does
+        # not expose the intersection with the 45-degree transfer baseline.
         for name in points:
             if name not in given:continue
-            f=page(points[name],'front')
-            t,q,l=miter_route(points[name],origins['top'],origins['left'],scale)
-            source=[ids[(v,name)] for v in ('front','top')]
-            for suffix,path,title in [('height',[f,l],'从正面投影传高度'),('depth',[t,q,l],'由水平投影传深度')]:
-                target=canvas.line(f'side-{name}-{suffix}',[list(p) for p in path])
-                canvas.action('draw-'+target,[target],source,title+' · '+name,'两条独立投影对应关系交会，才确定侧面投影。',duration=1000)
-            mark_point(name,'solution','同一点的高与深度共同确定侧面投影。',only_views=['left'])
+            missing=[view for view in views if view not in given_views]
+            if missing:
+                mark_point(name,'solution','由两个已知投影的独立对应关系确定缺失投影。',only_views=missing)
     for kind,items in [('line',lines),('face',faces)]:
         for item in items.values():
             if item.get('role')=='given':draw_item(item,kind)
@@ -179,6 +185,12 @@ def build_primitive_textbook_lesson(case):
                 teaching_metadata=dict(construction_type='textbook_geometry',source_pages=case['source_pages'],
                                        parameters=_safe_parameters(case),notes=case.get('solution_steps',[]),
                                        page_scale=scale,page_origins=origins,scene_point_bindings={v+':'+n:i for (v,n),i in ids.items()}))
+    if set(VIEW_PLANES).issubset(views):
+        constrain_projection_lesson(lesson,origins,scale,given_views=given_views,source_paths=projection_sources,
+            point_sources={**projection_point_sources,**{identifier:points[name] for (view,name),identifier in ids.items()}})
+    else:
+        lesson['projection_contract']=dict(version=1,kind='geometric',
+            reason='本题在题设投影体系内按交点、垂足、比例或旋转关系作图，不作第三视图宽度转移。')
     validate_lesson(lesson)
     checks=deepcopy(case['checks'])
     for (view,name),identifier in ids.items():
@@ -246,6 +258,105 @@ def _projected_line_paths(item, view, projection):
     return [(True,[_native_project(p,view) for p in item['points']])]
 
 
+def _source_for_fragment(path, view, records):
+    """Carry exact HLR samples through finite 2D clipping.
+
+    Clipped endpoints can lie inside a rendered sampling chord. Interpolate
+    that same chord in 3D, rather than binding a cropped answer to an unrelated
+    complete edge or inventing its missing coordinate.
+    """
+    segments=[]
+    for record_index,record in enumerate(records):
+        world=record['points']
+        projected=[_native_project(p,view) for p in world]
+        for index,(a,b) in enumerate(zip(projected,projected[1:])):
+            d=[b[i]-a[i] for i in range(2)];length2=sum(v*v for v in d)
+            segments.append((record_index,index,a,d,length2))
+    result=[];used=[]
+    for point in path:
+        closest=None
+        for record_index,index,a,d,length2 in segments:
+            fraction=max(0.,min(1.,sum((point[i]-a[i])*d[i] for i in range(2))/length2)) if length2 else 0.
+            residual=math.dist(point,[a[i]+fraction*d[i] for i in range(2)])
+            if closest is None or residual<closest[0]:
+                closest=(residual,record_index,index,fraction)
+        if closest is None or closest[0]>1e-6:
+            raise ValueError('A clipped projection must retain a matching source curve sample')
+        _,record_index,index,fraction=closest
+        a,b=records[record_index]['points'][index:index+2]
+        result.append([a[i]+fraction*(b[i]-a[i]) for i in range(3)])
+        used.append(record_index)
+    record=records[used[0]]
+    return dict(points=result,curve_type=record.get('curve_type','polyline') if len(set(used))==1 else 'polyline',
+                source_id=record.get('source_id','finite-projected-curve'))
+
+
+def _line_source(item, view, path, projection, visible):
+    if item.get('boundary_curve'):
+        records=projection['source_paths']['visible' if visible else 'hidden']
+    else:
+        records=[dict(points=item['points'],curve_type='line' if len(item['points'])==2 else 'polyline',source_id=item['id'])]
+    return _source_for_fragment(path,view,records)
+
+
+def _prepare_contour_points(canvas, projections, view_pairs, native, point_sources):
+    """Locate all contour characteristics while the supplied outlines remain.
+
+    Final-outline replacement is a separate phase.  Once it starts, a retained
+    certified point carries the coordinate; no later step needs to borrow an
+    original-body outline which has already disappeared from the sheet.
+    """
+    seen=set()
+    for view,alias in view_pairs:
+        for visibility in ('hidden','visible'):
+            for index,path in enumerate(projections[view][visibility]):
+                xy=[native(point,view) for point in path]
+                source=projections[view]['source_paths'][visibility][index]
+                for position in required_support_indices(xy):
+                    key=(view,*(round(value,7) for value in xy[position]))
+                    if key in seen:continue
+                    seen.add(key)
+                    identifier=f'final-support-{view}-{visibility}-{index}-{position}'
+                    target=canvas.point(identifier,xy[position],'construction',alias)
+                    canvas.by_id[target]['radius']=2.8
+                    canvas.action('locate-'+identifier,[target],[],
+                        '确定'+VIEW_LABELS[view]+'轮廓特征点',
+                        '在已知轮廓退出前，完成端点、极值点和曲线中间点的投影构造。',
+                        'solution',duration=220,hold=100)
+                    point_sources[target]=deepcopy(source['points'][position])
+
+
+def _draw_given_vertex_edges(canvas, shape, points, ids, given_views, page, overlay, source_paths, point_sources):
+    """Construct actual body edges whose two projected vertices are given.
+
+    A view can supply named vertices without its whole outline. Connecting
+    those vertices requires the body's true edge topology; it does not turn
+    the missing outline into a new given or assume an arbitrary auxiliary line.
+    """
+    for index,edge in enumerate(shape.Edges()):
+        if edge.geomType()!='LINE':continue
+        world=[list(edge.positionAt(t).toTuple()) for t in (0,1)]
+        names=[next((name for name,p in points.items() if math.dist(p,endpoint)<1e-7),None) for endpoint in world]
+        if any(name is None for name in names):continue
+        first=None
+        for view in VIEW_PLANES:
+            if view in given_views:continue
+            endpoints=[ids.get((view,name)) for name in names]
+            if any(identifier is None or canvas.by_id[identifier]['layer']!='given' for identifier in endpoints):continue
+            identifier=f'known-body-edge-{view}-{index}'
+            target=canvas.line(identifier,[page(p,view) for p in world],'construction',view)
+            if canvas.by_id[target]['type']=='polyline':
+                source_paths[target]=dict(points=deepcopy(world),curve_type='line',source_id='original-body-edge-'+str(index))
+            else:point_sources[target]=deepcopy(world[0])
+            action=canvas.action('draw-'+identifier,[target],endpoints,
+                '连接已知顶点的实际原体棱线',
+                '两个端点的本视图投影已经给出；按同源原体的真实邻接关系连成有限棱线。',duration=650,hold=150)
+            first=first or action
+        if first:
+            overlay['lines'].append(dict(id='known-body-edge-'+str(index),points=world,
+                role='construction',color=BLUE,width_px=1.2,action_id=first))
+
+
 def build_solid_textbook_lesson(case):
     """Construct exactly the missing views/marks specified by the textbook.
 
@@ -255,7 +366,6 @@ def build_solid_textbook_lesson(case):
     """
     from cad_projection import project_shape
     from projection_teaching import _scene_layout
-    from projection_geometry import miter_route
     shape=case['shape'];points=case['points']
     geometry_points=dict(points)
     for item in case.get('lines',[]):
@@ -269,7 +379,9 @@ def build_solid_textbook_lesson(case):
     views.update(iso=dict(label='同源实体与构造',bounds=[1250,575,465,465]),guide=dict(label='投影对应',bounds=[50,25,1660,1030]))
     overlay=dict(version=2,kind='primitives',label='实体上的定位与作图',unit='mm',source_mode=case.get('source_mode','proportional'),
                  points=[],lines=[],faces=[])
-    projections={v:project_shape(shape,v,deflection=.12) for v in ('front','top','left','iso')}
+    projections={v:project_shape(shape,v,deflection=.12,include_sources=v!='iso') for v in ('front','top','left','iso')}
+    projection_sources={}
+    projection_point_sources={}
     source_by_view=case.get('given_shape_by_view',{v:'final' for v in case['given_views']})
     original_projections={}
     original_ids={v:[] for v in ('front','top','left')}
@@ -325,8 +437,10 @@ def build_solid_textbook_lesson(case):
     sources=given_outline_ids+initial_point_ids
     if not sources:sources=[canvas.text('source-note',[100,100],'由题设几何开始','given','guide')]
     canvas.action('observe-givens',[],sources[:12],'观察题设与所属曲面','；'.join(case['known']),'given',duration=800)
+    _draw_given_vertex_edges(canvas,case.get('original_shape',shape),points,ids,case['given_views'],page,
+                             overlay,projection_sources,projection_point_sources)
     line_records={item['id']:item for item in case.get('lines',[])}
-    line_bindings={};processed_lines=set();processed_points=set(given)
+    line_bindings={};processed_lines=set();processed_points=set()
     def paths_for(item,view):
         return _projected_line_paths(item,view,projections[view])
     # A given surface mark is confined to the projections actually supplied.
@@ -360,6 +474,10 @@ def build_solid_textbook_lesson(case):
                 identifier=f'line-{item["id"]}-{view}-{run_index}'
                 element=canvas.line(identifier,[native(p,view) for p in path],layer,view)
                 canvas.by_id[element]['line_type']='visible' if visible else 'hidden'
+                source=_line_source(item,view,path,projections[view],visible)
+                if canvas.by_id[element]['type']=='polyline':
+                    projection_sources[element]=source
+                else:projection_point_sources[element]=source['points'][0]
                 aid=canvas.action('draw-'+identifier,[element],[],item.get('title',item['id'])+' · '+VIEW_LABELS[view],
                                   item.get('description','依据原题方法作图。'),layer,duration=1400 if len(path)>16 else 900,hold=400)
                 first=first or aid;line_bindings.setdefault((item['id'],view),[]).append(element)
@@ -368,23 +486,15 @@ def build_solid_textbook_lesson(case):
                                         color=BLACK if layer=='solution' else BLUE,width_px=2 if layer=='solution' else 1.3,action_id=first))
     def solve_point(name,description=''):
         if name in processed_points:return
-        for view in ('front','top','left'):
+        # A known world point may still lack one paper projection.  Complete
+        # each (view, point) pair, prioritizing the views actually supplied.
+        order=list(dict.fromkeys([*case['given_views'],*VIEW_PLANES]))
+        for view in order:
             if (view,name) in ids:continue
-            target=page(points[name],view);guides=[]
-            if view=='top' and ('front',name) in ids:
-                path=[page(points[name],'front'),target]
-                element=canvas.line('correspond-'+name+'-top',path)
-                canvas.action('draw-'+element,[element],[ids[('front',name)]],'传递 '+name+' 的水平投影',description or '沿同一点的投影对应线，与辅助线或辅助圆求交。',duration=950)
-                guides.append(element)
-            elif view=='left' and all((v,name) in ids for v in ('front','top')):
-                t,q,l=miter_route(points[name],origins['top'],origins['left'],scale)
-                for suffix,path in [('height',[page(points[name],'front'),target]),('depth',[list(t),list(q),list(l)])]:
-                    element=canvas.line('correspond-'+name+'-'+suffix,path)
-                    canvas.action('draw-'+element,[element],[ids[('front',name)],ids[('top',name)]],
-                                  '传递 '+name+' 的'+('高度' if suffix=='height' else '深度'),'同源点的两项独立对应关系相交，确定侧面投影。',duration=950)
-                    guides.append(element)
-            mark(name,view,'solution' if name in results else 'construction',guides,description)
-        if name in point_action:
+            source_ids=[ids[(other,name)] for other in order if (other,name) in ids]
+            layer='solution' if name in results or view not in case['given_views'] else 'construction'
+            mark(name,view,layer,source_ids,description)
+        if name in point_action and not any(p['id']=='world-'+name for p in overlay['points']):
             overlay['points'].append(dict(id='world-'+name,at=list(points[name]),label=name,role='object' if name in results else 'construction',
                                          color=BLACK if name in results else BLUE,size_px=6,action_id=point_action[name]))
         processed_points.add(name)
@@ -400,14 +510,19 @@ def build_solid_textbook_lesson(case):
     for name in points:solve_point(name)
     for item in line_records.values():
         if item['id'] not in processed_lines:draw_line(item)
-    for view in ('front','top','left'):
-        if view in case['given_views'] and not original_ids[view] and not case.get('given_solution_mask_paths',{}).get(view):continue
+    point_sources={**projection_point_sources,**{identifier:points[name] for (view,name),identifier in ids.items()}}
+    final_views=[view for view in VIEW_PLANES if not (view in case['given_views'] and not original_ids[view]
+                 and not case.get('given_solution_mask_paths',{}).get(view))]
+    _prepare_contour_points(canvas,projections,[(v,v) for v in final_views],native,point_sources)
+    for view in final_views:
         first_action=None
         for visibility in ('hidden','visible'):
             for index,path in enumerate(projections[view][visibility]):
                 identifier=f'final-outline-{view}-{visibility}-{index}'
                 target=canvas.line(identifier,[native(p,view) for p in path],'solution',view)
                 canvas.by_id[target]['line_type']=visibility
+                if canvas.by_id[target]['type']=='polyline':
+                    projection_sources[target]=deepcopy(projections[view]['source_paths'][visibility][index])
                 aid=canvas.action('draw-'+identifier,[target],[], '完成'+VIEW_LABELS[view]+'轮廓',
                                   '轮廓及实虚线由本例最终实体的真实遮挡关系确定。','solution',duration=1000,hold=200)
                 first_action=first_action or aid
@@ -423,6 +538,8 @@ def build_solid_textbook_lesson(case):
                     parameters={**_safe_parameters(case),'model_parameters':deepcopy(case.get('parameters',{}))},
                     page_scale=scale,page_origins=origins,scene_point_bindings={v+':'+n:i for (v,n),i in ids.items()},
                     source_shapes=source_by_view))
+    constrain_projection_lesson(lesson,origins,scale,given_views=case['given_views'],source_paths=projection_sources,
+                                point_sources=point_sources)
     validate_lesson(lesson)
     checks=deepcopy(case['checks'])
     checks.append(dict(name='同源实体 STEP 已回读核验',measured=model['step_attachment']['verification_status'],expected='passed',
@@ -446,7 +563,7 @@ def build_solid_plane_change_lesson(case):
     new_plane=case['plane_changes'][-1]['new_name']
     source_by_view=case.get('given_shape_by_view',{v:'final' for v in case['given_views']})
     original=case.get('original_shape',shape)
-    final_projections={v:project_shape(shape,v,deflection=.12) for v in ('front','top','left')}
+    final_projections={v:project_shape(shape,v,deflection=.12,include_sources=True) for v in ('front','top','left')}
     prepared={k:deepcopy(v) for k,v in case.items() if k not in ('shape','original_shape')}
     prepared.update(reserve_side_view=True,initial_paths=[],construction_sequence=[],paper_constructions=[])
     for view,plane in [('front','V'),('top','H')]:
@@ -509,6 +626,19 @@ def build_solid_plane_change_lesson(case):
     side=lambda p:[side_x-scale*p[1],origin[1]-scale*p[2]]
     canvas=ConstructionCanvas();canvas.elements=lesson['scene']['elements'];canvas.by_id={e['id']:e for e in canvas.elements}
     canvas.actions=lesson['timeline']['actions'];canvas.steps=lesson['steps']
+    projection_sources={}
+    projection_point_sources={}
+    # The base renderer keeps the complete initial-chart curves. Bind those
+    # real targets as well as the appended final HLR, including clipped runs.
+    for item in case.get('lines',[]):
+        for view,plane in [('front','V'),('top','H')]:
+            paths=_projected_line_paths(item,view,final_projections[view])
+            for index,(visible,path) in enumerate(paths):
+                identifier=f'event-{item["id"]}-{plane}'+('' if index==0 else '-'+str(index))
+                if identifier in canvas.by_id:
+                    source=_line_source(item,view,path,final_projections[view],visible)
+                    if canvas.by_id[identifier]['type']=='polyline':projection_sources[identifier]=source
+                    else:projection_point_sources[identifier]=source['points'][0]
     lesson['views']['left']=dict(label='侧面投影 · W',bounds=[1250,30,465,520])
     canvas.text('side-view-label',[1260,45],'侧面投影 · W','given','left',size=25)
     left_source=[]
@@ -524,8 +654,16 @@ def build_solid_plane_change_lesson(case):
         point=canvas.point(identifier,xy,'solution','left')
         label=canvas.text(identifier+'-label',[xy[0]+9,xy[1]-10],projection_label(name,'left'),'solution','left',size=20)
         canvas.action('mark-'+identifier,[point,label],[],'确定截点的侧投影 '+name,'从同一空间截点传递高度和深度。','solution',duration=300)
-    for view,plane in [('front','V'),('top','H'),('left','left')]:
-        if view in case['given_views'] and source_by_view.get(view)=='final' and not case.get('given_solution_mask_paths',{}).get(view):continue
+    point_sources=dict(projection_point_sources)
+    for name,point in case['points'].items():
+        identifiers=['side-result-'+name]+[prefix+plane+'-'+name for prefix in ('initial-','event-point-') for plane in ('V','H')]
+        point_sources.update({identifier:point for identifier in identifiers if identifier in canvas.by_id})
+    final_views=[(view,plane) for view,plane in [('front','V'),('top','H'),('left','left')]
+                 if not (view in case['given_views'] and source_by_view.get(view)=='final'
+                         and not case.get('given_solution_mask_paths',{}).get(view))]
+    native=lambda p,v:page([p[0],-p[1]]) if v!='left' else [side_x+scale*p[0],origin[1]-scale*p[1]]
+    _prepare_contour_points(canvas,final_projections,final_views,native,point_sources)
+    for view,plane in final_views:
         first_action=None
         for visibility in ('hidden','visible'):
             for index,path in enumerate(final_projections[view][visibility]):
@@ -533,6 +671,8 @@ def build_solid_plane_change_lesson(case):
                 identifier=f'final-solid-{view}-{visibility}-{index}'
                 target=canvas.line(identifier,xy,'solution',plane)
                 canvas.by_id[target]['line_type']=visibility
+                if canvas.by_id[target]['type']=='polyline':
+                    projection_sources[target]=deepcopy(final_projections[view]['source_paths'][visibility][index])
                 aid=canvas.action('draw-'+identifier,[target],[],'完成切后实体的'+VIEW_LABELS[view],
                                   '以实际保留实体的遮挡关系判定实线与虚线；原体参考轮廓退出。','solution',duration=1000,hold=250)
                 first_action=first_action or aid
@@ -543,6 +683,14 @@ def build_solid_plane_change_lesson(case):
     lesson['model3d']=_solid_model(case,overlay)
     metadata['construction_type']='solid_plane_change'
     metadata['parameters']={**_safe_parameters(case),'model_parameters':case.get('parameters',{}),'changes':case['plane_changes']}
+    # Adding W changes the scope: the base two-view/new-plane certificate must
+    # be replaced by an ordinary three-view contract for this appended work.
+    if lesson.get('projection_contract',{}).get('kind')=='geometric':
+        del lesson['projection_contract']
+    constrain_projection_lesson(lesson,
+        {'front':origin,'top':origin,'left':[side_x,origin[1]]},scale,
+        given_views=case['given_views'],view_aliases={'front':'V','top':'H','left':'left'},source_paths=projection_sources,
+        point_sources=point_sources)
     validate_lesson(lesson)
     checks.append(dict(name='同源实体 STEP 已回读核验',measured=lesson['model3d']['step_attachment']['verification_status'],
                        expected='passed',passed=lesson['model3d']['step_attachment']['verification_status']=='passed'))

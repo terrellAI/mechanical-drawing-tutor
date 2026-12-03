@@ -1,7 +1,7 @@
 {
-  "schema_version": 2,
-  "skill_version": "2026.12.02-projection.6",
-  "generated_at_utc": "2026-12-02T10:11:04+00:00",
+  "schema_version": 3,
+  "skill_version": "2026.12.02-projection.7",
+  "generated_at_utc": "2026-12-02T16:27:55+00:00",
   "max_file_bytes": 10000000,
   "file_size_rule": "bytes < 10000000",
   "max_project_bytes": 30000000,
@@ -33,8 +33,8 @@
   "files": {
     "projection_teaching_ch3_ch4.html": {
       "edition": "teaching",
-      "sha256": "ebb853a3c6c1f80fdae174dc7245ed3ee819e480191ae0f59d6580ba5389f1d2",
-      "bytes": 2196244,
+      "sha256": "c4d61e85da03b7ef1bcdaaf535c264082b993fe1eec524cabce23095f01d592b",
+      "bytes": 2315549,
       "case_count": 36,
       "local_case_count": 36,
       "catalog_case_count": 36,
@@ -43,8 +43,8 @@
     },
     "projection_test_cases_20.html": {
       "edition": "regression",
-      "sha256": "5f8c7391b39de5a338138af909ef9817292f28df3d891a5d82f11f5e6c55bdbf",
-      "bytes": 2899540,
+      "sha256": "8001a855153dd3ca983f645e89062c3ef607e591eb278817c6e0616315d4f607",
+      "bytes": 3195364,
       "case_count": 20,
       "local_case_count": 20,
       "catalog_case_count": 20,
@@ -53,13 +53,14 @@
     },
     "projection_textbook_cases_ch3_ch4.html": {
       "edition": "textbook",
-      "sha256": "ca13d9883c5c5b9dfe7998303e5b460d80b064ef586a3f0e8cc6dad5e9f48e26",
-      "bytes": 5833135,
+      "sha256": "60d3d5b9c1565629cdc15c8dc562d3b7a66cc20f10dce3378eaa94f714329cb0",
+      "bytes": 6337142,
       "case_count": 68,
       "local_case_count": 68,
       "catalog_case_count": 68,
       "part_index": 1,
       "part_count": 1
     }
-  }
+  },
+  "construction_contract_version": 1
 }

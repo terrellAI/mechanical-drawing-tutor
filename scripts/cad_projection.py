@@ -10,7 +10,7 @@ CadQuery/OCP is imported only when project_shape is called. The standard
 library drawing helpers can therefore be used without this optional stack.
 """
 
-from math import dist, hypot, isfinite
+from math import atan2, ceil, dist, floor, hypot, isfinite, pi
 from numbers import Real
 
 
@@ -90,7 +90,7 @@ def _segment_covered(first, last, visible_segments, tolerance):
     return False
 
 
-def _refine_curve_samples(curve, parameters, deflection, screen_axes):
+def _refine_curve_samples(curve, parameters, deflection, screen_axes, source_samples=None):
     """Check the actual curve between quasi-uniform samples before drawing.
 
     HLR can return trimmed/BSpline adaptors for which the initial sampler's
@@ -111,11 +111,17 @@ def _refine_curve_samples(curve, parameters, deflection, screen_axes):
         t=max(0.,min(1.,((value[0]-a[0])*dx+(value[1]-a[1])*dy)/squared)) if squared else 0.
         return hypot(value[0]-a[0]-t*dx,value[1]-a[1]-t*dy)
     values=[point(t) for t in parameters]
-    result=[values[0]]
+    result=[]
+    def append(parameter, projected):
+        result.append(projected)
+        if source_samples is not None:
+            value=curve.Value(parameter)
+            source_samples.append((parameter,(value.X(),value.Y(),value.Z())))
+    append(parameters[0],values[0])
     def interval(start,end,a,b,depth=0):
         probes=[point(start+(end-start)*fraction) for fraction in (.25,.5,.75)]
         if max(distance_to_chord(value,a,b) for value in probes)<=deflection:
-            result.append(b)
+            append(end,b)
             return
         if depth>=24 or len(result)>100000:
             raise RuntimeError('HLR curve sampling did not converge at the requested deflection')
@@ -127,7 +133,39 @@ def _refine_curve_samples(curve, parameters, deflection, screen_axes):
     return result
 
 
-def project_shape(shape, view, deflection=0.1):
+def _conic_extrema_parameters(curve, curve_type, screen_axes, start, end):
+    """Keep exact coordinate limits, independently of the chord-error budget.
+
+    A sufficiently fine polygon can still lie strictly inside a circle at its
+    extreme depth. Orthographic transfer needs that actual coordinate to exist
+    on the finite drawing. For C + a*cos(t) + b*sin(t), each projected coordinate
+    has derivative zero at atan2(b, a) modulo pi. Preserve those parameters in
+    each real HLR interval; no screen-space extension or snapping is involved.
+    """
+    if curve_type not in ('circle', 'ellipse'):
+        return []
+    conic = curve.Circle() if curve_type == 'circle' else curve.Ellipse()
+    major = conic.Radius() if curve_type == 'circle' else conic.MajorRadius()
+    minor = conic.Radius() if curve_type == 'circle' else conic.MinorRadius()
+    position = conic.Position()
+    x_direction, y_direction = position.XDirection(), position.YDirection()
+    x_axis = (x_direction.X(), x_direction.Y(), x_direction.Z())
+    y_axis = (y_direction.X(), y_direction.Y(), y_direction.Z())
+    result = []
+    for axis in screen_axes:
+        a = major * sum(x*y for x,y in zip(x_axis, axis))
+        b = minor * sum(x*y for x,y in zip(y_axis, axis))
+        if hypot(a, b) <= _KERNEL_TOLERANCE:
+            continue
+        phase = atan2(b, a)
+        for k in range(ceil((start-phase)/pi), floor((end-phase)/pi)+1):
+            parameter = phase+k*pi
+            if start < parameter < end:
+                result.append(parameter)
+    return result
+
+
+def project_shape(shape, view, deflection=0.1, *, include_sources=False):
     """Return {'visible': [...], 'hidden': [...], 'bounds': (xmin,ymin,xmax,ymax)}.
 
     Each path is a list of (x,y) float tuples representing one HLR edge or
@@ -152,9 +190,17 @@ def project_shape(shape, view, deflection=0.1):
     Missing/broken optional imports and kernel projection/sampling failures
     raise RuntimeError. Bad values/geometry raise ValueError; a non-cq.Shape
     raises TypeError. This function does not modify the input solid.
+
+    With include_sources=True, source_paths contains visible/hidden records
+    aligned with every returned path and sample. Each record retains the
+    actual source HLR curve's 3D points, parameters, type and parameter range.
+    This is construction provenance, not a reconstruction from projected
+    pixels. The default return shape remains unchanged for existing callers.
     """
     if not isinstance(view, str) or view not in _VIEWS:
         raise ValueError("view must be front, top, left or iso")
+    if type(include_sources) is not bool:
+        raise ValueError("include_sources must be a boolean")
     if isinstance(deflection, bool) or not isinstance(deflection, Real):
         raise ValueError("deflection must be a finite real number")
     try:
@@ -212,6 +258,7 @@ def project_shape(shape, view, deflection=0.1):
 
         def sample_compounds(compounds):
             paths = []
+            source_records = []
             for compound in compounds:
                 if compound.IsNull():
                     continue
@@ -235,33 +282,56 @@ def project_shape(shape, view, deflection=0.1):
                         raise RuntimeError("could not sample an HLR curve")
                     parameters = [sampling.Parameter(index)
                                   for index in range(1, sampling.NbPoints() + 1)]
+                    curve_type=edge.geomType().lower()
+                    parameters=sorted(set(parameters+_conic_extrema_parameters(
+                        curve,curve_type,(screen_x,screen_y),start,end)))
                     # A short curved visibility interval may meet the drawing
                     # deflection with one chord. Keep its actual curvature so
                     # partial input/answer matching never mistakes it for an
                     # independent straight edge. These are real curve points.
                     if curve.GetType()!=GeomAbs_Line and len(parameters)<9:
                         parameters=sorted(set(parameters+[start+(end-start)*i/8 for i in range(9)]))
-                    path = _clean_path(_refine_curve_samples(curve,parameters,min(requested,length/16),(screen_x,screen_y)),
-                                       tolerance)
-                    if path is not None:
+                    samples=[] if include_sources else None
+                    raw_path=_refine_curve_samples(curve,parameters,min(requested,length/16),
+                                                   (screen_x,screen_y),samples)
+                    path = _clean_path(raw_path,tolerance)
+                    if path is not None and not any(_same_path(path,other,tolerance) for other in paths):
                         paths.append(path)
-            return _unique_paths(paths, tolerance)
+                        if include_sources:
+                            # Apply exactly the numerical-repeat removal used
+                            # by _clean_path while keeping the genuine source
+                            # parameter associated with each retained sample.
+                            retained=[]
+                            for index,point in enumerate(raw_path):
+                                if not retained or dist(point,raw_path[retained[-1]])>tolerance:
+                                    retained.append(index)
+                            source_records.append(dict(
+                                points=[samples[index][1] for index in retained],
+                                parameters=[samples[index][0] for index in retained],
+                                curve_type=curve_type,parameter_range=[start,end]))
+            return paths,source_records
 
         kinds=(HLRBRep_TypeOfResultingEdge.HLRBRep_Sharp,HLRBRep_TypeOfResultingEdge.HLRBRep_OutLine)
-        visible = sample_compounds(tuple(converted.CompoundOfEdges(kind,True,True) for kind in kinds))
-        hidden = sample_compounds(tuple(converted.CompoundOfEdges(kind,False,True) for kind in kinds))
+        visible,visible_sources = sample_compounds(tuple(converted.CompoundOfEdges(kind,True,True) for kind in kinds))
+        hidden,hidden_sources = sample_compounds(tuple(converted.CompoundOfEdges(kind,False,True) for kind in kinds))
     except Exception as error:
         raise RuntimeError(f"CAD hidden-line projection failed: {error}") from error
 
     visible_segments = [(first, last) for path in visible
                         for first, last in zip(path, path[1:])]
-    hidden = [path for path in hidden
+    retained_hidden = [index for index,path in enumerate(hidden)
               if not any(_same_path(path, other, tolerance) for other in visible)
               and not all(_segment_covered(first, last, visible_segments, tolerance)
                           for first, last in zip(path, path[1:]))]
+    hidden = [hidden[index] for index in retained_hidden]
+    if include_sources:
+        hidden_sources = [hidden_sources[index] for index in retained_hidden]
     points = [point for path in visible + hidden for point in path]
     if not points:
         raise ValueError("projection contains no nonzero drawable edges")
     xs, ys = zip(*points)
-    return {"visible": visible, "hidden": hidden,
-            "bounds": (min(xs), min(ys), max(xs), max(ys))}
+    result = {"visible": visible, "hidden": hidden,
+              "bounds": (min(xs), min(ys), max(xs), max(ys))}
+    if include_sources:
+        result["source_paths"]={"visible":visible_sources,"hidden":hidden_sources}
+    return result

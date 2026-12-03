@@ -22,6 +22,7 @@ from projection_geometry import project_point, miter_route
 from interactive_lesson import write_lesson, validate_lesson
 from course_packaging import read_course_payload, write_course_bundle, validation_report
 from size_budget import validate_planned_writes
+from projection_constraints import constrain_projection_lesson
 
 ROOT = Path(__file__).resolve().parent.parent
 BLACK, BLUE, ORANGE = '#18212b', '#1678b9', '#c88122'
@@ -83,7 +84,7 @@ def _projected_edge_parameter(a,b,c,d):
     return t if -1e-9<=q<=1+1e-9 and 1e-9<t<1-1e-9 else None
 
 
-def _visible_paths(path,view,faces):
+def _visible_paths(path,view,faces,*,include_sources=False):
     """Split at actual plane crossings and finite projected polygon boundaries."""
     result=[]
     for a,b in zip(path,path[1:]):
@@ -106,11 +107,13 @@ def _visible_paths(path,view,faces):
             kind='hidden' if _occluded(_add(a,_mul(d,(lo+hi)/2)),view,faces) else 'visible'
             if result and result[-1][0]==kind and math.dist(result[-1][1][-1],pts[0])<1e-8:
                 result[-1][1].append(pts[1])
-            else:result.append([kind,pts])
+                if include_sources:result[-1][2].append(end)
+            else:
+                result.append([kind,pts,[start,end]] if include_sources else [kind,pts])
     return result
 
 
-def _primitive_projections(geometry):
+def _primitive_projections(geometry,*,include_sources=False):
     lines=list(geometry.get('lines',[]))
     faces=geometry.get('faces',[])
     for face in faces:
@@ -125,13 +128,18 @@ def _primitive_projections(geometry):
     result={}
     for view in (*VIEWS,'iso'):
         paths={'visible':[],'hidden':[]}
+        sources={'visible':[],'hidden':[]}
         seen={}
         for line in lines:
-            for kind,path in _visible_paths(line['points'],view,faces):
+            for kind,path,world in _visible_paths(line['points'],view,faces,include_sources=True):
                 key=tuple(tuple(round(v,7) for v in p) for p in path)
                 key=min(key,tuple(reversed(key)))
-                if key not in seen or kind=='visible':seen[key]=(kind,path)
-        for kind,path in seen.values():paths[kind].append(path)
+                if key not in seen or kind=='visible':
+                    curve_type='circle' if line['id']=='circle-boundary' else 'line' if len(line['points'])==2 else 'polyline'
+                    seen[key]=(kind,path,dict(points=world,curve_type=curve_type,source_id=line['id']))
+        for kind,path,source in seen.values():
+            paths[kind].append(path);sources[kind].append(source)
+        if include_sources:paths['source_paths']=sources
         result[view]=paths
     return result
 
@@ -259,7 +267,7 @@ def build_teaching_lesson(spec):
             geometry=build_solid_case(spec['recipe'])
         shape=geometry['shape']
         source_mode=geometry.get('source_mode','dimensioned')
-        projections={v:project_shape(shape,v,deflection=.12) for v in (*VIEWS,'iso')}
+        projections={v:project_shape(shape,v,deflection=.12,include_sources=True) for v in (*VIEWS,'iso')}
         model=mesh_from_shape(shape,deflection=.18)
         model['source_mode']=source_mode;model['label']=spec['title'].split(' · ')[-1]
         # Preserve exact same-BRep STEP identity for each complete solid lesson.
@@ -274,24 +282,22 @@ def build_teaching_lesson(spec):
     else:
         from projection_primitive_cases import build_primitive_case
         geometry=build_primitive_case(spec['recipe']);shape=None
-        projections=_primitive_projections(geometry);model=None
+        projections=_primitive_projections(geometry,include_sources=True);model=None
     points={str(k):list(v) for k,v in geometry['points'].items()}
-    # Keep a readable set of construction anchors; all source points were already
-    # checked by the geometry factory and the complete BRep supplies every curve.
+    # Preferred names organize the narrative only. The shared construction
+    # planner separately requires support for every actual answer path, including
+    # unnamed HLR visibility endpoints and characteristic points on curves.
     preferred=geometry.get('selected_point_names')
     if preferred:
         if any(name not in points for name in preferred):raise ValueError('Unknown preferred construction point')
         points={name:points[name] for name in preferred}
-    point_limit=12 if spec.get('family') in ('textbook_complex','skill_complex') else 8
-    if spec['kind']=='solid' and len(points)>point_limit:
-        names=list(points)
-        selected=[names[round(i*(len(names)-1)/(point_limit-1))] for i in range(point_limit)]
-        points={name:points[name] for name in dict.fromkeys(selected)}
     if not points:raise ValueError('Each teaching case needs actual source points')
     scale,origins,low,high=_scene_layout(points,shape)
     def page(p,v):return list(project_point(p,v,origins[v],scale))
     def native(p,v):return [origins[v][0]+scale*p[0],origins[v][1]-scale*p[1]]
     elements=[];actions=[];steps=[];occupied={v:[] for v in (*VIEWS,'iso')}
+    construction_sources={}
+    construction_points={}
     stage=0
     def add(e):elements.append(e);return e['id']
     def label_at(p,text,v):
@@ -332,6 +338,7 @@ def build_teaching_lesson(spec):
             # A given projection point remains part of the drawing when helpers
             # are hidden, including a whole line that collapses to one point.
             point_id=add(_point_element(f'{v}-anchor-{group_index}',xy,'solution' if delayed else 'given',v,1 if delayed else 0))
+            construction_points[point_id]=deepcopy(points[names[0]])
             title=names[0]+('（'+','.join(names[1:])+'）' if len(names)>1 else '')
             label_id=add(_text_element(f'{v}-anchor-label-{group_index}',label_at(xy,title,v),title,
                                       'solution' if delayed else 'construction',v,1 if delayed else 0,size=21,color=BLACK if delayed else BLUE))
@@ -405,15 +412,11 @@ def build_teaching_lesson(spec):
         q=[l[0],t[1]]
         sources=[source_ids[(name,'front')],source_ids[(name,'top')]]
         steps.append(dict(id='locate-'+name,title='定位 '+name,description='同一点的高度和深度分别传递。',stage=stage,disclosure='construction'))
-        routes=[('height',[f,l],'从主视水平传高度','主视与左视保留同一高度 z。'),
-                ('depth',[t,q],'从俯视传深度','从俯投影水平到达45°转向线。'),
-                ('turn',[q,l],'转向后传到左视','转向只传递深度 y，与已画出的等高线相交。')]
-        for suffix,path,title,desc in routes:
-            if math.dist(*path)<1e-8:continue
-            target=add(_line_element(name+'-'+suffix,path,'construction','guide',stage))
-            duration=min(3600,max(1000,round(math.dist(*path)*2.3)))
-            action('draw-'+name+'-'+suffix,'draw',[target],sources,title+' · '+name,desc,duration=duration)
+        # The common planner inserts and certifies the guide/turn/intersection
+        # actions immediately before this mark. Keeping a second manual route
+        # here would draw the same projection lines twice.
         pt=add(_point_element('left-anchor-'+name,l,'construction','left',stage))
+        construction_points[pt]=deepcopy(p)
         targets=[pt]
         group=left_label_groups[tuple(round(v,7) for v in l)]
         if name==group[-1]:
@@ -457,6 +460,7 @@ def build_teaching_lesson(spec):
             length=sum(math.dist(a,b) for a,b in zip(pts,pts[1:]))
             if length<1e-8:continue
             target=add(_line_element('left-'+kind+'-'+str(i),pts,'solution','left',stage,kind=kind))
+            construction_sources[target]=deepcopy(projections['left']['source_paths'][kind][i])
             action('draw-left-'+kind+'-'+str(i),'draw',[target],path_sources(pts),
                    '连接'+('隐藏线' if kind=='hidden' else '可见线'),
                    '按真实空间邻接和当前视向的遮挡关系连线；投影交叉不自动新增顶点。',
@@ -466,6 +470,7 @@ def build_teaching_lesson(spec):
     for name,p in points.items():projected_left.setdefault(tuple(round(v,7) for v in page(p,'left')),[]).append(name)
     for i,(xy,names) in enumerate(projected_left.items()):
         target=add(_point_element('left-result-point-'+str(i),xy,'solution','left',stage))
+        construction_points[target]=deepcopy(points[names[0]])
         action('mark-left-result-'+str(i),'mark',[target],[located[list(points).index(names[0])]],
                '保留已确定的投影点','重合端点使用同一投影位置；辅助线关闭后投影点仍保留。','solution')
     for i,path in enumerate(geometry.get('centerlines',[])):
@@ -511,6 +516,8 @@ def build_teaching_lesson(spec):
                 initial_stage=0,auxiliary_visible=True,
                 note='沿用现有坐标与视向：x向右、y向后、z向上。'+source_note+source_reference,
                 teaching_metadata=dict(parameters=deepcopy(geometry.get('parameters',{})),notes=deepcopy(notes)))
+    constrain_projection_lesson(lesson,origins,scale,given_views=('front','top'),
+                                source_paths=construction_sources,point_sources=construction_points)
     validate_lesson(lesson)
     checks.append(_check('非退化逐笔路径',len(actions),'每个 draw 的路径长度 > 0',all(
         a['kind']!='draw' or any(e['id'] in a['targets'] and sum(math.dist(x,y) for x,y in zip(e['points'],e['points'][1:]))>1e-8
@@ -540,7 +547,8 @@ def write_course(specs,out_path,edition='teaching'):
     payload=dict(edition=edition,title='第3—4章 · 基本投影原理' if edition=='teaching' else '复杂模型 · 20个可选测试案例',
                  subtitle='从空间点、直线和平面，到立体的截交与相贯。' if edition=='teaching' else '教材复杂截交、相贯结构与 Skill 复杂模型：逐笔补图、显隐核验、同源三维和使用示例。',
                  source=dict(title='《机械制图》第7版 · 何铭新、钱可强、徐祖茂主编' if edition=='teaching' else '《机械制图》第7版第3—4章规则与结构、mechanical-drawing-tutor 原例及明确标注的结构变体',
-                             printed_pages=[67,175] if edition=='teaching' else []),cases=cases)
+                             printed_pages=[67,175] if edition=='teaching' else []),cases=cases,
+                 packaging={'construction_contract_version':1})
     if edition=='textbook':
         numbers=[c['example_number'] for c in cases if c.get('example_number')]
         payload.update(title='第3—4章 · 完整解答与方法测试',

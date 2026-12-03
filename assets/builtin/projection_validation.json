@@ -14,18 +14,18 @@
     {
       "file": "projection_teaching_ch3_ch4.html",
       "edition": "teaching",
-      "bytes": 2196244,
-      "sha256": "ebb853a3c6c1f80fdae174dc7245ed3ee819e480191ae0f59d6580ba5389f1d2",
+      "bytes": 2315549,
+      "sha256": "c4d61e85da03b7ef1bcdaaf535c264082b993fe1eec524cabce23095f01d592b",
       "case_count": 36,
       "catalog_case_count": 36,
-      "check_count": 674,
+      "check_count": 702,
       "all_checks_passed": true
     },
     {
       "file": "projection_test_cases_20.html",
       "edition": "regression",
-      "bytes": 2899540,
-      "sha256": "5f8c7391b39de5a338138af909ef9817292f28df3d891a5d82f11f5e6c55bdbf",
+      "bytes": 3195364,
+      "sha256": "8001a855153dd3ca983f645e89062c3ef607e591eb278817c6e0616315d4f607",
       "case_count": 20,
       "catalog_case_count": 20,
       "check_count": 601,
@@ -34,8 +34,8 @@
     {
       "file": "projection_textbook_cases_ch3_ch4.html",
       "edition": "textbook",
-      "bytes": 5833135,
-      "sha256": "ca13d9883c5c5b9dfe7998303e5b460d80b064ef586a3f0e8cc6dad5e9f48e26",
+      "bytes": 6337142,
+      "sha256": "60d3d5b9c1565629cdc15c8dc562d3b7a66cc20f10dce3378eaa94f714329cb0",
       "case_count": 68,
       "catalog_case_count": 68,
       "check_count": 2338,
@@ -48,7 +48,7 @@
       "entry": "projection_teaching_ch3_ch4.html",
       "case_count": 36,
       "part_count": 1,
-      "check_count": 674
+      "check_count": 702
     },
     {
       "edition": "regression",

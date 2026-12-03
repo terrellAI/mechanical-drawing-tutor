@@ -47,15 +47,16 @@ def _safe_json(value):
 
 
 class _CourseParser(HTMLParser):
-    def __init__(self):
+    def __init__(self, element_id='course-data'):
         super().__init__()
+        self.element_id = element_id
         self.capture = False
         self.blocks = []
         self.closed = 0
 
     def handle_starttag(self, tag, attrs):
         if tag == "script":
-            self.capture = dict(attrs).get("id") == "course-data"
+            self.capture = dict(attrs).get("id") == self.element_id
             if self.capture:
                 self.blocks.append([])
 
@@ -92,6 +93,39 @@ def _catalog(payload):
     return [{k: v for k, v in case.items() if k != "document"} for case in payload["cases"]]
 
 
+def _construction_version(payload):
+    """A declared contract cannot be disabled by an unknown/false version."""
+    packaging = payload.get('packaging', {})
+    if not isinstance(packaging, dict):
+        raise ValueError('Course packaging must be an object')
+    if 'construction_contract_version' not in packaging:
+        return None
+    version = packaging['construction_contract_version']
+    if type(version) is not int or version != 1:
+        raise ValueError('Unsupported construction_contract_version')
+    return version
+
+
+def _validate_document_contract(document, *, required=False):
+    """Validate original lesson bytes before compression, writes or repacking."""
+    parser = _CourseParser('lesson-data')
+    parser.feed(document)
+    parser.close()
+    if not parser.blocks and not required:
+        return
+    if len(parser.blocks) != 1 or parser.closed != 1:
+        raise ValueError('A construction contract requires exactly one complete lesson-data block')
+    lesson = json.loads(''.join(parser.blocks[0]))
+    if not isinstance(lesson, dict):
+        raise ValueError('A construction contract requires an object lesson-data payload')
+    if required or 'projection_contract' in lesson:
+        try:
+            from .projection_constraints import validate_projection_contract
+        except ImportError:
+            from projection_constraints import validate_projection_contract
+        validate_projection_contract(lesson, require=required)
+
+
 def read_course_bundle(entry_path):
     """Reassemble local volumes, rejecting missing, duplicate or mismatched data."""
     entry_path = Path(entry_path)
@@ -103,6 +137,7 @@ def read_course_bundle(entry_path):
         return first
     if not isinstance(packaging, dict) or packaging.get("schema_version") != 1:
         raise ValueError("Unsupported course packaging")
+    construction_version = _construction_version(first)
     parts = packaging.get("parts")
     if (not isinstance(parts, list) or not parts
             or packaging.get("entry") != entry_path.name
@@ -136,7 +171,8 @@ def read_course_bundle(entry_path):
                 or info.get("parts") != parts or info.get("entry") != entry_path.name
                 or info.get("current") != part["file"] or info.get("part_index") != index
                 or info.get("part_count") != len(parts) or info.get("schema_version") != 1
-                or info.get("max_file_bytes") != MAX_FILE_BYTES):
+                or info.get("max_file_bytes") != MAX_FILE_BYTES
+                or _construction_version(current) != construction_version):
             raise ValueError("Mismatched volume catalog: " + part["file"])
         local_ids = set(part["case_ids"])
         for case in current["cases"]:
@@ -154,6 +190,8 @@ def read_course_bundle(entry_path):
             elif "document" in case:
                 raise ValueError("Remote case must not duplicate its lesson: " + case["id"])
     assembled = {k: deepcopy(v) for k, v in first.items() if k not in ("cases", "packaging")}
+    if construction_version is not None:
+        assembled['packaging'] = dict(construction_contract_version=construction_version)
     assembled["cases"] = []
     for case_id in ids:
         case = records[case_id]
@@ -170,12 +208,17 @@ def _validate_complete_payload(payload):
     cases = payload.get("cases") if isinstance(payload, dict) else None
     if not isinstance(cases, list) or not cases:
         raise ValueError("A course must contain at least one complete case")
+    require_contract = _construction_version(payload) is not None
     ids = set()
     for case in cases:
         if not isinstance(case, dict) or not isinstance(case.get("id"), str) or not case["id"] or case["id"] in ids:
             raise ValueError("Course IDs must be unique nonempty strings")
         if not isinstance(case.get("document"), str) or not case["document"].strip():
             raise ValueError("Missing embedded lesson: " + case["id"])
+        try:
+            _validate_document_contract(case['document'], required=require_contract)
+        except ValueError as error:
+            raise ValueError('Lesson ' + case['id'] + ': ' + str(error)) from error
         ids.add(case["id"])
 
 
@@ -214,6 +257,9 @@ def _volume_payload(payload, parts, index, encoded, include_documents=True):
     result["packaging"] = dict(schema_version=1, entry=parts[0]["file"], current=current["file"],
                                part_index=index + 1, part_count=len(parts), max_file_bytes=MAX_FILE_BYTES,
                                parts=parts)
+    construction_version = _construction_version(payload)
+    if construction_version is not None:
+        result['packaging']['construction_contract_version'] = construction_version
     result["cases"] = []
     for source in payload["cases"]:
         case = {k: v for k, v in source.items() if k not in ("document", "part_file", *ENCODING_FIELDS)}
@@ -404,7 +450,8 @@ def _planned_validation_report(plans):
             if len(raw) >= MAX_FILE_BYTES or any(check.get("passed") is not True for check in checks):
                 raise ValueError("Course validation failed: " + name)
             for case in local:
-                decode_case_document(case)
+                document = decode_case_document(case)
+                _validate_document_contract(document, required=_construction_version(data) is not None)
             report["outputs"].append(dict(file=name, edition=first["edition"], bytes=len(raw),
                                           sha256=hashlib.sha256(raw).hexdigest(), case_count=len(local),
                                           catalog_case_count=len(data["cases"]), check_count=len(checks),

@@ -130,6 +130,8 @@ python -S scripts/size_budget.py --root . --json
 
 ## 核验重点
 
+当前内置课程必须声明 `construction_contract_version=1`，每个完整案例都含可重验的 `projection_contract`。校验依据实际图元和时间轴，规则见 [projection-construction-contract.md](projection-construction-contract.md)。已给轮廓的必要取点在原轮廓退出前完成；曲线采样保留解析极值与同源三维参数，不通过放宽误差解决缺少坐标来源的问题。
+
 1. 三个完整课程HTML的目录数量分别为36、20、68，全部124例无遗漏或重复。教材包含40个编号题、另列28组补充方法。每文件严格小于10,000,000字节，安装/发布目录全部交付文件合计不超过30,000,000字节；文件清单、字节数和SHA-256均与实际文件一致，解压后的原文档SHA-256也须逐例相等。
 2. 直线投影积聚时显示点；平面积聚时显示线，不能输出零长 draw 或把积聚画成有面积多边形。
 3. 同一物点在各视图保持对应；三视图统一比例，主俯 x 对正、主侧 z 对平，深度转向残差通过。
@@ -144,6 +146,7 @@ python -S scripts/size_budget.py --root . --json
 python -m unittest discover -s scripts -p 'test_*.py'
 node scripts/test_projection_primitives.js
 node scripts/test_interactive_player.js
+node scripts/test_projection_contract_player.js
 node scripts/test_cad_viewer.js
 python -S scripts/builtin_projection.py --verify
 python -S scripts/size_budget.py --root . --json

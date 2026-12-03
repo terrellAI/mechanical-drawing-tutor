@@ -510,6 +510,9 @@ def build_plane_change_lesson(spec, points, changes, segments, *, faces=(), chec
                   teaching_metadata=dict(construction_type='plane_change', source_pages=spec['source_pages'],
                                            page_scale=scale, page_origin=origin, plane_changes=metadata_changes,
                                            parameters=dict(points=deepcopy(points), changes=changes), notes=list(notes)))
+    lesson['projection_contract']=dict(version=1,kind='geometric',
+        reason='Actual new-plane construction uses its own axes, perpendicular projections and signed distances; no ordinary third view is requested.',
+        points=[],strokes=[])
     validate_lesson(lesson)
     if not all(c['passed'] for c in all_checks):
         raise ValueError('Plane-change lesson contains a failed geometric check')
