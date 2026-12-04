@@ -16,10 +16,12 @@ import re
 import tempfile
 
 try:
+    from .html_style import validate_html
     from .lesson_codec import ENCODING_FIELDS, decode_case_document, decoded_case, encode_case_document
     from .size_budget import MAX_PROJECT_BYTES, validate_planned_writes
     from .portable_resources import read_resource_bytes
 except ImportError:
+    from html_style import validate_html
     from lesson_codec import ENCODING_FIELDS, decode_case_document, decoded_case, encode_case_document
     from size_budget import MAX_PROJECT_BYTES, validate_planned_writes
     from portable_resources import read_resource_bytes
@@ -118,6 +120,13 @@ def _validate_document_contract(document, *, required=False):
     lesson = json.loads(''.join(parser.blocks[0]))
     if not isinstance(lesson, dict):
         raise ValueError('A construction contract requires an object lesson-data payload')
+    if 'dimension_contract' in lesson or any(a.get('kind')=='dimension' for a in lesson.get('timeline',{}).get('actions',[])):
+        if 'dimension_contract' not in lesson:raise ValueError('Missing dimension playback contract')
+        try:
+            from .dimension_playback import validate_dimension_steps
+        except ImportError:
+            from dimension_playback import validate_dimension_steps
+        validate_dimension_steps(lesson)
     if required or 'projection_contract' in lesson:
         try:
             from .projection_constraints import validate_projection_contract
@@ -298,7 +307,12 @@ def render_course_volumes(payload, entry_name, template=None, target_bytes=TARGE
         raise ValueError("The course template must contain exactly one data marker")
     render = lambda value: template.replace("__COURSE_DATA__", _safe_json(value)).encode("utf-8")
     cases, edition = payload["cases"], payload.get("edition", "teaching")
-    encoded = {case["id"]: encode_case_document(case["document"], case["id"]) for case in cases}
+    # Validate even externally supplied shells and documents before packaging.
+    validate_html(template, "course")
+    encoded = {}
+    for case in cases:
+        encoded[case["id"]] = encode_case_document(case["document"], case["id"])
+        validate_html(case["document"], "lesson")
     one_part = _parts_for([cases], entry_name, edition)
     whole = render(_volume_payload(payload, one_part, 0, encoded))
     if len(whole) <= target_bytes:

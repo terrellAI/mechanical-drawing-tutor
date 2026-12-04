@@ -14,13 +14,13 @@ from test_builtin_projection import (
 )
 
 
-TEMPLATE = '<!doctype html><script id="course-data" type="application/json">__COURSE_DATA__</script>'
+from test_course_packaging import TEMPLATE, styled_fixture
 
 
 def course_with_lesson(lesson, *, required=True):
     course = dict(edition='teaching', title='约束课程', cases=[
         dict(id='translated-segment', title='移动后的投影线段',
-             document=embedded_document('lesson-data', lesson))])
+             document=styled_fixture('lesson',embedded_document('lesson-data', lesson)))])
     if required:
         course['packaging'] = dict(construction_contract_version=1)
     return course

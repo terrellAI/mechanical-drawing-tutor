@@ -1,0 +1,367 @@
+{
+  "nodes": {
+    "coordinates": {
+      "label": "空间坐标与正投影",
+      "requires": [],
+      "implementation": "projection_geometry:project_point",
+      "test": "test_geometry.py",
+      "source": "投影法、点线面"
+    },
+    "transfer": {
+      "label": "长对正、高平齐、宽相等与45°传宽",
+      "requires": [
+        "coordinates"
+      ],
+      "implementation": "projection_constraints:constrain_projection_lesson",
+      "test": "test_projection_constraint_adversarial.py",
+      "source": "三投影面体系"
+    },
+    "construction": {
+      "label": "逐笔来源、先定位后连线",
+      "requires": [
+        "transfer",
+        "projection-guides"
+      ],
+      "implementation": "projection_constraints:validate_projection_contract",
+      "test": "test_projection_constraints.py",
+      "source": "投影作图约束"
+    },
+    "curves": {
+      "label": "有限曲线、极点及支撑点",
+      "requires": [
+        "coordinates"
+      ],
+      "implementation": "projection_constraints:required_support_indices",
+      "test": "test_projection_curve_sampling.py",
+      "source": "曲线投影"
+    },
+    "plane-change": {
+      "label": "换面求实长、真形或积聚投影",
+      "requires": [
+        "coordinates",
+        "projection-guides"
+      ],
+      "implementation": "projection_plane_change:change_plane",
+      "test": "test_projection_plane_change.py",
+      "source": "换面法"
+    },
+    "rotation": {
+      "label": "旋转求实形",
+      "requires": [
+        "coordinates",
+        "projection-guides"
+      ],
+      "implementation": "projection_primitive_cases:_rotation",
+      "test": "test_projection_primitive_cases.py",
+      "source": "旋转法"
+    },
+    "intersection": {
+      "label": "截交、相贯与可见交线",
+      "requires": [
+        "curves"
+      ],
+      "implementation": "cad_projection:project_shape",
+      "test": "test_cad_projection.py",
+      "source": "立体的表面交线"
+    },
+    "primitive": {
+      "label": "点线面空间模型",
+      "requires": [
+        "coordinates"
+      ],
+      "implementation": "mesh_export:validate_primitives_model",
+      "test": "test_projection_primitives.py",
+      "source": "点、直线与平面"
+    },
+    "primitives-visible": {
+      "label": "点线面遮挡判别",
+      "requires": [
+        "primitive",
+        "curves"
+      ],
+      "implementation": "projection_teaching:_visible_paths",
+      "test": "test_projection_teaching.py",
+      "source": "重影点与遮挡"
+    },
+    "solid-visible": {
+      "label": "实体特征线、相切与显隐",
+      "requires": [
+        "curves"
+      ],
+      "implementation": "cad_projection:project_shape",
+      "test": "test_cad_projection.py",
+      "source": "基本体、组合体"
+    },
+    "feature-model": {
+      "label": "按特征建立三维实体",
+      "requires": [],
+      "implementation": "ch56_projection:build_shape",
+      "test": "test_problem_rules.py",
+      "source": "形体分析"
+    },
+    "shape-analysis": {
+      "label": "区分基本体和复杂组合体",
+      "requires": [],
+      "implementation": "drawing_capabilities:complex_family",
+      "test": "test_problem_rules.py",
+      "source": "形体分析"
+    },
+    "orthographic": {
+      "label": "三视图与缺线补全",
+      "requires": [
+        "construction"
+      ],
+      "implementation": "ch56_projection:orthographic_lesson",
+      "test": "test_projection_constraints.py",
+      "source": "三视图、读图与补图"
+    },
+    "axon": {
+      "label": "轴向系数与基于支撑点的轴测作图",
+      "requires": [
+        "coordinates",
+        "curves",
+        "projection-guides"
+      ],
+      "implementation": "ch56_catalog:cartesian",
+      "test": "test_problem_rules.py",
+      "source": "正等测、斜二测"
+    },
+    "multiple": {
+      "label": "已知视图回投及多解判别",
+      "requires": [
+        "orthographic"
+      ],
+      "implementation": "drawing_section_tests:ambiguity",
+      "test": "test_problem_rules.py",
+      "source": "形体构思"
+    },
+    "datum": {
+      "label": "选定功能基准和辅助基准",
+      "requires": [
+        "shape-analysis"
+      ],
+      "implementation": "dimension_reasoning:validate_scheme",
+      "test": "test_problem_rules.py",
+      "source": "§5-4"
+    },
+    "form": {
+      "label": "定形、孔组数量及半径直径",
+      "requires": [
+        "datum"
+      ],
+      "implementation": "ch56_dimensions:caliper",
+      "test": "test_problem_rules.py",
+      "source": "§5-4 图5-22、5-25"
+    },
+    "locate": {
+      "label": "特征内部及形体之间定位",
+      "requires": [
+        "datum"
+      ],
+      "implementation": "dimension_reasoning:validate_scheme",
+      "test": "test_problem_rules.py",
+      "source": "§5-4 图5-23、5-25"
+    },
+    "overall": {
+      "label": "总体尺寸、派生量和参考尺寸",
+      "requires": [
+        "form",
+        "locate"
+      ],
+      "implementation": "dimension_reasoning:validate_scheme",
+      "test": "test_problem_rules.py",
+      "source": "§5-4 图5-24至5-26"
+    },
+    "layout": {
+      "label": "特征视图、相对集中、内小外大",
+      "requires": [
+        "form",
+        "locate"
+      ],
+      "implementation": "ch56_dimensions:validate_sheet",
+      "test": "test_problem_rules.py",
+      "source": "§5-4 图5-25"
+    },
+    "dimension-audit": {
+      "label": "标注后回查实体与尺寸链",
+      "requires": [
+        "overall",
+        "layout"
+      ],
+      "implementation": "ch56_dimensions:validate_sheet",
+      "test": "test_problem_rules.py",
+      "source": "§5-4 图5-26d"
+    },
+    "model-stages": {
+      "label": "草图、拉伸、布尔运算、特征回放",
+      "requires": [
+        "feature-model"
+      ],
+      "implementation": "ch56_model:bracket_stages",
+      "test": "test_problem_rules.py",
+      "source": "AutoCAD 三维建模"
+    },
+    "model-views": {
+      "label": "同一实体工步生成三视图",
+      "requires": [
+        "model-stages",
+        "solid-visible",
+        "coordinates"
+      ],
+      "implementation": "ch56_model:pack_models",
+      "test": "test_problem_rules.py",
+      "source": "AutoCAD 投射三视图"
+    },
+    "step": {
+      "label": "STEP实体导出和回读",
+      "requires": [],
+      "implementation": "step_export:export_step",
+      "test": "test_step_export.py",
+      "source": "CAD 交换"
+    },
+    "mesh": {
+      "label": "三维线框、着色与旋转",
+      "requires": [],
+      "implementation": "mesh_export:mesh_from_shape",
+      "test": "test_mesh_export.py",
+      "source": "三维表达"
+    },
+    "paper": {
+      "label": "四视图同源排图",
+      "requires": [
+        "coordinates"
+      ],
+      "implementation": "four_view_sheet",
+      "test": "test_four_view_sheet.py",
+      "source": "视图配置"
+    },
+    "no-raster": {
+      "label": "几何驱动、独立回算与参数反例",
+      "requires": [],
+      "implementation": "ch56_projection:validate_variants",
+      "test": "test_problem_rules.py",
+      "source": "全局生成约束"
+    },
+    "html": {
+      "label": "继承内置离线课件风格",
+      "requires": [
+        "no-raster"
+      ],
+      "implementation": "html_style:validate_html",
+      "test": "test_html_style.py",
+      "source": "交互课件"
+    },
+    "budget": {
+      "label": "单文件和项目体积检查",
+      "requires": [
+        "html"
+      ],
+      "implementation": "size_budget:check_project_budget",
+      "test": "test_size_budget.py",
+      "source": "离线分发"
+    },
+    "delivery": {
+      "label": "课件安装、离线资源与发布",
+      "requires": [
+        "budget"
+      ],
+      "implementation": "portable_resources:read_resource_bytes",
+      "test": "test_portable_resources.py",
+      "source": "安装与资源恢复"
+    },
+    "complex-scope": {
+      "label": "复杂组合体测试准入",
+      "requires": [
+        "shape-analysis"
+      ],
+      "implementation": "drawing_capabilities:complex_family",
+      "test": "test_problem_rules.py",
+      "source": "跨章节测试范围"
+    },
+    "projection-guides": {
+      "label": "投影辅助线的几何来源、逐笔累积与无遮挡",
+      "requires": [
+        "coordinates"
+      ],
+      "implementation": "projection_guides:validate_auxiliary_guides",
+      "test": "test_projection_guides.py",
+      "source": "第3—4章内置投影过程与 references/projection-construction-contract.md"
+    },
+    "three-from-axon": {
+      "label": "由轴测实体连续生成三个正投影视图",
+      "requires": [
+        "orthographic",
+        "solid-visible"
+      ],
+      "implementation": "composite_workflow:compile_lesson",
+      "test": "test_teaching_sequence.py",
+      "source": "轴测单图；以三个细虚线包围框定位，框线保持到最终成图。逐视向先画孔中心线，每笔收起临时辅助线。"
+    },
+    "complete-from-two": {
+      "label": "由两张已知正投影逐笔补视图",
+      "requires": [
+        "orthographic",
+        "solid-visible"
+      ],
+      "implementation": "composite_workflow:compile_lesson",
+      "test": "test_teaching_sequence.py",
+      "source": "已知视图的两对实体极限确定候选包围框；先中心线后轮廓，深度经 45° 折转传递。"
+    }
+  },
+  "goals": {
+    "complete": [
+      "orthographic"
+    ],
+    "axonometric": [
+      "axon"
+    ],
+    "construct": [
+      "feature-model"
+    ],
+    "alternatives": [
+      "multiple"
+    ],
+    "true-shape": [
+      "plane-change"
+    ],
+    "rotate": [
+      "rotation"
+    ],
+    "intersect": [
+      "intersection"
+    ],
+    "modeling": [
+      "model-views"
+    ],
+    "export-step": [
+      "step"
+    ],
+    "view-model": [
+      "mesh"
+    ],
+    "sheet": [
+      "paper"
+    ],
+    "html": [
+      "html"
+    ],
+    "distribute": [
+      "delivery"
+    ],
+    "complex-regression": [
+      "complex-scope",
+      "orthographic"
+    ]
+  },
+  "legacy": {
+    "P1": "construction",
+    "P2": "shape-analysis",
+    "P3": "solid-visible",
+    "P4": "dimension-audit",
+    "P5": "multiple",
+    "A1": "axon",
+    "A2": "curves",
+    "A3": "axon",
+    "M1": "model-views"
+  }
+}

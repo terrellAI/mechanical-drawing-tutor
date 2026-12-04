@@ -17,17 +17,21 @@ import re
 import tempfile
 
 try:
+    from .html_style import validate_html
     from . import render_scene
     from .mesh_export import validate_primitives_model, primitive_model_payload
     from .course_packaging import MAX_FILE_BYTES
     from .size_budget import validate_planned_writes
     from .projection_constraints import validate_projection_contract
+    from .projection_guides import validate_auxiliary_guides
 except ImportError:
+    from html_style import validate_html
     import render_scene
     from mesh_export import validate_primitives_model, primitive_model_payload
     from course_packaging import MAX_FILE_BYTES
     from size_budget import validate_planned_writes
     from projection_constraints import validate_projection_contract
+    from projection_guides import validate_auxiliary_guides
 
 
 VIEW_KEYS = frozenset(("front", "left", "right", "top", "bottom", "rear", "iso", "guide"))
@@ -44,7 +48,7 @@ ELEMENT_FIELDS = {
     "text": ("at", "text", "size", "rotation", "anchor", "bold"),
 }
 COMMON_FIELDS = ("id", "type", "layer", "stage", "view", "line_type", "color", "width", "opacity",
-                 "hide_after_action_id")
+                 "hide_after_action_id", "until_stroke")
 ACTION_FIELDS = ("id", "stage", "kind", "targets", "sources", "title", "description",
                  "duration_ms", "hold_ms", "disclosure")
 
@@ -111,8 +115,15 @@ def validate_lesson(lesson):
             raise ValueError("lesson.initial_stage exceeds the last stage")
     if "timeline" in lesson:
         _validate_timeline(lesson["timeline"], lesson["scene"])
+    if "dimension_contract" in lesson:
+        from dimension_playback import validate_dimension_steps
+        validate_dimension_steps(lesson)
+    elif any(a.get("kind")=="dimension" for a in lesson.get("timeline",{}).get("actions",[])):
+        raise ValueError("Missing dimension playback contract")
     if "projection_contract" in lesson:
         validate_projection_contract(lesson, require=True)
+    else:
+        validate_auxiliary_guides(lesson)
     timeline = lesson.get("timeline") or _compatibility_timeline(lesson["scene"])
     action_ids = {action["id"] for action in timeline["actions"]}
     for element in lesson["scene"]["elements"]:
@@ -218,7 +229,7 @@ def _validate_timeline(timeline, scene):
             raise ValueError("timeline actions must be ordered by nondecreasing stage")
         previous_stage = action["stage"]
         kind = action.get("kind")
-        if kind not in ("draw", "mark", "observe"):
+        if kind not in ("draw", "mark", "observe", "dimension", "layout"):
             raise ValueError(f"{label}.kind must be draw, mark, or observe")
         for key in ("title", "description"):
             _text(action.get(key), f"{label}.{key}", nonempty=key == "title")
@@ -309,6 +320,7 @@ def _overlaps(element, bounds):
 
 
 def _prepare_lesson(lesson, mode):
+    from copy import deepcopy
     allowed = render_scene.MODES[mode]
     original_timeline = lesson.get("timeline") or _compatibility_timeline(lesson["scene"])
     rejected_targets = {ref for action in original_timeline["actions"]
@@ -354,8 +366,11 @@ def _prepare_lesson(lesson, mode):
         "timeline": {"version": 1, "actions": actions},
         "note": lesson.get("note", ""), "auxiliary_visible": True,
     }
+    if mode == 'full' and 'drawing_workflow' in lesson:
+        payload['drawing_workflow']=deepcopy(lesson['drawing_workflow'])
+    if mode == 'full' and 'dimension_contract' in lesson:
+        payload['dimension_contract']=deepcopy(lesson['dimension_contract'])
     if mode == 'full' and 'projection_contract' in lesson:
-        from copy import deepcopy
         payload['projection_contract'] = deepcopy(lesson['projection_contract'])
     if mode in ("full","answer") and "model3d" in lesson:
         if lesson["model3d"].get("version") == 2:
@@ -386,6 +401,9 @@ def _safe_json(value):
 
 def write_lesson(lesson, out_path, mode="full", project_root=None):
     """Return the HTML path after an atomic write; excluded data never enters it."""
+    if ("dimension_contract" in lesson or any(a.get("kind")=="dimension" for a in lesson.get("timeline",{}).get("actions",[]))
+        or any(e.get("id","").startswith(("dim-ink-","size-")) for e in lesson.get("scene",{}).get("elements",[]))):
+        raise ValueError("当前版本只导出无尺寸标注的投影视图。")
     validate_lesson(lesson)
     if not isinstance(mode, str) or mode not in DISCLOSURES:
         raise ValueError("mode must be full, construction, answer, or exercise")
@@ -401,6 +419,7 @@ def write_lesson(lesson, out_path, mode="full", project_root=None):
         raise RuntimeError("interactive template must contain exactly one viewer marker")
     viewer=(template.parent/"cad-viewer.js").read_text(encoding="utf-8") if "model3d" in payload else ""
     html=html.replace(viewer_marker,viewer)
+    validate_html(html,"lesson")
     raw = html.encode("utf-8")
     size = len(raw)
     if size >= MAX_FILE_BYTES:

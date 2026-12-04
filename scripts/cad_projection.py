@@ -19,6 +19,8 @@ _VIEWS = {
     "top": ((0, 0, 1), (1, 0, 0)),
     "left": ((-1, 0, 0), (0, -1, 0)),
     "iso": ((1, -1, 1), (1, 1, 0)),
+    # Optical frame used for visibility in the book's half-depth cabinet view.
+    "cabinet_normal": ((-2**-.5/2, -1, 2**-.5/2), (1, -2**-.5/2, 0)),
 }
 _KERNEL_TOLERANCE = 1e-7
 _MIN_DEFLECTION = 1e-6

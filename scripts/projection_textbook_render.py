@@ -87,7 +87,7 @@ def build_primitive_textbook_lesson(case):
             method=case.get('point_methods',{}).get(name,{})
             source_ids=[ids[(v,n)] for n in method.get('depends_on',[]) for v in views if (v,n) in ids]
             if after:source_ids.extend(after)
-            aid=canvas.action('locate-'+name,targets,source_ids,'确定 '+name,
+            aid=canvas.action('locate-'+name+('-'+'-'.join(only_views) if only_views else ''),targets,source_ids,'确定 '+name,
                               description or method.get('description') or '用前一步的交点、垂足或比例关系确定这个点。',
                               'solution' if layer=='solution' else 'construction',duration=300,hold=650)
         primitive=dict(id='world-'+name,at=list(points[name]),label=name,role='construction' if layer=='construction' else 'object',
@@ -114,13 +114,44 @@ def build_primitive_textbook_lesson(case):
     binding={}
     projection_sources={}
     projection_point_sources={}
+    foot_transfers=[]
+    def transfer_feet(recipe, source_stroke, source_view, target_view):
+        located=[]
+        for foot in recipe['points']:
+            name=foot['name']
+            mark_point(name,'construction','由本视图中的垂直或积聚关系确定垂足。',[source_stroke],only_views=[source_view])
+            source=ids[source_view,name]
+            a=canvas.by_id[source]['at']
+            b=page(points[name],target_view)
+            if abs(a[0]-b[0])>1e-6:
+                raise ValueError('Paired views must share their length datum')
+            guide=canvas.line('project-'+name+'-'+target_view,[a,b],'construction','guide')
+            canvas.action('draw-'+guide,[guide],[source],'过垂足向对应视图作投影线','沿共长方向将垂足的横坐标传到另一视图。')
+            if 'level' in foot:
+                ref=ids[target_view,foot['level']]
+                start=canvas.by_id[ref]['at']
+                if abs(start[1]-b[1])>1e-6:
+                    raise ValueError('Perpendicular foot must lie on the supplied level')
+                locus=canvas.line('level-'+name+'-'+target_view,[start,b],'construction',target_view)
+                canvas.action('draw-'+locus,[locus],[ref],'传递已确定的同高或同深坐标','由本视图的已知点引水平线，与对应投影线相交。')
+            else:
+                locus='line-'+foot['edge']+'-'+target_view
+            mark_point(name,'solution','两项约束相交后标出垂足。',[guide,locus],only_views=[target_view])
+            located.append(ids[target_view,name])
+            foot_transfers.append(dict(source=source,guide=guide,locus=locus,target=located[-1]))
+        return located
     def draw_item(item, kind):
         layer=item.get('role','construction')
         if layer not in ('given','construction','solution'):layer='construction'
         vertices=deepcopy(item['points'])
         path=vertices+[vertices[0]] if kind=='face' else vertices
         element_ids=[];first_action=None
-        for view in views:
+        recipe=item.get('orthographic_feet')
+        ordered_views=([recipe['source']]+[v for v in views if v!=recipe['source']]) if recipe else views
+        for view in ordered_views:
+            supports=source_ids
+            if recipe and view!=recipe['source']:
+                supports=transfer_feet(recipe,element_ids[0],recipe['source'],view)
             # Pure geometric planes are drawn by their finite boundaries. Solids
             # use the BRep path below for exact hidden-line classification.
             xy=[page(p,view) for p in path]
@@ -134,7 +165,7 @@ def build_primitive_textbook_lesson(case):
                 projection_point_sources[element]=deepcopy(path[0])
             element_ids.append(element)
             if view_layer!='given':
-                aid=canvas.action('draw-'+identifier,[element],source_ids,
+                aid=canvas.action('draw-'+identifier,[element],supports,
                                   item.get('title',item['id'])+' · '+VIEW_LABELS[view],
                                   item.get('description') or '根据题设关系绘制这一辅助构造。',
                                   view_layer,duration=1000 if len(xy)<12 else 1600,hold=400)
@@ -191,6 +222,8 @@ def build_primitive_textbook_lesson(case):
     else:
         lesson['projection_contract']=dict(version=1,kind='geometric',
             reason='本题在题设投影体系内按交点、垂足、比例或旋转关系作图，不作第三视图宽度转移。')
+    if foot_transfers:
+        lesson['projection_contract']['paired_transfers']=foot_transfers
     validate_lesson(lesson)
     checks=deepcopy(case['checks'])
     for (view,name),identifier in ids.items():
@@ -202,16 +235,17 @@ def build_primitive_textbook_lesson(case):
 
 
 def _solid_model(case, overlay=None):
-    from mesh_export import mesh_from_shape, attach_step_model
+    from mesh_export import attach_step_model
     from step_export import export_step
-    model=mesh_from_shape(case['shape'],deflection=.18)
-    model['source_mode']=case.get('source_mode','proportional')
+    if case.get('verified_step'):
+        model=attach_step_model({},case['verified_step'])['model3d']
+    else:
+        with tempfile.TemporaryDirectory(prefix='textbook-step-') as directory:
+            path=Path(directory)/(case['id']+'.step')
+            export_step(case['shape'],path,backend='ocp',source_mode=case.get('source_mode','proportional'),
+                        assumptions=[case['parameter_note']],expected_solids=1)
+            model=attach_step_model({},path)['model3d']
     model['label']=case['title']
-    with tempfile.TemporaryDirectory(prefix='textbook-step-') as directory:
-        path=Path(directory)/(case['id']+'.step')
-        export_step(case['shape'],path,backend='ocp',source_mode=model['source_mode'],
-                    assumptions=[case['parameter_note']],expected_solids=1)
-        model=attach_step_model({'model3d':model},path)['model3d']
     if overlay and any(overlay[k] for k in ('points','lines','faces')):
         overlay['bounds']=_model_bounds(overlay)
         model['teaching_primitives']=overlay
@@ -366,6 +400,11 @@ def build_solid_textbook_lesson(case):
     """
     from cad_projection import project_shape
     from projection_teaching import _scene_layout
+    from drawing_capabilities import axonometric_only
+    spatial=axonometric_only(case.get('input_views'))
+    if spatial:
+        if case.get('given_views'):raise ValueError('An axonometric-only problem cannot supply orthographic givens')
+        case=dict(case,given_views=[])
     shape=case['shape'];points=case['points']
     geometry_points=dict(points)
     for item in case.get('lines',[]):
@@ -402,11 +441,15 @@ def build_solid_textbook_lesson(case):
                 given_outline_ids.append(identifier)
                 if original:original_ids[view].append(identifier)
     # Exact fallback reference when no GPU is available; excluded in exercises.
-    iso_paths=projections['iso']['visible'];iso_points=[p for path in iso_paths for p in path]
+    iso_paths=projections['iso']['visible']
+    if spatial and 'iso' not in case['input_views']:
+        from ch56_catalog import solid_view
+        iso_paths=solid_view(shape,'cabinet')['visible']
+    iso_points=[p for path in iso_paths for p in path]
     bounds=[min(p[i] for p in iso_points) for i in range(2)]+[max(p[i] for p in iso_points) for i in range(2)]
     iscale=min(400/max(1,bounds[2]-bounds[0]),400/max(1,bounds[3]-bounds[1]))
     for index,path in enumerate(iso_paths):
-        canvas.line('iso-reference-'+str(index),[[1490+iscale*(p[0]-(bounds[0]+bounds[2])/2),800-iscale*(p[1]-(bounds[1]+bounds[3])/2)] for p in path],'solution','iso')
+        canvas.line('iso-reference-'+str(index),[[1490+iscale*(p[0]-(bounds[0]+bounds[2])/2),800-iscale*(p[1]-(bounds[1]+bounds[3])/2)] for p in path],'given' if spatial else 'solution','iso')
     canvas.text('title-iso',[1260,547],'同源实体 · 可旋转','given','iso',GRAY,24)
     ids={};point_action={};label_counts={}
     initial=case.get('initial_point_views',{})
@@ -435,6 +478,7 @@ def build_solid_textbook_lesson(case):
             overlay['points'].append(dict(id='world-'+name,at=list(p),label=name,role='object',color=BLACK,size_px=6))
     initial_point_ids=list(ids.values())
     sources=given_outline_ids+initial_point_ids
+    if spatial:sources=['iso-reference-'+str(i) for i in range(len(iso_paths))]
     if not sources:sources=[canvas.text('source-note',[100,100],'由题设几何开始','given','guide')]
     canvas.action('observe-givens',[],sources[:12],'观察题设与所属曲面','；'.join(case['known']),'given',duration=800)
     _draw_given_vertex_edges(canvas,case.get('original_shape',shape),points,ids,case['given_views'],page,
@@ -513,8 +557,9 @@ def build_solid_textbook_lesson(case):
     point_sources={**projection_point_sources,**{identifier:points[name] for (view,name),identifier in ids.items()}}
     final_views=[view for view in VIEW_PLANES if not (view in case['given_views'] and not original_ids[view]
                  and not case.get('given_solution_mask_paths',{}).get(view))]
-    _prepare_contour_points(canvas,projections,[(v,v) for v in final_views],native,point_sources)
+    if not spatial:_prepare_contour_points(canvas,projections,[(v,v) for v in final_views],native,point_sources)
     for view in final_views:
+        if spatial:_prepare_contour_points(canvas,projections,[(view,view)],native,point_sources)
         first_action=None
         for visibility in ('hidden','visible'):
             for index,path in enumerate(projections[view][visibility]):
@@ -538,8 +583,19 @@ def build_solid_textbook_lesson(case):
                     parameters={**_safe_parameters(case),'model_parameters':deepcopy(case.get('parameters',{}))},
                     page_scale=scale,page_origins=origins,scene_point_bindings={v+':'+n:i for (v,n),i in ids.items()},
                     source_shapes=source_by_view))
-    constrain_projection_lesson(lesson,origins,scale,given_views=case['given_views'],source_paths=projection_sources,
+    if spatial:
+        stages=[canvas.steps[0]]
+        for v in final_views:
+            stage=next(a['stage'] for a in canvas.actions if any(t.startswith(('final-support-'+v,'final-outline-'+v)) for t in a['targets']))
+            stages.append(dict(id='phase-'+v,stage=stage,title='绘制'+{'front':'主视图','top':'俯视图','left':'左视图'}[v],
+                               description={'front':'从轴测实体量取长度和高度。','top':'将长度从主视图传下，向深度基准量取宽度。','left':'主视平高、俯视经 45° 基线转宽。'}[v],disclosure='solution'))
+        lesson['steps']=[*stages,canvas.steps[-1]]
+    constrain_projection_lesson(lesson,origins,scale,given_views=case['given_views'],input_views=case.get('input_views'),source_paths=projection_sources,
                                 point_sources=point_sources)
+    ordinary=not any(case.get(k) for k in ('points','lines','sequence','given_solution_mask_paths','given_solution_mask_by_view'))
+    if ordinary and (spatial or len(case['given_views'])==2 and len(final_views)==1 and not any(original_ids.values())):
+        from composite_workflow import compile_lesson
+        lesson=compile_lesson(lesson)
     validate_lesson(lesson)
     checks=deepcopy(case['checks'])
     checks.append(dict(name='同源实体 STEP 已回读核验',measured=model['step_attachment']['verification_status'],expected='passed',

@@ -94,7 +94,7 @@ def complex_regression_specs():
         dimensioned=key=='dimensioned_cone_cylinder_union'
         basis=('圆锥R25/H50、圆柱R12/长35及轴高15采用教材表4-3；整体平移仅为排版。'
                if dimensioned else '按教材图中的复杂结构建模，尺寸为明确给出的自拟测试参数，不声称从扫描图恢复了实测尺寸。')
-        result.append(dict(id='textbook-'+key.replace('_','-'),recipe=key,kind='solid',family='textbook_complex',
+        result.append(dict(id='textbook-'+key.replace('_','-'),recipe=key,kind='solid',projection_task='complete-view',family='textbook_complex',
             title=title,section=section,source_pages=pages,
             source_group='教材复杂模型 · 12例',source_label='《机械制图》第7版 '+reference,
             source_basis=basis,complexity_features=features,test_focus=focus,
@@ -105,7 +105,7 @@ def complex_regression_specs():
             usage_examples=_usage_examples(number,title)))
     for key,title,basis,reference,features,focus in _SKILL:
         number=len(result)+1
-        result.append(dict(id='skill-'+key.replace('_','-'),recipe=key,kind='solid',family='skill_complex',
+        result.append(dict(id='skill-'+key.replace('_','-'),recipe=key,kind='solid',projection_task='complete-view',family='skill_complex',
             title=title,section='Skill复杂模型',source_pages=[],
             source_group='Skill复杂模型 · 8例',source_label='mechanical-drawing-tutor · '+reference,
             source_basis=basis+'。',complexity_features=features,test_focus=focus,

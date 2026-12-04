@@ -7,15 +7,23 @@ from unittest.mock import patch
 
 import course_packaging as api
 from size_budget import SizeBudgetError
+from html_style import base_style
 
 
-TEMPLATE = '<!doctype html><script id="course-data" type="application/json">__COURSE_DATA__</script>'
+def styled_fixture(role, body):
+    shell = ('<main class="course"><header class="course-header"><p class="eyebrow">课程</p></header>'
+             if role=="course" else '<main class="content"><div class="app shell drawing-card"></div>')
+    return "<!doctype html><style>"+base_style(role)+"</style>"+shell+body+"</main>"
+
+
+TEMPLATE = styled_fixture("course", '<script id="course-data" type="application/json">__COURSE_DATA__</script>')
+PART_LIMIT = len(TEMPLATE.encode()) + 15000
 
 
 def course(count=6):
     return dict(edition="textbook", title="离线课程", cases=[
         dict(id=f"ch{3 if i < count // 2 else 4}_case_{i}", title=f"案例{i}",
-             document="<!doctype html><p>立体投影<&>" + "".join(hashlib.sha256(f"{i}-{n}".encode()).hexdigest() for n in range(100)) + f"{i}</p>",
+             document=styled_fixture("lesson","<p>立体投影&lt;&amp;&gt;" + "".join(hashlib.sha256(f"{i}-{n}".encode()).hexdigest() for n in range(100)) + f"{i}</p>"),
              checks=[dict(name="原始几何", passed=True, measured=i, expected=i)])
         for i in range(count)])
 
@@ -32,7 +40,7 @@ class CoursePackagingTests(unittest.TestCase):
 
     def test_split_uses_utf8_bytes_and_full_catalog_in_every_volume(self):
         data = course()
-        limit = 9500
+        limit = PART_LIMIT
         with tempfile.TemporaryDirectory() as folder:
             entry = Path(folder) / "course.html"
             files = api.write_course_bundle(data, entry, template=TEMPLATE, target_bytes=limit)
@@ -56,7 +64,7 @@ class CoursePackagingTests(unittest.TestCase):
         data = course()
         with tempfile.TemporaryDirectory() as folder:
             entry = Path(folder) / "course.html"
-            old = api.write_course_bundle(data, entry, template=TEMPLATE, target_bytes=9500)
+            old = api.write_course_bundle(data, entry, template=TEMPLATE, target_bytes=PART_LIMIT)
             unrelated = Path(folder) / "other_part_02.html"
             unrelated.write_text("Keep this unrelated file")
             api.write_course_bundle(data, entry, template=TEMPLATE)
@@ -89,14 +97,14 @@ class CoursePackagingTests(unittest.TestCase):
             unrelated = Path(folder) / "course_part_02.html"
             unrelated.write_text("An unrelated user file", encoding="utf-8")
             with self.assertRaises(FileExistsError):
-                api.write_course_bundle(course(), entry, template=TEMPLATE, target_bytes=9500)
+                api.write_course_bundle(course(), entry, template=TEMPLATE, target_bytes=PART_LIMIT)
             self.assertEqual(unrelated.read_text(), "An unrelated user file")
             self.assertFalse(entry.exists())
 
     def test_old_catalog_does_not_authorize_deleting_an_unrelated_file(self):
         with tempfile.TemporaryDirectory() as folder:
             entry = Path(folder) / "course.html"
-            parts = api.write_course_bundle(course(), entry, template=TEMPLATE, target_bytes=9500)
+            parts = api.write_course_bundle(course(), entry, template=TEMPLATE, target_bytes=PART_LIMIT)
             parts[1].write_text("An unrelated replacement", encoding="utf-8")
             api.write_course_bundle(course(), entry, template=TEMPLATE)
             self.assertEqual(parts[1].read_text(), "An unrelated replacement")
@@ -104,7 +112,7 @@ class CoursePackagingTests(unittest.TestCase):
     def test_concurrent_edit_of_old_part_is_preserved_before_publishing(self):
         with tempfile.TemporaryDirectory() as folder:
             entry = Path(folder) / "course.html"
-            parts = api.write_course_bundle(course(), entry, template=TEMPLATE, target_bytes=9500)
+            parts = api.write_course_bundle(course(), entry, template=TEMPLATE, target_bytes=PART_LIMIT)
             original_entry = entry.read_bytes()
             original_temporary = tempfile.NamedTemporaryFile
             triggered = False
@@ -125,7 +133,7 @@ class CoursePackagingTests(unittest.TestCase):
     def test_missing_volume_and_metadata_mismatch_are_not_silent(self):
         with tempfile.TemporaryDirectory() as folder:
             entry = Path(folder) / "course.html"
-            files = api.write_course_bundle(course(), entry, template=TEMPLATE, target_bytes=9500)
+            files = api.write_course_bundle(course(), entry, template=TEMPLATE, target_bytes=PART_LIMIT)
             second = files[1]
             original = second.read_bytes()
             second.unlink()
@@ -149,7 +157,7 @@ class CoursePackagingTests(unittest.TestCase):
             entry = Path(folder) / "course.html"
             entry.write_text(TEMPLATE.replace("__COURSE_DATA__", api._safe_json(data)), encoding="utf-8")
             original = api.read_course_bundle(entry)
-            api.write_course_bundle(original, entry, template=TEMPLATE, target_bytes=9500)
+            api.write_course_bundle(original, entry, template=TEMPLATE, target_bytes=PART_LIMIT)
             self.assertEqual(api.read_course_bundle(entry), original)
 
     def test_compressed_course_keeps_full_catalog_in_one_html_when_it_fits(self):

@@ -28,6 +28,8 @@ const CADMath = (() => {
  * canvas and the teaching overlay on an unchanged BRep display mesh. */
 function createTeachingGeometry(model) {
   const primitives=[...model.points,...model.lines,...model.faces],stages=model.projection_stages??[];
+  const historyGuides=new Set([...model.lines,...model.points].filter(p=>
+    (p.role==='construction'&&!p.id.startsWith('plane-label-'))||(p.role==='projection'&&'at' in p)));
   let progressByActionId=Object.create(null),highlightIds=new Set(),auxiliary=true;
   const progressOf=primitive=>primitive.action_id===undefined?1:(progressByActionId[primitive.action_id]??0);
   function projectionEvent(){let event=null;(model.projection_events??[]).forEach(e=>{if((progressByActionId[e.action_id]??0)>0)event=e;});return event;}
@@ -39,6 +41,9 @@ function createTeachingGeometry(model) {
     if(progressOf(primitive)<=0||(!auxiliary&&primitive.role!=='object'&&!primitive.is_result))return false;
     if(stages.length){
       const index=stageIndex(),active=stages[index].planes;
+      const initiallyGiven=!primitive.action_id && (primitive.projection_stage??0)===0
+        && (!primitive.plane_name||stages[0].planes.includes(primitive.plane_name));
+      if(auxiliary && historyGuides.has(primitive) && (initiallyGiven || (primitive.action_id && progressOf(primitive)===1)))return true;
       if(primitive.plane_name&&!active.includes(primitive.plane_name))return false;
       if(primitive.projection_stage!==undefined&&primitive.projection_stage!==index)return false;
     }
@@ -125,6 +130,18 @@ function createCadViewer(model, refs) {
   }
   let matrix=null,lastCamera=null,frame=0,gesture=null,contextLost=false;const pointers=new Map();
   function bindPosition(b){gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.enableVertexAttribArray(loc.position);gl.vertexAttribPointer(loc.position,3,gl.FLOAT,false,0,0);}
+  // Replace a feature-stage BRep in place. All stages use the original
+  // reference bounds so orbit, pan and magnification stay continuous.
+  function setStageMesh(next){
+    if(teaching || next.version!==1 || next.positions.length!==next.normals.length ||
+       next.positions.length%9 || next.edge_positions.length%6)throw new Error('Invalid stage mesh');
+    for(const [b,data] of [[positionBuffer,next.positions],[normalBuffer,next.normals],[edgeBuffer,next.edge_positions]]){
+      gl.bindBuffer(gl.ARRAY_BUFFER,b);
+      gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(data),gl.STATIC_DRAW);
+    }
+    model=next;
+    invalidate();
+  }
   function normalsOn(){gl.bindBuffer(gl.ARRAY_BUFFER,normalBuffer);gl.enableVertexAttribArray(loc.normal);gl.vertexAttribPointer(loc.normal,3,gl.FLOAT,false,0,0);}
   function draw(){
     frame=0;if(contextLost)return;const rect=canvas.getBoundingClientRect();if(rect.width<1||rect.height<1)return;
@@ -263,7 +280,7 @@ function createCadViewer(model, refs) {
   byId('cad-status').textContent=model.source_mode==='proportional'?'比例重建模型 · 非实测尺寸':'同一三维模型 · 单位 mm';
   if(typeof ResizeObserver==='function')new ResizeObserver(invalidate).observe(host);else window.addEventListener('resize',invalidate);
   refresh();
-  return {available:true,setView,setProjection,setDisplay,zoomBy,orbit,panBy,fit,reset,setExpanded,updateLayout,renderNow:draw,
+  return {available:true,setStageMesh,setView,setProjection,setDisplay,zoomBy,orbit,panBy,fit,reset,setExpanded,updateLayout,renderNow:draw,
     ...(teaching?{setTeachingState,getPrimitiveGeometry:teachingState.getPrimitiveGeometry}:{}),
     getState:()=>({...state,pan:[...state.pan],renderer:contextLost?'unavailable':'webgl',triangleCount:model.triangle_count,
       ...(teaching?teachingState.getState():{})}),

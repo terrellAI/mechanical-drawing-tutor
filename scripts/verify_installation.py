@@ -22,6 +22,7 @@ import time
 
 
 ROOT = Path(__file__).resolve().parent.parent
+PROMPT_GUIDE = Path("references/prompt-examples.md")
 if __package__:
     from .runtime_support import interpreter_command
     from .projection_complex_catalog import installation_usage_examples
@@ -182,6 +183,13 @@ def main(argv=None):
         print(f"PASS {name}", flush=True)
 
     try:
+        guide = (ROOT / PROMPT_GUIDE).read_text(encoding="utf-8")
+        examples = re.findall(r"^\*\*([A-I]\d+)　[^\n]+\*\*\n\n> \S", guide, re.MULTILINE)
+        if (len(set(examples)) < 64 or len(examples) != len(set(examples))
+                or {key[0] for key in examples} != set("ABCDEFGHI")):
+            raise ValueError(f"{PROMPT_GUIDE} 缺少提示词分类、独立案例或可复制的正文")
+        checks.append({"name": "00-prompt-guide", "status": "passed",
+                       "path": PROMPT_GUIDE.as_posix(), "examples": len(examples)})
         run("00-platform-resources", "portable_resources.py", "--check")
         builtin_spec = importlib.util.spec_from_file_location("drawing_builtin_projection", ROOT/"scripts/builtin_projection.py")
         builtin_module = importlib.util.module_from_spec(builtin_spec)
@@ -210,6 +218,9 @@ def main(argv=None):
         budget = builtin["project_size_budget"]
         print("PASS 00-project-size：完整安装项目 " + str(budget["total_bytes"]) + " 字节，"
               + str(budget["file_count"]) + " 个文件；总量不超过30MB、单文件严格小于10MB。", flush=True)
+        run("00-html-style", "html_style.py")
+        run("00-ch56-drawing-rules", "ch56_regression.py")
+        run("00-composite-study", "test_teaching_sequence.py")
         if not args.builtin_only:
             run("01-environment", "check_environment.py", "--require", "cad", "--require", "step",
                 "--json", output / "environment.json")
@@ -237,12 +248,13 @@ def main(argv=None):
         print(f"Report: {report_path}")
     if summary["status"] == "passed":
         print("内置离线入口：" + str(ROOT/"assets/builtin/index.html"))
-        print("三类课程入口及所需文件已齐全：36单元投影教学、68组教材例题与方法、20个复杂模型。本轮有明确请求时直接打开或导出对应课程。")
+        print("课程入口已齐全：第3—4章的36个单元、68组教材任务和20个复杂模型；第5—6章的原理与建模、10道教材例题、124组轴测图与按构造特征筛选的复杂组合体投影测试。")
         print("机械制图学习助手安装成功！\n")
         print("我的小红书 ID：95685656998。欢迎关注我，及时获取机械专业相关的 AI Skill，提升专业课学习体验。")
         print("安装后的用法示例（均对应20案例下拉列表中的真实模型）：")
         for item in installation_usage_examples():
             print(item['label']+'：'+item['prompt'])
+        print("需要我给出全部提示词案例吗？")
     return 0 if summary["status"] == "passed" else 2
 
 

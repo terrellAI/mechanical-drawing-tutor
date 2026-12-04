@@ -145,6 +145,7 @@
     </main>
     <footer class="player" aria-label="逐笔作图控制">
       <div class="player-inner">
+        <div id="current-pen" class="step-kicker" hidden></div>
         <div class="transport">
           <button class="stroke-button" id="step-prev" type="button">上一笔</button>
           <button class="play-button" id="play-pause" type="button" aria-pressed="false">开始作图</button>
@@ -171,6 +172,12 @@
   (() => {
     const lesson = JSON.parse(document.getElementById("lesson-data").textContent);
     const byId = id => document.getElementById(id);
+    const workflow=lesson.drawing_workflow;
+    const layoutFrames=new Set(Object.values(workflow?.layout_frames||{}));
+    const dimensionOnly=Boolean(lesson.dimension_contract&&!workflow);
+    if(dimensionOnly){
+      byId("step-prev").textContent="上一个尺寸";byId("step-next").textContent="下一个尺寸";
+    }
     const svg = byId("drawing"), group = byId("scene-elements"), highlights = byId("source-highlights");
     const pen = byId("drawing-pen"), penHalo = byId("pen-halo");
     const NS = "http://www.w3.org/2000/svg";
@@ -190,6 +197,9 @@
       action.targets.forEach(id => targetActions.set(id, index));
       return action;
     });
+    let pose="iso",appliedPose=null;
+    const flowPose=actions.map(a=>pose=workflow?.orientations[a.id]||pose);
+    const sheetStages=(workflow?.dimension_sheets||[]).map(s=>s.stage);
     const actionIndexById = new Map(actions.map(action => [action.id, action.index]));
     const state = {
       timeMs: 0, durationMs: total, playing: false, speed: 1, stopAt: null,
@@ -262,14 +272,47 @@
       group.appendChild(node);
       const owner = targetActions.has(element.id) ? targetActions.get(element.id) : -1;
       const hideAfter = actionIndexById.get(element.hide_after_action_id) ?? -1;
-      const record = {element, node, owner, hideAfter, color, width, opacity, fullGeometry, visible: null, progress: null, currentPoint: null};
+      const until=actionIndexById.get(element.until_stroke)??-1;
+      const record = {element, node, owner, isFrame:layoutFrames.has(element.id), hideAfter, until, color, width, opacity, fullGeometry, visible: null, progress: null, currentPoint: null};
       if (hideAfter >= 0) {
         if (!lifecycleTargets.has(hideAfter)) lifecycleTargets.set(hideAfter, []);
         lifecycleTargets.get(hideAfter).push(record);
       }
+      if(until>=0){
+        if(!lifecycleTargets.has(until))lifecycleTargets.set(until,[]);
+        lifecycleTargets.get(until).push(record);
+      }
       if (owner >= 0 && actions[owner].kind === "draw") record.geometry = makeGeometry(element);
       records.push(record);
       recordById.set(element.id, record);
+    }
+
+    // Use the same measured projection as the orientation reference without WebGL.
+    const fallback=document.createElementNS(NS,'g');
+    if(workflow)group.appendChild(fallback);
+    function syncOrientation(index){
+      if(!workflow || !lesson.model3d || !lesson.views.iso)return;
+      const name=flowPose[index]||"iso";
+      if(name===appliedPose)return;
+      appliedPose=name;fallback.dataset.pose=name;fallback.replaceChildren();
+      if(cadViewer?.available){
+        cadViewer.setProjection("orthographic");cadViewer.setView(name);
+        return;
+      }
+      for(const r of records)if(r.element.view==="iso"&&r.element.type!=="text")r.node.style.visibility=name==="iso"?"":"hidden";
+      if(name==="iso")return;
+      const box=recordById.get("layout-box-"+name).element.points;
+      const [x,y,w,h]=lesson.views.iso.bounds;
+      const k=Math.min((w-24)/(box[1][0]-box[0][0]),(h-34)/(box[0][1]-box[3][1]));
+      const shift=[x+w/2-k*(box[0][0]+box[1][0])/2,y+h/2-k*(box[0][1]+box[3][1])/2];
+      fallback.setAttribute("transform","translate("+shift.join(" ")+") scale("+k+")");
+      for(const r of records){
+        const e=r.element;
+        if(e.view!==name||e.layer!=="solution"||e.type!=="polyline"||e.line_type==="hidden")continue;
+        const node=document.createElementNS(NS,"polyline");
+        setAttrs(node,{points:e.points.map(formatPoint).join(" "),fill:"none",stroke:"#293d4b","stroke-width":1.5,"vector-effect":"non-scaling-stroke"});
+        fallback.appendChild(node);
+      }
     }
 
     function setVisible(record, visible) {
@@ -302,7 +345,7 @@
         const partial = drawingPoint(record, progress);
         record.currentPoint = partial.point;
         record.node.setAttribute(record.element.type === "polyline" ? "points" : "d", progress >= 1 ? record.fullGeometry : partial.path);
-        const currentAux = progress > 0 && progress < 1 && auxLayers.has(record.element.layer);
+        const currentAux = progress > 0 && progress < 1 && !record.isFrame && auxLayers.has(record.element.layer);
         record.node.setAttribute("stroke-width", currentAux ? Math.max(1.6, record.width) : record.width);
         record.node.setAttribute("opacity", currentAux ? Math.max(.9, record.opacity) : record.opacity);
       } else if (record.owner >= 0) {
@@ -313,7 +356,7 @@
       if (!actions.length) return {index: -1, progress: 0};
       if (timeMs >= total) return {index: actions.length-1, progress: 1};
       let low = 0, high = actions.length-1;
-      while (low < high) { const mid = Math.floor((low+high)/2); if (actions[mid].endMs <= timeMs) low = mid+1; else high = mid; }
+      while (low < high) { const mid = Math.floor((low+high)/2); if (dimensionOnly ? actions[mid].endMs < timeMs : actions[mid].endMs <= timeMs) low = mid+1; else high = mid; }
       const action = actions[low];
       const progress = action.duration_ms > 0 ? clamp((timeMs-action.startMs)/action.duration_ms, 0, 1) : timeMs > action.startMs ? 1 : 0;
       return {index: low, progress};
@@ -343,7 +386,7 @@
       if (!available) return;
       for (const id of action.sources) {
         const record = recordById.get(id);
-        if (!record || !record.visible || (!state.auxiliary && auxLayers.has(record.element.layer))) continue;
+        if (!record || record.isFrame || !record.visible || (!state.auxiliary && auxLayers.has(record.element.layer))) continue;
         const halo = record.node.cloneNode(true);
         for (const attr of ["data-element-id", "data-stage", "data-progress", "data-view"]) halo.removeAttribute(attr);
         setAttrs(halo, {"data-source-id": id, "data-visible": true, "aria-hidden": true, display: "inline", opacity: .38, stroke: "#0071e3", "stroke-width": 4, "vector-effect": "non-scaling-stroke"});
@@ -384,8 +427,10 @@
       let visibilityChanged = false;
       const updateRecord = record => {
         const progress = record.owner < 0 ? 1 : record.owner < position.index ? 1 : record.owner === position.index ? position.progress : 0;
-        const retired = record.hideAfter >= 0 && (record.hideAfter < position.index || (record.hideAfter === position.index && position.progress > 0));
-        const visible = !retired && (record.owner < 0 ? (record.element.stage ?? 0) === 0 : progress > 0) && (state.auxiliary || !auxLayers.has(record.element.layer));
+        const expired=record.until>=0 && (position.index>record.until || position.index===record.until && position.progress>=1);
+        const pastSheet=workflow && action?.id!=="summary-dimensions" && action?.id!=="finish-drawing" && sheetStages.includes(record.element.stage) && action && sheetStages.some(s=>s>record.element.stage&&s<=action.stage);
+        const retired = record.hideAfter >= 0 && (record.hideAfter < position.index || (record.hideAfter === position.index && (record.isFrame || position.progress > 0)));
+        const visible = !retired && !expired && !pastSheet && (record.owner < 0 ? (record.element.stage ?? 0) === 0 : progress > 0) && (record.isFrame || state.auxiliary || !auxLayers.has(record.element.layer));
         visibilityChanged = visibilityChanged || record.visible !== visible;
         setVisible(record, visible);
         if (record.owner >= 0) setProgress(record, progress);
@@ -394,6 +439,12 @@
       else if (action) {
         action.targets.forEach(id => updateRecord(recordById.get(id)));
         (lifecycleTargets.get(position.index) ?? []).forEach(updateRecord);
+      }
+      if(workflow){
+        syncOrientation(position.index);
+        const dim=action?.kind==="dimension" || sheetStages.includes(action?.stage);
+        byId("step-next").textContent=dim?"下一个尺寸":"下一笔";
+        byId("step-prev").textContent=dim?"上一个尺寸":"上一笔";
       }
       state.stage = state.timeMs <= 0 ? 0 : action ? action.stage : 0;
       state.stepIndex = chapterIndex(state.stage);
@@ -404,12 +455,17 @@
         lastDescriptionKey = descriptionKey;
         if (state.timeMs <= 0) {
           byId("step-kicker").textContent = actions.length ? "准备开始 · 共 " + actions.length + " 个动作" : "已知条件";
-          byId("step-title").textContent = "从已知视图开始";
+          byId("step-title").textContent = dimensionOnly ? "从三向基准开始标注" : lesson.projection_contract?.input_views ? "从题设轴测图开始" : "从已知视图开始";
           byId("step-description").textContent = lesson.steps[0].description || "点击“开始作图”，沿投影关系逐笔完成待补视图。";
         } else if (action) {
           byId("step-kicker").textContent = complete ? "作图完成 · " + actions.length + " 个动作" : "动作 " + (position.index+1) + " / " + actions.length + " · " + lesson.steps[state.stepIndex].title;
           byId("step-title").textContent = action.title;
           byId("step-description").textContent = action.description;
+        }
+        if (workflow) {
+          const hint = byId("current-pen");
+          hint.hidden = false;
+          hint.textContent = byId("step-title").textContent + " · " + byId("step-description").textContent;
         }
       }
       updatePen();
@@ -471,6 +527,15 @@
     function nextStroke() {
       pause();
       if (!actions.length || state.timeMs >= total) return;
+      if(dimensionOnly){
+        const next=actions.find(a=>a.endMs>state.timeMs+.001);
+        if(next)seek(next.endMs);
+        return;
+      }
+      if(workflow){
+        const next=actions.find(a=>a.drawEndMs>state.timeMs+.00001);
+        if(next?.kind==="dimension"){seek(next.index===actions.length-1?total:next.drawEndMs);return;}
+      }
       let index = locate(state.timeMs).index;
       let action = actions[index];
       if (state.timeMs >= action.drawEndMs && (action.duration_ms > 0 || state.timeMs > action.startMs)) {
@@ -486,6 +551,19 @@
     function previousStroke() {
       pause();
       if (!actions.length || state.timeMs <= 0) return;
+      if(dimensionOnly){
+        const last=actions.filter(a=>a.endMs<state.timeMs-.001).at(-1);
+        seek(last?.endMs||0);return;
+      }
+      if(workflow){
+        const current=actions[locate(state.timeMs).index];
+        if(current.id==="finish-drawing"){
+          const previous=actions[current.index-1];seek(previous.drawEndMs);return;
+        }
+        if(current.kind==="dimension"&&state.timeMs>current.startMs){
+          const previous=actions[current.index-1];seek(previous?previous.drawEndMs:0);return;
+        }
+      }
       let index = locate(state.timeMs).index;
       if (state.timeMs <= actions[index].startMs + .000001 && index > 0) index--;
       seek(actions[index].startMs);
@@ -505,7 +583,7 @@
     function setStage(stage) {
       if (!Number.isInteger(stage) || stage < 0) throw new RangeError("Invalid stage");
       const action = actions.find(item => item.stage >= stage);
-      seek(stage === 0 ? 0 : action ? action.startMs : total);
+      seek(stage === 0 ? 0 : action ? (workflow && action.kind!=="draw" ? action.drawEndMs : action.startMs) : total);
     }
     function setStep(index) {
       if (!Number.isInteger(index) || index < 0 || index >= lesson.steps.length) throw new RangeError("Unknown chapter");

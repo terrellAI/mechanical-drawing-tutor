@@ -1,0 +1,45 @@
+/* Chapter-specific figure layouts. Page, typography and navigation use the course stylesheet. */
+.course-header .subtitle:empty { display: none; }
+.chapter-tabs, .row, .tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.chapter-tabs, .chooser { margin-bottom: 14px; }
+.chapter-tabs button[aria-pressed=true], #play { color: white; background: var(--blue); border-color: var(--blue); }
+.row { margin: 12px 0; }
+.row:first-child { margin-top: 0; }
+.grid, .three { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 14px; align-items: start; }
+.grid > *, .three > * { min-width: 0; }
+.reading-card, .lesson-panel, .checks { margin: 14px 0; }
+.reading-card p + p, .checks p, .case-heading p + p { margin-top: 10px; }
+.checks[open] { padding-bottom: 16px; }
+.row button:not(.nav-button), .tools button, .tools select, #stage, #sheet {
+  min-width: 44px; min-height: 44px; max-width: 100%; padding: 7px 12px; border: 1px solid var(--line);
+  border-radius: 11px; background: var(--paper); color: var(--ink);
+}
+.tools button[aria-pressed=true] { border-color: #9bc5ed; background: #e7f2ff; color: #0061b9; }
+#play { min-height: 46px; }
+.chapter-selector { __SELECT_DECLARATIONS__ }
+.course-fields { min-width: 0; display: grid; gap: 10px; }
+.course-fields.has-filter { grid-template-columns: minmax(0,.8fr) minmax(0,1.2fr); }
+.grid figure, #rule-img figure, .three figure { margin: 0; min-width: 0; }
+figure.reading-card { margin: 14px 0; }
+img.panel { display: block; width: 100%; height: clamp(200px,33vw,350px); object-fit: contain; }
+figcaption, .source, #cad-status { color: var(--muted); }
+figcaption { margin-top: 6px; }
+.three { gap: 8px; }
+.three figure { overflow: hidden; border: 1px solid var(--line); border-radius: 12px; padding: 8px; background: var(--paper); }
+.three figcaption { text-align: center; }
+svg.draw { display: block; width: 100%; height: auto; }
+.rule, .score { margin-top: 12px; padding: 10px 14px; border-radius: 12px; background: #f0f6ff; }
+.score:empty { display: none; }
+.meta { margin: 0 0 7px; color: var(--muted); }
+#cad-host { position: relative; height: 345px; __CAD_SURFACE__ }
+#cad-host canvas { width: 100%; height: 100%; display: block; touch-action: none; cursor: grab; }
+#cad-host canvas:active { cursor: grabbing; }
+#cad-axis { position: absolute; bottom: 3px; left: 3px; width: 58px; height: 58px; pointer-events: none; }
+.tools, #cad-status { margin-top: 10px; }
+.cad-alt { background: var(--page); }
+code { font-size: 1em; }
+#orig-frame iframe { display: block; width: 100%; height: clamp(680px,86svh,940px); border: 0; }
+@media (max-width: 799px) {
+  .grid, .course-fields.has-filter { grid-template-columns: minmax(0,1fr); }
+  #cad-host { height: 280px; }
+}

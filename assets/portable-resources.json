@@ -7,10 +7,10 @@
       "sha256": "d7dd2f3e17f870a620ea27203e29bfbca4ddd79f248c4fede5b6bd67e4fd82b0"
     },
     "VERSION": {
-      "bytes": 24,
-      "data": "MjAyNi4xMi4wMy1wcm9qZWN0aW9uLjgK",
+      "bytes": 25,
+      "data": "MjAyNi4xMi4wNC1wcm9qZWN0aW9uLjE3Cg==",
       "encoding": "base64",
-      "sha256": "bb23200dffeae9026f11f26a1d15fc93a8b2f7f78df14ea4bc8c6b2947770525"
+      "sha256": "74631e78c55c67e580070a4048291643c4c06e43c773670acddeeb31cc4b01b0"
     },
     "agents/openai.yaml": {
       "bytes": 676,

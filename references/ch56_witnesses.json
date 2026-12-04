@@ -1,0 +1,283 @@
+{
+ "5-1": {
+  "criteria": [
+   [
+    "positive",
+    "lower_radius"
+   ],
+   [
+    "positive",
+    "upper_radius"
+   ],
+   [
+    "unequal",
+    "lower_radius",
+    "upper_radius"
+   ]
+  ],
+  "observed": {
+   "lower_radius": 7,
+   "upper_radius": 10
+  },
+  "counterexample": {
+   "upper_radius": 7
+  }
+ },
+ "5-2": {
+  "criteria": [
+   [
+    "equals",
+    "axes_angle",
+    90
+   ],
+   [
+    "occlusion",
+    "covered_edge",
+    "boundary",
+    false,
+    true
+   ]
+  ],
+  "observed": {
+   "covered_edge": "hidden",
+   "axes_angle": 90
+  },
+  "counterexample": {
+   "covered_edge": "visible"
+  }
+ },
+ "5-3": {
+  "criteria": [
+   [
+    "members",
+    "front_corner_changes",
+    [
+     "front",
+     "left"
+    ]
+   ],
+   [
+    "equals",
+    "corner_count",
+    2
+   ]
+  ],
+  "observed": {
+   "front_corner_changes": [
+    "front",
+    "left"
+   ],
+   "corner_count": 2
+  },
+  "counterexample": {
+   "front_corner_changes": [
+    "front"
+   ]
+  }
+ },
+ "5-4": {
+  "criteria": [
+   [
+    "members",
+    "bored_layers",
+    [
+     "middle",
+     "rear"
+    ]
+   ]
+  ],
+  "observed": {
+   "bored_layers": [
+    "middle",
+    "rear"
+   ]
+  },
+  "counterexample": {
+   "bored_layers": [
+    "front",
+    "middle",
+    "rear"
+   ]
+  }
+ },
+ "6-1": {
+  "criteria": [
+   [
+    "equals",
+    "top_vertices",
+    6
+   ],
+   [
+    "equals",
+    "upright_edges_visible",
+    4
+   ],
+   [
+    "equals",
+    "scales",
+    [
+     1,
+     1,
+     1
+    ]
+   ]
+  ],
+  "observed": {
+   "top_vertices": 6,
+   "upright_edges_visible": 4,
+   "scales": [
+    1,
+    1,
+    1
+   ]
+  },
+  "counterexample": {
+   "scales": [
+    1,
+    0.5,
+    1
+   ]
+  }
+ },
+ "6-2": {
+  "criteria": [
+   [
+    "equals",
+    "cuts",
+    [
+     "front-perpendicular",
+     "vertical"
+    ]
+   ],
+   [
+    "equals",
+    "second_cut_uses_remaining_body",
+    true
+   ]
+  ],
+  "observed": {
+   "cuts": [
+    "front-perpendicular",
+    "vertical"
+   ],
+   "second_cut_uses_remaining_body": true
+  },
+  "counterexample": {
+   "second_cut_uses_remaining_body": false
+  }
+ },
+ "6-3": {
+  "criteria": [
+   [
+    "equals",
+    "horizontal_circle",
+    "ellipse"
+   ],
+   [
+    "equals",
+    "slot_axis",
+    "Z"
+   ],
+   [
+    "equals",
+    "bore_through",
+    true
+   ]
+  ],
+  "observed": {
+   "horizontal_circle": "ellipse",
+   "slot_axis": "Z",
+   "bore_through": true
+  },
+  "counterexample": {
+   "horizontal_circle": "circle"
+  }
+ },
+ "6-4": {
+  "criteria": [
+   [
+    "equals",
+    "upright_bores",
+    1
+   ],
+   [
+    "equals",
+    "base_bores",
+    2
+   ],
+   [
+    "equals",
+    "same_ellipse_direction",
+    false
+   ]
+  ],
+  "observed": {
+   "upright_bores": 1,
+   "base_bores": 2,
+   "same_ellipse_direction": false
+  },
+  "counterexample": {
+   "same_ellipse_direction": true
+  }
+ },
+ "6-5": {
+  "criteria": [
+   [
+    "equals",
+    "face_circle",
+    "circle"
+   ],
+   [
+    "positive",
+    "length"
+   ],
+   [
+    "axis-length",
+    "center_distance",
+    "length",
+    "cabinet",
+    1
+   ]
+  ],
+  "observed": {
+   "face_circle": "circle",
+   "length": 40,
+   "center_distance": 20
+  },
+  "counterexample": {
+   "center_distance": 40
+  }
+ },
+ "6-6": {
+  "criteria": [
+   [
+    "equals",
+    "front_bore",
+    "circle"
+   ],
+   [
+    "members",
+    "features",
+    [
+     "base-slot",
+     "upright-bore",
+     "triangular-rib"
+    ]
+   ]
+  ],
+  "observed": {
+   "front_bore": "circle",
+   "features": [
+    "base-slot",
+    "upright-bore",
+    "triangular-rib"
+   ]
+  },
+  "counterexample": {
+   "features": [
+    "upright-bore",
+    "triangular-rib"
+   ]
+  }
+ }
+}

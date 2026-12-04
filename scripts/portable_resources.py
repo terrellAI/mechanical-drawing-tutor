@@ -364,6 +364,22 @@ def export_xiaohongshu(destination, *, root=None):
     content = {item["path"]: _bounded_bytes(_checked_path(root, item["path"]), item["path"])
                for item in profile["included_files"]}
     planned = validate_planned_writes(target, content)
+    # Validate the exact bytes selected for export before creating a destination.
+    html = {name:raw for name,raw in content.items() if name.lower().endswith(".html")}
+    if html:
+        try:
+            from .html_style import SOURCE_TEMPLATES, validate_deliverable
+        except ImportError:
+            spec=importlib.util.spec_from_file_location("drawing_export_html_style", Path(__file__).with_name("html_style.py"))
+            style=importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(style)
+            SOURCE_TEMPLATES,validate_deliverable=style.SOURCE_TEMPLATES,style.validate_deliverable
+        for name,raw in html.items():
+            if name not in SOURCE_TEMPLATES:
+                try:
+                    validate_deliverable(raw.decode("utf-8"))
+                except ValueError as error:
+                    raise PortableResourceError(f"{name}: {error}") from error
     # No source or destination write happens before all validation above.
     _export_destination(target, root)
     target.mkdir(parents=True, exist_ok=True)

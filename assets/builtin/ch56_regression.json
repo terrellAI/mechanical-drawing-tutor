@@ -1,0 +1,1385 @@
+{
+  "cases": {
+    "teaching/projection-method": {
+      "construction": "orthographic",
+      "transfers": 2,
+      "geometry": "primitives",
+      "projected_points": 6,
+      "objects": 23,
+      "lesson_sha256": "611e72e9b1d2688ad5c871f9d0ed0f639cc2345fe33adf26ddec603db8c5f329"
+    },
+    "teaching/point-three-views": {
+      "construction": "orthographic",
+      "transfers": 1,
+      "geometry": "primitives",
+      "projected_points": 3,
+      "objects": 13,
+      "lesson_sha256": "25a5be92d3e17649194df984441e85b91a8ff67394f351e6c1ce6c3b3e5b7c1a"
+    },
+    "teaching/relative-points": {
+      "construction": "orthographic",
+      "transfers": 2,
+      "geometry": "primitives",
+      "projected_points": 6,
+      "objects": 20,
+      "lesson_sha256": "7ae5150e1ffa6e5989fa25fe841384bacab0e63fc8394fcf6a7d07e56e040d5b"
+    },
+    "teaching/coincident-points": {
+      "construction": "orthographic",
+      "transfers": 2,
+      "geometry": "primitives",
+      "projected_points": 6,
+      "objects": 21,
+      "lesson_sha256": "8a3df95864f18aaf3b5b89ee285d620d082da8be02b266275553876e176a086f"
+    },
+    "teaching/general-line": {
+      "construction": "orthographic",
+      "transfers": 2,
+      "geometry": "primitives",
+      "projected_points": 6,
+      "objects": 21,
+      "lesson_sha256": "e9ffc8d7a38d2426c2e654b0b3ab7a367b6ef15910bbad447e31024da25851e4"
+    },
+    "teaching/parallel-lines": {
+      "construction": "orthographic",
+      "transfers": 6,
+      "geometry": "primitives",
+      "projected_points": 18,
+      "objects": 51,
+      "lesson_sha256": "b0f80c6c447c15b5317b2b2b05739723b1f8054262953d39ccf7ab2df8a4765f"
+    },
+    "teaching/perpendicular-lines": {
+      "construction": "orthographic",
+      "transfers": 5,
+      "geometry": "primitives",
+      "projected_points": 18,
+      "objects": 51,
+      "lesson_sha256": "e01ee8b5b9895fccfbc5db4f9c5488f6d12240b8fab0fd1620f5b9dd99f7cfb9"
+    },
+    "teaching/ratio-point": {
+      "construction": "orthographic",
+      "transfers": 3,
+      "geometry": "primitives",
+      "projected_points": 9,
+      "objects": 28,
+      "lesson_sha256": "2078ed1dc50c2241efb71ecf4941dfb48979fbf47dc48d4f1ff20f4378b92acb"
+    },
+    "teaching/parallel-pair": {
+      "construction": "orthographic",
+      "transfers": 4,
+      "geometry": "primitives",
+      "projected_points": 12,
+      "objects": 36,
+      "lesson_sha256": "dc726e0dd9de1ccab9a12ae75b061c32c634acd680cc14c0f195fdfd6cf35b47"
+    },
+    "teaching/intersecting-pair": {
+      "construction": "orthographic",
+      "transfers": 5,
+      "geometry": "primitives",
+      "projected_points": 15,
+      "objects": 43,
+      "lesson_sha256": "1854dfaf0335e5d6561df8e8fa6c9fc0d3390aa3409f613dcae81b1b53c5d258"
+    },
+    "teaching/skew-pair": {
+      "construction": "orthographic",
+      "transfers": 6,
+      "geometry": "primitives",
+      "projected_points": 18,
+      "objects": 51,
+      "lesson_sha256": "3673206cd9c1a370163a5091e6705e5f1cfe7fe1e65dcaff66d0a10ed71e717c"
+    },
+    "teaching/right-angle": {
+      "construction": "orthographic",
+      "transfers": 5,
+      "geometry": "primitives",
+      "projected_points": 18,
+      "objects": 52,
+      "lesson_sha256": "1a1fc5a51cdc14afef9eed9a552553feefa253c51def2495c043e0061e986d56"
+    },
+    "teaching/plane-definition": {
+      "construction": "orthographic",
+      "transfers": 4,
+      "geometry": "primitives",
+      "projected_points": 12,
+      "objects": 38,
+      "lesson_sha256": "a0ed6b5a6d60f78710a080b834977992c3bd54966b0c4c8bbc3fa1a551c149fc"
+    },
+    "teaching/parallel-planes": {
+      "construction": "orthographic",
+      "transfers": 8,
+      "geometry": "primitives",
+      "projected_points": 33,
+      "objects": 93,
+      "lesson_sha256": "392b5ebb22343e02feb7f4099d23b3dc09f9c74f6b643fd35cdbda0fd1f6db48"
+    },
+    "teaching/perpendicular-planes": {
+      "construction": "orthographic",
+      "transfers": 10,
+      "geometry": "primitives",
+      "projected_points": 33,
+      "objects": 93,
+      "lesson_sha256": "53856d1241020dcdceeb2aa635bd0288014bd9eaabfe11eb9fee29289be045a1"
+    },
+    "teaching/general-plane": {
+      "construction": "orthographic",
+      "transfers": 4,
+      "geometry": "primitives",
+      "projected_points": 12,
+      "objects": 35,
+      "lesson_sha256": "5521a0e412c03abdbad4e67c7405c3c5251a455dc29399405251ac652a56811a"
+    },
+    "teaching/circle-projection": {
+      "construction": "orthographic",
+      "transfers": 13,
+      "geometry": "primitives",
+      "projected_points": 24,
+      "objects": 74,
+      "lesson_sha256": "00dab190876e18e66e65bed919782f7bd57db6ecdd0deccffb17caba2560e116"
+    },
+    "teaching/line-plane-parallel": {
+      "construction": "orthographic",
+      "transfers": 8,
+      "geometry": "primitives",
+      "projected_points": 24,
+      "objects": 65,
+      "lesson_sha256": "18951ccf856e854056f6d57e2cdb2c2df0e9f7a9f90cad72b9189a4e5664f20f"
+    },
+    "teaching/line-plane-intersection": {
+      "construction": "orthographic",
+      "transfers": 7,
+      "geometry": "primitives",
+      "projected_points": 21,
+      "objects": 57,
+      "lesson_sha256": "d6affecd9f940cc305bfaa0ba12da815a1e42893eb32bc5d26a69d5ec5517904"
+    },
+    "teaching/perpendicular-plane-line": {
+      "construction": "orthographic",
+      "transfers": 11,
+      "geometry": "primitives",
+      "projected_points": 24,
+      "objects": 65,
+      "lesson_sha256": "99544c4b706d4fbd9942c0360a07553e6ece885a41626b68e4e71dd8ca32f71e"
+    },
+    "teaching/plane-plane-intersection": {
+      "construction": "orthographic",
+      "transfers": 8,
+      "geometry": "primitives",
+      "projected_points": 27,
+      "objects": 79,
+      "lesson_sha256": "aea9d0d6cf4ff789bc289b3f2a8a35903ed08db1c897942b42f38c346bd90ae5"
+    },
+    "teaching/change-plane-line": {
+      "construction": "geometric",
+      "transfers": 0,
+      "geometry": "primitives",
+      "projected_points": 4,
+      "objects": 29,
+      "lesson_sha256": "5a7d3ad38013b4f572f16db90d0b74ca07d3cce6630d5fbe91ee30944e11c196"
+    },
+    "teaching/change-plane-shape": {
+      "construction": "geometric",
+      "transfers": 0,
+      "geometry": "primitives",
+      "projected_points": 6,
+      "objects": 81,
+      "lesson_sha256": "50a92d2e1cc1903e0fb30cdcfdb955e62ce665589dd533190e10b60c6cdab58a"
+    },
+    "teaching/rotation": {
+      "construction": "orthographic",
+      "transfers": 3,
+      "geometry": "primitives",
+      "projected_points": 9,
+      "objects": 32,
+      "lesson_sha256": "d1c1959eed178fe4f367199e46ff2c23d7c3f406c27cf1d98185c889b73ef374"
+    },
+    "teaching/prism": {
+      "construction": "orthographic",
+      "transfers": 7,
+      "geometry": "solid",
+      "step": "3cfe8cbdfd55be177e1043ffb5309ac3c62ed5d5cae92e2dffeabc613db1c443",
+      "lesson_sha256": "b4397cdb00aa173b5b258bd85e2554835055e61209335cad5564e4289de1cf38",
+      "hlr_max_mm": {
+        "front": 0.0,
+        "top": 0.0,
+        "left": 0.0,
+        "iso": 0.0
+      },
+      "step_hlr_review": {}
+    },
+    "teaching/pyramid": {
+      "construction": "orthographic",
+      "transfers": 4,
+      "geometry": "solid",
+      "step": "264828af952beefb3fe31e312e221aac0b8f81a322d00ca9d389f68b12da8607",
+      "lesson_sha256": "feae2d81f0bae8c0b158829ac751424830d2dd5fca72ad3c72dbb5414a696446",
+      "hlr_max_mm": {
+        "front": 0.0,
+        "top": 0.0,
+        "left": 0.0,
+        "iso": 0.0
+      },
+      "step_hlr_review": {}
+    },
+    "teaching/cylinder": {
+      "construction": "orthographic",
+      "transfers": 5,
+      "geometry": "solid",
+      "step": "d6dc48cfe5e3e2ffdc55281f4f284c4bd2c523c93c6a9b6239864ef985de2955",
+      "lesson_sha256": "6dcb59cc5b1994126221916621718b599f2c214cf9ff86e122807c37dfeb28f5",
+      "hlr_max_mm": {
+        "front": 0.0,
+        "top": 0.0,
+        "left": 0.0,
+        "iso": 0.0
+      },
+      "step_hlr_review": {}
+    },
+    "teaching/cone": {
+      "construction": "orthographic",
+      "transfers": 4,
+      "geometry": "solid",
+      "step": "1968c1001c2041f846175d89d881e19491d44d89870698816d9c4dd33dd10108",
+      "lesson_sha256": "27db0175e57fd3821b8e661d9745f6331bbe451f47b3c92691a34bd94f5dd710",
+      "hlr_max_mm": {
+        "front": 0.0,
+        "top": 0.0,
+        "left": 0.0,
+        "iso": 0.0
+      },
+      "step_hlr_review": {}
+    },
+    "teaching/sphere": {
+      "construction": "orthographic",
+      "transfers": 9,
+      "geometry": "solid",
+      "step": "9f984b29832624a41ec09e25eb3761df142204d367c9594c7316bef1aa18cf23",
+      "lesson_sha256": "d835647cff53fd2a59790e3ab32efc4b1b9af6142f4c2bc45c3a24c575d6cba2",
+      "hlr_max_mm": {
+        "front": 0.0,
+        "top": 0.0,
+        "left": 0.0,
+        "iso": 0.0
+      },
+      "step_hlr_review": {}
+    },
+    "teaching/cut_prism": {
+      "construction": "orthographic",
+      "transfers": 8,
+      "geometry": "solid",
+      "step": "688b364e813f6594e39d4b4d09474b62fe2295a0ee3c0cb72bd500b9eb0f02ba",
+      "lesson_sha256": "f2fc17bc3af6ac3f816f6d03f4078386909ba50a63738403cd0dad0c59578738",
+      "hlr_max_mm": {
+        "front": 0.0,
+        "top": 0.0,
+        "left": 0.0,
+        "iso": 0.0
+      },
+      "step_hlr_review": {}
+    },
+    "teaching/cut_cylinder": {
+      "construction": "orthographic",
+      "transfers": 18,
+      "geometry": "solid",
+      "step": "6eccb49d5d2d385276f40309468d81d78121b15fe3df28708e7d7df21a775125",
+      "lesson_sha256": "e88a340cf84cd4fb80c314755068ae10e898019f565446fa5f8b3a7f47b28a75",
+      "hlr_max_mm": {
+        "front": 0.0,
+        "top": 0.0,
+        "left": 0.0,
+        "iso": 0.0
+      },
+      "step_hlr_review": {}
+    },
+    "teaching/cut_cone": {
+      "construction": "orthographic",
+      "transfers": 20,
+      "geometry": "solid",
+      "step": "aa71ec07c2d5e0ac0539eec2d891d3cfe5224b727bae36c75bb0c51d709fe8b7",
+      "lesson_sha256": "f829037d501b888bf01c25d3f951562742aecf85e73864a2d740cc2806f57d42",
+      "hlr_max_mm": {
+        "front": 0.0,
+        "top": 0.0,
+        "left": 0.0,
+        "iso": 0.0
+      },
+      "step_hlr_review": {}
+    },
+    "teaching/cut_sphere": {
+      "construction": "orthographic",
+      "transfers": 27,
+      "geometry": "solid",
+      "step": "74835ed1d8f3d6c21c04fa1b3b35c783da4b6fcbaebe7aacc681914db2f7618f",
+      "lesson_sha256": "39875de26943893bf93fb99c49a65d6d390cbe6d4d7ccc8ae40f7e6b39d4098f",
+      "hlr_max_mm": {
+        "front": 0.0,
+        "top": 0.0,
+        "left": 0.0,
+        "iso": 0.0
+      },
+      "step_hlr_review": {}
+    },
+    "teaching/cross_cylinders": {
+      "construction": "orthographic",
+      "transfers": 20,
+      "geometry": "solid",
+      "step": "b133f677bf7e5ca8217983fa0809673db977d33e3f65eaf4aeed7e8778685f5c",
+      "lesson_sha256": "70b21bd3a91425b6f4ee66670360a6ade869fa544e0ea852139e83f69880425b",
+      "hlr_max_mm": {
+        "front": 0.0,
+        "top": 0.0,
+        "left": 0.0,
+        "iso": 0.0
+      },
+      "step_hlr_review": {}
+    },
+    "teaching/offset_cylinders": {
+      "construction": "orthographic",
+      "transfers": 77,
+      "geometry": "solid",
+      "step": "1cd32ac3a1cb8ca3e16631d8c0e11f0a750fe885e3b94a6cd92d4e0de7ff9e4d",
+      "lesson_sha256": "833877f7899ffdd7e289df5bb6e674e25f5a2ed8c6682e1e43e4d93b1e2299c3",
+      "hlr_max_mm": {
+        "front": 0.0,
+        "top": 0.0,
+        "left": 0.0,
+        "iso": 0.0
+      },
+      "step_hlr_review": {
+        "top": 13.8288
+      }
+    },
+    "teaching/cone_cylinder_union": {
+      "construction": "orthographic",
+      "transfers": 20,
+      "geometry": "solid",
+      "step": "e4f89cfb6b66c2fb564d552e0cbd6da6cc1442d47b04c13847beb77db13a8953",
+      "lesson_sha256": "87985b436addf75b29d3085fec9ae1fe8b390446a7aca4668c0271656bab9c46",
+      "hlr_max_mm": {
+        "front": 0.0,
+        "top": 0.0,
+        "left": 0.0,
+        "iso": 0.0
+      },
+      "step_hlr_review": {}
+    },
+    "regression/textbook-hex-prism-triangular-bore": {
+      "construction": "orthographic",
+      "transfers": 14,
+      "geometry": "solid",
+      "step": "b1f55c20dbef757d2fae072699492d6c09e729f05999e96afc7aa1736cfc56c4",
+      "lesson_sha256": "6b3370166ca688a40102601edf44774dbc7a81be42aed4965061da76f90e663a",
+      "hlr_max_mm": {
+        "front": 0.1092,
+        "top": 0.0,
+        "left": 0.0,
+        "iso": 0.0
+      },
+      "step_hlr_review": {}
+    },
+    "regression/textbook-slotted-cylindrical-connector": {
+      "construction": "orthographic",
+      "transfers": 39,
+      "geometry": "solid",
+      "step": "2409cf777141b5e4c738d5a97cffa75050817ac3c62dc824056a4c32ec696a6a",
+      "lesson_sha256": "f6f931963f96b285145555f39fcde59dda810242ee6f297ede4c2a2bc3b11b6f",
+      "hlr_max_mm": {
+        "front": 0.0,
+        "top": 0.0,
+        "left": 0.0,
+        "iso": 0.0
+      },
+      "step_hlr_review": {}
+    },
+    "regression/textbook-dual-cut-triangular-bore-cylinder": {
+      "construction": "orthographic",
+      "transfers": 20,
+      "geometry": "solid",
+      "step": "051d53fa9e3f72727acbb87a63127990c41d5bb8e4f8b79577fd2c325719ffaa",
+      "lesson_sha256": "9b3fc69c83ea08430362e51037193551dd83b3682c64ec486f54f9be45644c48",
+      "hlr_max_mm": {
+        "front": 0.0,
+        "top": 0.0,
+        "left": 0.0,
+        "iso": 0.0
+      },
+      "step_hlr_review": {}
+    },
+    "regression/textbook-three-plane-cut-cone": {
+      "construction": "orthographic",
+      "transfers": 20,
+      "geometry": "solid",
+      "step": "5546cab8da33ca420333999d509bfde0e5882b158aef9db9b535ab3c3905921f",
+      "lesson_sha256": "f0760baf4c92a43b5bc023b04c9b675d16f84227195c2f1669d8da6d44ac3576",
+      "hlr_max_mm": {
+        "front": 0.0,
+        "top": 0.0,
+        "left": 0.0,
+        "iso": 0.0
+      },
+      "step_hlr_review": {}
+    },
+    "regression/textbook-sphere-valve-core": {
+      "construction": "orthographic",
+      "transfers": 31,
+      "geometry": "solid",
+      "step": "4b6c4d014809c9ac0e04fcfa241f51a702afc0a793816c24efde2602bcd734bb",
+      "lesson_sha256": "4bb9574ed580fb15b974313f9f926b989702341532276febe2bae9378460eb17",
+      "hlr_max_mm": {
+        "front": 0.0,
+        "top": 0.0,
+        "left": 0.0,
+        "iso": 0.0
+      },
+      "step_hlr_review": {}
+    },
+    "regression/textbook-double-flat-toroidal-flange": {
+      "construction": "orthographic",
+      "transfers": 16,
+      "geometry": "solid",
+      "step": "64842cbba0d0431861efb8b205cd26c4a4dedd29fad39295869ee4d11bb0cb8c",
+      "lesson_sha256": "72b54385c2905bc96a93552b3ec65b98764ceb684fc50fbc410ea45c29127c6d",
+      "hlr_max_mm": {
+        "front": 0.0,
+        "top": 0.0,
+        "left": 0.0,
+        "iso": 0.0
+      },
+      "step_hlr_review": {}
+    },
+    "regression/textbook-hemisphere-rectangular-lug": {
+      "construction": "orthographic",
+      "transfers": 13,
+      "geometry": "solid",
+      "step": "2354b088ef0c6549aa932e44e918dd5266092596288665620e05f3a86f3fb515",
+      "lesson_sha256": "e938263b7d0b80e53fa3dba9a959b8d18ab5e540b87c0709949a9910284b733b",
+      "hlr_max_mm": {
+        "front": 0.0,
+        "top": 0.0,
+        "left": 0.0,
+        "iso": 0.0
+      },
+      "step_hlr_review": {}
+    },
+    "regression/textbook-offset-bored-hemisphere": {
+      "construction": "orthographic",
+      "transfers": 30,
+      "geometry": "solid",
+      "step": "6c3beda3b1461bb4a3f562307205be7166c965bb7b8f104140680ca73703572e",
+      "lesson_sha256": "e6e672cc11ae8d0594045235f8783f9e849ac793eb52dd755f5d4f19d4cbbce9",
+      "hlr_max_mm": {
+        "front": 0.0,
+        "top": 0.0,
+        "left": 0.0,
+        "iso": 0.0
+      },
+      "step_hlr_review": {}
+    },
+    "regression/textbook-offset-frustum-sphere-union": {
+      "construction": "orthographic",
+      "transfers": 28,
+      "geometry": "solid",
+      "step": "421dc02a057a260c5825d19af9f9760d31415a11c852697c2ef3d03bd48511b6",
+      "lesson_sha256": "c876e23c316a0ebc119a4b9501754035fad38066f69aa64ad1e210e736b13b27",
+      "hlr_max_mm": {
+        "front": 0.0,
+        "top": 0.0,
+        "left": 0.0,
+        "iso": 0.0
+      },
+      "step_hlr_review": {}
+    },
+    "regression/textbook-oblique-cylinder-union": {
+      "construction": "orthographic",
+      "transfers": 191,
+      "geometry": "solid",
+      "step": "c8c89334f3ccce0dd793ec5149e0e8c7a83768716ea97d751b1551375a9043e3",
+      "lesson_sha256": "a4123db5f8a3bf23fdef3bbf9b29f67f3abeb0eb13cd3fe5c1a6e93119264fe2",
+      "hlr_max_mm": {
+        "front": 0.0,
+        "top": 0.0,
+        "left": 0.0,
+        "iso": 0.0
+      },
+      "step_hlr_review": {}
+    },
+    "regression/textbook-hemisphere-cylinder-three-body": {
+      "construction": "orthographic",
+      "transfers": 26,
+      "geometry": "solid",
+      "step": "daa1971f15b96f585e97813c976123c86bff63822eeb3493d8f09383911f2db3",
+      "lesson_sha256": "18c210d2a92139b59ec77c89b52b1a331cdd4ae0cab62a9efe1478f13913c4c5",
+      "hlr_max_mm": {
+        "front": 0.0,
+        "top": 0.0,
+        "left": 0.0,
+        "iso": 0.0
+      },
+      "step_hlr_review": {
+        "front": 20.3712,
+        "left": 16.9126,
+        "iso": 20.3797
+      }
+    },
+    "regression/textbook-dimensioned-cone-cylinder-union": {
+      "construction": "orthographic",
+      "transfers": 11,
+      "geometry": "solid",
+      "step": "2ea6fc54c1554afb669ca965e0fb7abb09b38cfc78d80380247619d01ae63547",
+      "lesson_sha256": "64191e2b342f92d64664d0b40b94472e4c8c47c9091a59f9bb757fc89bb6822b",
+      "hlr_max_mm": {
+        "front": 0.0,
+        "top": 0.0,
+        "left": 0.0,
+        "iso": 0.0
+      },
+      "step_hlr_review": {}
+    },
+    "regression/skill-three-rib-bracket": {
+      "construction": "orthographic",
+      "transfers": 47,
+      "geometry": "solid",
+      "step": "1d0bcff6d5a3dc80e9ce56f8170e755e982118dc0be94251b3bc2a1f6d4cdd34",
+      "lesson_sha256": "61ce16c8f2da616f872e2c29e408605157324c0c81ce7adc3e234278747f148b",
+      "hlr_max_mm": {
+        "front": 0.0,
+        "top": 0.0,
+        "left": 0.0,
+        "iso": 0.0
+      },
+      "step_hlr_review": {}
+    },
+    "regression/skill-ear-connected-holes": {
+      "construction": "orthographic",
+      "transfers": 81,
+      "geometry": "solid",
+      "step": "1784583afbbb8561a4ef6cf77b3cc72c3cd866a99a73afab489b77fd59347ccf",
+      "lesson_sha256": "f3383b1f2aa0ced7d6b7c8b771348d3b6358cdcba4e48c2cc1a873f148a8f366",
+      "hlr_max_mm": {
+        "front": 0.0,
+        "top": 0.0,
+        "left": 0.0,
+        "iso": 0.0
+      },
+      "step_hlr_review": {
+        "left": 6.6642
+      }
+    },
+    "regression/skill-semicylinder-d-union": {
+      "construction": "orthographic",
+      "transfers": 15,
+      "geometry": "solid",
+      "step": "5055f9d1c300081d3d59ab56527a46a857ce4d1c2c1e0505eff4961382f92323",
+      "lesson_sha256": "fc6d28c804b619f48ac477c29ec6676791493e7669c0f21b60c65ae123750317",
+      "hlr_max_mm": {
+        "front": 0.0,
+        "top": 0.0,
+        "left": 0.0,
+        "iso": 0.0
+      },
+      "step_hlr_review": {}
+    },
+    "regression/skill-notched-pyramid": {
+      "construction": "orthographic",
+      "transfers": 12,
+      "geometry": "solid",
+      "step": "27704f4a21a3f23a955a1a3334129b1eaece6277d9c4665331a5c34386d77281",
+      "lesson_sha256": "a0e97967b093d433dc6435118cf01e54634543a76860a3dfa908b3651649bea7",
+      "hlr_max_mm": {
+        "front": 0.0,
+        "top": 0.0,
+        "left": 0.0,
+        "iso": 0.0
+      },
+      "step_hlr_review": {}
+    },
+    "regression/skill-stepped-wing-lug": {
+      "construction": "orthographic",
+      "transfers": 17,
+      "geometry": "solid",
+      "step": "e23946c95fc5248e06a0447bc8365f71438190024ef105cc34ab0ee01418b505",
+      "lesson_sha256": "ffa4927846e74ea2823ba3fe3e50088a30a226c2f45160c0704baade3bc4d0b7",
+      "hlr_max_mm": {
+        "front": 0.0,
+        "top": 0.0,
+        "left": 0.0,
+        "iso": 0.0
+      },
+      "step_hlr_review": {}
+    },
+    "regression/skill-dimensioned-bracket": {
+      "construction": "orthographic",
+      "transfers": 15,
+      "geometry": "solid",
+      "step": "5fabf8972651fc518d0073e0bc1fe9d290402f28a2e8b4b781b2780879448f12",
+      "lesson_sha256": "3a549749482877e923199e88f7cba30f41e2b500de99334f866bb27e8d2b2e80",
+      "hlr_max_mm": {
+        "front": 0.0,
+        "top": 0.0,
+        "left": 0.0,
+        "iso": 0.0
+      },
+      "step_hlr_review": {}
+    },
+    "regression/skill-ear-fork-slot": {
+      "construction": "orthographic",
+      "transfers": 83,
+      "geometry": "solid",
+      "step": "bfa4a00040abbcf5aa2dc87c2c68e47d9ad642aa87660027fe51f8b1c98cc673",
+      "lesson_sha256": "f1a8bd0c0d5d703a9b35d6e978f4fe193366685a2ecd2ac9552f5a02f7158252",
+      "hlr_max_mm": {
+        "front": 0.0,
+        "top": 0.0,
+        "left": 0.0,
+        "iso": 0.0
+      },
+      "step_hlr_review": {
+        "left": 6.6642
+      }
+    },
+    "regression/skill-bracket-feed-slot": {
+      "construction": "orthographic",
+      "transfers": 29,
+      "geometry": "solid",
+      "step": "bcac91f9fd894eaf7f5f12d0065821e4d247272fe993edda19d12e730a3ea3aa",
+      "lesson_sha256": "3dd311521eb5936c64e7335c7c43509d7399b475120a5a9a453b1c620d69a4d1",
+      "hlr_max_mm": {
+        "front": 0.0,
+        "top": 0.0,
+        "left": 0.0,
+        "iso": 0.0
+      },
+      "step_hlr_review": {
+        "front": 4.0,
+        "iso": 2.8305
+      }
+    },
+    "textbook/ch3_ex_01": {
+      "construction": "geometric",
+      "transfers": 0,
+      "geometry": "primitives",
+      "projected_points": 6,
+      "objects": 12,
+      "lesson_sha256": "91bb1fac5bb1948e7b30bb6f3dd6a813cd661939105f51ba37287cec5ae73007"
+    },
+    "textbook/ch3_ex_02": {
+      "construction": "geometric",
+      "transfers": 0,
+      "geometry": "primitives",
+      "projected_points": 4,
+      "objects": 16,
+      "lesson_sha256": "cc766b8afff73ec5355f455e1f94ce6b6b32a3403db4d1d2af2d317c0f612aee"
+    },
+    "textbook/ch3_ex_03": {
+      "construction": "orthographic",
+      "transfers": 4,
+      "geometry": "primitives",
+      "projected_points": 12,
+      "objects": 8,
+      "lesson_sha256": "f43aa1a8745f9c99109575fc2cddd0763168d13a8b85a227848ba1d5f021fc19"
+    },
+    "textbook/ch3_ex_04": {
+      "construction": "geometric",
+      "transfers": 0,
+      "geometry": "primitives",
+      "projected_points": 12,
+      "objects": 10,
+      "lesson_sha256": "6cf43fee1d5a35792c3c19464b9e6c9b8da645872798d390c60b112ad06c1248"
+    },
+    "textbook/ch3_ex_05": {
+      "construction": "geometric",
+      "transfers": 0,
+      "geometry": "primitives",
+      "projected_points": 20,
+      "objects": 19,
+      "lesson_sha256": "8cb35d0c8b6323645b305f7f66fb1491413a0bc7d19d6134b6be0d4e2e9c4805"
+    },
+    "textbook/ch3_ex_06": {
+      "construction": "geometric",
+      "transfers": 0,
+      "geometry": "primitives",
+      "projected_points": 8,
+      "objects": 9,
+      "lesson_sha256": "56496fbc4d4cf22baba737314672c4b49bef4a106ceedcc374f3a9c103d77924"
+    },
+    "textbook/ch3_ex_07": {
+      "construction": "geometric",
+      "transfers": 0,
+      "geometry": "primitives",
+      "projected_points": 12,
+      "objects": 11,
+      "lesson_sha256": "dd0b393af79cb645338f9675a7629c6cc191cbbbdfff646f05b50dc4675c5fa5"
+    },
+    "textbook/ch3_ex_08": {
+      "construction": "geometric",
+      "transfers": 0,
+      "geometry": "primitives",
+      "projected_points": 10,
+      "objects": 8,
+      "lesson_sha256": "0ffa3635721a8629d4b92ec377f699da4e7489c5b8c83edb828a68168af106dd"
+    },
+    "textbook/ch3_ex_09": {
+      "construction": "geometric",
+      "transfers": 0,
+      "geometry": "primitives",
+      "projected_points": 14,
+      "objects": 10,
+      "lesson_sha256": "267a33ffac60b2ed5a6721bc9ef92f460ca94b9b8903a79a149645bb93156961"
+    },
+    "textbook/ch3_ex_10": {
+      "construction": "geometric",
+      "transfers": 0,
+      "geometry": "primitives",
+      "projected_points": 8,
+      "objects": 13,
+      "lesson_sha256": "afcce6f0c6da4218e5029347d2b4e39881f78339f5bb639aae6398f31b8e9e44"
+    },
+    "textbook/ch3_ex_11": {
+      "construction": "geometric",
+      "transfers": 0,
+      "geometry": "primitives",
+      "projected_points": 14,
+      "objects": 13,
+      "lesson_sha256": "2262a128a0ba436917d1a3c5296d518242ac36f39161edf76ae736f023d250e7"
+    },
+    "textbook/ch3_ex_12": {
+      "construction": "geometric",
+      "transfers": 0,
+      "geometry": "primitives",
+      "projected_points": 12,
+      "objects": 8,
+      "lesson_sha256": "3ada4b7d15aa74158eb27b5629a6195153f217a34106036a338535dafedb7e76"
+    },
+    "textbook/ch3_fig_3_51a": {
+      "construction": "geometric",
+      "transfers": 0,
+      "geometry": "primitives",
+      "projected_points": 6,
+      "objects": 45,
+      "lesson_sha256": "2783b4fd7e545f74d64f8775df9756512f32e05ced8e1bef8e91cdcf3bbfe3f5"
+    },
+    "textbook/ch3_fig_3_51b": {
+      "construction": "geometric",
+      "transfers": 0,
+      "geometry": "primitives",
+      "projected_points": 6,
+      "objects": 7,
+      "lesson_sha256": "9df26637a78de5a2dc27a24e36d443911b4e54d24414bb8851c06789fbebafd5"
+    },
+    "textbook/ch3_fig_3_52": {
+      "construction": "geometric",
+      "transfers": 0,
+      "geometry": "primitives",
+      "projected_points": 4,
+      "objects": 29,
+      "lesson_sha256": "a87fdc6328a7d5419d8fc5338cf35de28dcd4f5176d7ac1905861d43318c0d8d"
+    },
+    "textbook/ch3_ex_13": {
+      "construction": "geometric",
+      "transfers": 0,
+      "geometry": "primitives",
+      "projected_points": 4,
+      "objects": 29,
+      "lesson_sha256": "2b54879e5664d4ae0363418e8a25f5c64baaaa0c95886f6592e899d9da321beb"
+    },
+    "textbook/ch3_ex_14": {
+      "construction": "geometric",
+      "transfers": 0,
+      "geometry": "primitives",
+      "projected_points": 4,
+      "objects": 29,
+      "lesson_sha256": "dcaba304b3e7c8b4a089e044bec38a03fe740614b1ba07788588d90d0d5079d5"
+    },
+    "textbook/ch3_ex_15": {
+      "construction": "geometric",
+      "transfers": 0,
+      "geometry": "primitives",
+      "projected_points": 3,
+      "objects": 28,
+      "lesson_sha256": "5115f4fee9e7c4ad107472fcaaa9f65b4147dc95ba48603e409be9e280a2daac"
+    },
+    "textbook/ch3_fig_3_56": {
+      "construction": "geometric",
+      "transfers": 0,
+      "geometry": "primitives",
+      "projected_points": 4,
+      "objects": 28,
+      "lesson_sha256": "7374fc93ff80e0b94fe4cc67d8ab9a5ee0e1e17a040e5899547bbd14136f2d99"
+    },
+    "textbook/ch3_fig_3_57": {
+      "construction": "geometric",
+      "transfers": 0,
+      "geometry": "primitives",
+      "projected_points": 4,
+      "objects": 42,
+      "lesson_sha256": "b531a4772e8cc2e581346b05e0206540345b47687d3bcf0cf0f1ebb340f8ea95"
+    },
+    "textbook/ch3_fig_3_58": {
+      "construction": "geometric",
+      "transfers": 0,
+      "geometry": "primitives",
+      "projected_points": 6,
+      "objects": 53,
+      "lesson_sha256": "6d5e838309c5208d6df8f0c267e666ebdbabbae4f01d21fbfc107490910b15d3"
+    },
+    "textbook/ch3_fig_3_59": {
+      "construction": "geometric",
+      "transfers": 0,
+      "geometry": "primitives",
+      "projected_points": 6,
+      "objects": 44,
+      "lesson_sha256": "37ddfa2dca4e5d13435d70f5ef749127a704a621ff348aa533a7bd3bc44c05c3"
+    },
+    "textbook/ch3_ex_16": {
+      "construction": "geometric",
+      "transfers": 0,
+      "geometry": "primitives",
+      "projected_points": 6,
+      "objects": 45,
+      "lesson_sha256": "01cc56ce984339d980c1e1867b5c2e402af5b26d588a927c539ffb2371ec2b1d"
+    },
+    "textbook/ch3_ex_17": {
+      "construction": "geometric",
+      "transfers": 0,
+      "geometry": "primitives",
+      "projected_points": 4,
+      "objects": 42,
+      "lesson_sha256": "3938f18c6475bfdf07fb02cd92fdc1be12db4ededebeaa230e4875a2934e1578"
+    },
+    "textbook/ch3_fig_3_62": {
+      "construction": "geometric",
+      "transfers": 0,
+      "geometry": "primitives",
+      "projected_points": 6,
+      "objects": 81,
+      "lesson_sha256": "6fbbe894d54f0dfecb4deeda20a25d6524f0aaa1664df47c896cbb0bc796cf09"
+    },
+    "textbook/ch3_fig_3_63a": {
+      "construction": "geometric",
+      "transfers": 0,
+      "geometry": "primitives",
+      "projected_points": 4,
+      "objects": 3,
+      "lesson_sha256": "d2a8895a83eb3463bebd017e7e4bf1e9c4c60910b8bf69e5047d71af36a14907"
+    },
+    "textbook/ch3_fig_3_63b": {
+      "construction": "geometric",
+      "transfers": 0,
+      "geometry": "primitives",
+      "projected_points": 8,
+      "objects": 6,
+      "lesson_sha256": "dd9dd84638fa7521419282366646169c38cb971ee5bff2587db5eb8daa1a585f"
+    },
+    "textbook/ch3_fig_3_63c": {
+      "construction": "geometric",
+      "transfers": 0,
+      "geometry": "primitives",
+      "projected_points": 12,
+      "objects": 9,
+      "lesson_sha256": "d24c3b9ecab27edad8e3c64e983be11b4fab0e5d5c8d6d9141541212fbbe6d6a"
+    },
+    "textbook/ch3_fig_3_63d": {
+      "construction": "geometric",
+      "transfers": 0,
+      "geometry": "primitives",
+      "projected_points": 12,
+      "objects": 8,
+      "lesson_sha256": "bbd34dcffdc0ddd22afe7a173d63ef9f0edd40ef2ac0d2e71831f421e4b79eb4"
+    },
+    "textbook/ch3_fig_3_63e": {
+      "construction": "geometric",
+      "transfers": 0,
+      "geometry": "primitives",
+      "projected_points": 6,
+      "objects": 5,
+      "lesson_sha256": "cc7d60743ddd361d5f9e61a0437174d0653d4aa8a9767dd41d2195dba1b411e0"
+    },
+    "textbook/ch3_fig_3_63f": {
+      "construction": "geometric",
+      "transfers": 0,
+      "geometry": "primitives",
+      "projected_points": 12,
+      "objects": 8,
+      "lesson_sha256": "3d9c6d930f08b81d463caec87bacaa8dae2ba4152cf626ace2d00cf6e124831e"
+    },
+    "textbook/ch3_fig_3_63g": {
+      "construction": "geometric",
+      "transfers": 0,
+      "geometry": "primitives",
+      "projected_points": 12,
+      "objects": 8,
+      "lesson_sha256": "53e9364cc342882a6ee2f15099f0b4b3955527db622eac38cc7d508bc115923d"
+    },
+    "textbook/ch3_ex_18": {
+      "construction": "geometric",
+      "transfers": 0,
+      "geometry": "primitives",
+      "projected_points": 8,
+      "objects": 75,
+      "lesson_sha256": "b0928769cfd7f47bb64adfa5f32e63fdf4ef25420f714f24065f021e0f97e5cd"
+    },
+    "textbook/ch3_ex_19": {
+      "construction": "geometric",
+      "transfers": 0,
+      "geometry": "primitives",
+      "projected_points": 16,
+      "objects": 175,
+      "lesson_sha256": "ea87bbf0691c42abc9b4690d7e1ee601a87110946647697b3a9d31614dcb7978"
+    },
+    "textbook/ch3_ex_20": {
+      "construction": "geometric",
+      "transfers": 0,
+      "geometry": "primitives",
+      "projected_points": 6,
+      "objects": 109,
+      "lesson_sha256": "38ae91965713e9d279e08b723572e7327fece562e05d484b908b2fd1fc49f1ee"
+    },
+    "textbook/ch3_fig_3_67": {
+      "construction": "geometric",
+      "transfers": 0,
+      "geometry": "primitives",
+      "projected_points": 6,
+      "objects": 7,
+      "lesson_sha256": "0c6acd00fd9c6f4e3377d726f5b72f1673444df0bb90f25b13469c2328ecefac"
+    },
+    "textbook/ch3_ex_21": {
+      "construction": "geometric",
+      "transfers": 0,
+      "geometry": "primitives",
+      "projected_points": 6,
+      "objects": 7,
+      "lesson_sha256": "38d1e8b05a066b274cccdfe10e705fd2ca47d1acdab0fd0ef41798784ea4b349"
+    },
+    "textbook/ch3_ex_22": {
+      "construction": "geometric",
+      "transfers": 0,
+      "geometry": "primitives",
+      "projected_points": 8,
+      "objects": 8,
+      "lesson_sha256": "682f9c4541890fb0dac96612c65e497415843ee1472ee96c6c9b47524bd63088"
+    },
+    "textbook/ch3_ex_23": {
+      "construction": "geometric",
+      "transfers": 0,
+      "geometry": "primitives",
+      "projected_points": 10,
+      "objects": 10,
+      "lesson_sha256": "1c348530c85896226c7fa31fcf41fdc4084d4ebaa6506749cf5a5847bb68719f"
+    },
+    "textbook/ch4-ex-4-1": {
+      "construction": "orthographic",
+      "transfers": 9,
+      "geometry": "solid",
+      "step": "ddcaa15e1c2b6278e127226f65559ea9ea32700c9f046ef2f5a424d65eadabda",
+      "lesson_sha256": "80c580847c1c73bf6e48f624e8cc99e9c32c44a2c79126ab277bbcaed5b2e29a",
+      "hlr_max_mm": {
+        "front": 0.0,
+        "top": 0.0,
+        "left": 0.0,
+        "iso": 0.0
+      },
+      "step_hlr_review": {}
+    },
+    "textbook/ch4-ex-4-2": {
+      "construction": "orthographic",
+      "transfers": 0,
+      "geometry": "solid",
+      "step": "42fe85fb9121be95aeae7acb605e9ce1ce490162da5f1a676cd086252730687d",
+      "lesson_sha256": "92193ba31f9e2558d8553a8829db309839bb97e362f8bdf54ac318c3b957d4d1",
+      "hlr_max_mm": {
+        "front": 0.0,
+        "top": 0.0,
+        "left": 0.0,
+        "iso": 0.0
+      },
+      "step_hlr_review": {
+        "front": 23.8844,
+        "top": 23.8844,
+        "iso": 10.095
+      }
+    },
+    "textbook/ch4-ex-4-3": {
+      "construction": "orthographic",
+      "transfers": 0,
+      "geometry": "solid",
+      "step": "3c93d96e9cd77078c7ec78aa39a23a450770bb96099188c9203145955ba20619",
+      "lesson_sha256": "33147c4b61950a5c3c44e11d8d91ef209eceec3a11c7a521c044b770bd1bb9f0",
+      "hlr_max_mm": {
+        "front": 0.0,
+        "top": 0.0,
+        "left": 0.0,
+        "iso": 0.0
+      },
+      "step_hlr_review": {}
+    },
+    "textbook/ch4-ex-4-4": {
+      "construction": "orthographic",
+      "transfers": 0,
+      "geometry": "solid",
+      "step": "25a6c09540ec67ae3ed019f9398c6cfa10513d7b64476ada0e4b98a028536bce",
+      "lesson_sha256": "44e4dab0ff6d9642daf070c2e8a48e3b088662979523c1df3db9869e88e411a3",
+      "hlr_max_mm": {
+        "front": 0.0,
+        "top": 0.0,
+        "left": 0.0,
+        "iso": 0.0
+      },
+      "step_hlr_review": {}
+    },
+    "textbook/ch4-ex-4-5": {
+      "construction": "orthographic",
+      "transfers": 26,
+      "geometry": "solid",
+      "step": "81fc329b1493e014b663c721f31afa3b40d0947fe672011a4dce91e90e163745",
+      "lesson_sha256": "0f135c92b93b5dee2bfa44bb3fe4ec4e8a918bf6c410b109c3407fdb4e841fc5",
+      "hlr_max_mm": {
+        "front": 0.0,
+        "top": 0.0,
+        "left": 0.0,
+        "iso": 0.0
+      },
+      "step_hlr_review": {}
+    },
+    "textbook/ch4-ex-4-6": {
+      "construction": "orthographic",
+      "transfers": 5,
+      "geometry": "solid",
+      "step": "e30e09a7ef676a92249668efe7dc270fa7cc76aace859991b8d89e32f0270930",
+      "lesson_sha256": "ef64aaa41e901f61840ad47f27eaed9356773cd4988b67b40710c5762c6f0f80",
+      "hlr_max_mm": {
+        "front": 0.0,
+        "top": 0.0,
+        "left": 0.0,
+        "iso": 0.0
+      },
+      "step_hlr_review": {}
+    },
+    "textbook/ch4-ex-4-7": {
+      "construction": "orthographic",
+      "transfers": 18,
+      "geometry": "solid",
+      "step": "0b6a92876b5347a0d299e88478b38dc18f12808b42769f8f767cb4ab814bdc8e",
+      "lesson_sha256": "fa97c264ed18c8b636ba8939a7ada73cd87fdb35489fc25830986af1939fd7f6",
+      "hlr_max_mm": {
+        "top": 0.0,
+        "left": 0.0
+      },
+      "step_hlr_review": {}
+    },
+    "textbook/ch4-ex-4-8": {
+      "construction": "orthographic",
+      "transfers": 13,
+      "geometry": "solid",
+      "step": "678a8bfb1ad0a0578dc14fa702cfbd5bd6ac51f828be4bc8069c830b8b9c4c75",
+      "lesson_sha256": "c562e8c87370e9a9f9e5b0d9a87084c61179431d605cfa476610f4b401233f08",
+      "hlr_max_mm": {
+        "front": 0.0,
+        "top": 0.0,
+        "left": 0.0,
+        "iso": 0.0
+      },
+      "step_hlr_review": {}
+    },
+    "textbook/ch4-ex-4-9": {
+      "construction": "orthographic",
+      "transfers": 25,
+      "geometry": "solid",
+      "step": "f4481f630c6ed8c4a34913fa898d17cc43646309c71f5b6e9768c352a975f20d",
+      "lesson_sha256": "c964108e32f4ad276100627e0c71f24ec12d8b848b6765effcc499a9b386bfaf",
+      "hlr_max_mm": {
+        "front": 0.0,
+        "top": 0.0,
+        "left": 0.0,
+        "iso": 0.0
+      },
+      "step_hlr_review": {}
+    },
+    "textbook/ch4-ex-4-10": {
+      "construction": "orthographic",
+      "transfers": 0,
+      "geometry": "solid",
+      "step": "785db2de604035595a651ec16f605139be4d31dd8f57c0231cc0d460505923fe",
+      "lesson_sha256": "98721d1c6f76ce5012ad3928c27806e073e8aeb65a12f7134fa44e1f730a1a21",
+      "hlr_max_mm": {
+        "front": 0.0,
+        "top": 0.0,
+        "left": 0.0,
+        "iso": 0.0
+      },
+      "step_hlr_review": {}
+    },
+    "textbook/ch4-ex-4-11": {
+      "construction": "orthographic",
+      "transfers": 17,
+      "geometry": "solid",
+      "step": "d26e54644fe1a4ff1117f87805ad2574a8ef3bb65a6001bfcf2b6103b90b81b8",
+      "lesson_sha256": "a74b9aa14bd6255faa391bd44a1e1bc95ef7c38fd753ad4d7e92e58d0f362abe",
+      "hlr_max_mm": {
+        "front": 0.1089,
+        "top": 0.0,
+        "left": 0.1089,
+        "iso": 0.0
+      },
+      "step_hlr_review": {}
+    },
+    "textbook/ch4-ex-4-12": {
+      "construction": "orthographic",
+      "transfers": 0,
+      "geometry": "solid",
+      "step": "12d5bc2563dbde089948e2b549fd138df95fe6cfb08a1b7c00fb78bdd9f3d878",
+      "lesson_sha256": "77a9bc988a0dffb1fbe03a7dbbef4b74d1dda6076be0592b52896d3ac9c0f642",
+      "hlr_max_mm": {
+        "front": 0.0,
+        "top": 0.0,
+        "left": 0.0,
+        "iso": 0.0
+      },
+      "step_hlr_review": {}
+    },
+    "textbook/ch4-ex-4-13": {
+      "construction": "orthographic",
+      "transfers": 0,
+      "geometry": "solid",
+      "step": "77d562b13417903f0a02ce4ae2ee120179ebf955c3f59f7ab167263c6eb4e166",
+      "lesson_sha256": "064174317740a4dcdbaaa6dbd71a19c1faf3bb8b4ee3fc4f9c085710522991a5",
+      "hlr_max_mm": {
+        "front": 0.0,
+        "top": 0.0,
+        "left": 0.0,
+        "iso": 0.0
+      },
+      "step_hlr_review": {}
+    },
+    "textbook/ch4-ex-4-14": {
+      "construction": "orthographic",
+      "transfers": 0,
+      "geometry": "solid",
+      "step": "ee0dca3e5915c44f01efe344577c5fed30d4cc2f1ba4c9fd03898ec057503188",
+      "lesson_sha256": "0c99364abbc6abfd33307c70a36ce13f75e0ae297476af167b7ba4e3cd918302",
+      "hlr_max_mm": {
+        "front": 0.0,
+        "top": 0.0,
+        "left": 0.0,
+        "iso": 0.0
+      },
+      "step_hlr_review": {}
+    },
+    "textbook/ch4-ex-4-15": {
+      "construction": "orthographic",
+      "transfers": 0,
+      "geometry": "solid",
+      "step": "3b105943ec0e34cdd67e772193f4bb6b817335810273422e5ce8869498b30dc5",
+      "lesson_sha256": "9e1e8d1549c02320a6bf2447980825f626ec842f184e9b0560e61731fe9d86ba",
+      "hlr_max_mm": {
+        "front": 0.0,
+        "top": 0.0,
+        "left": 0.0,
+        "iso": 0.0
+      },
+      "step_hlr_review": {
+        "front": 0.9218
+      }
+    },
+    "textbook/ch4-ex-4-16": {
+      "construction": "orthographic",
+      "transfers": 0,
+      "geometry": "solid",
+      "step": "22b583ff41f15df94792397a622ad87e489b367c2694bb635c5fd51f1c812ec4",
+      "lesson_sha256": "bfb28a3e9ba8d59e7a62b8408660a542ed47a1e2ab328cb6e072e87e927e24f8",
+      "hlr_max_mm": {
+        "front": 0.0,
+        "top": 0.0,
+        "left": 0.0,
+        "iso": 0.0
+      },
+      "step_hlr_review": {}
+    },
+    "textbook/ch4-ex-4-17": {
+      "construction": "orthographic",
+      "transfers": 0,
+      "geometry": "solid",
+      "step": "df9726f4b2028a60b683328933d9776af90a90d713f58c8fe9fe41f37c9acd0a",
+      "lesson_sha256": "672bc6af4e54297ded32f48e3729da6a3bdcf4806cdd959f76fe003cb878c96c",
+      "hlr_max_mm": {
+        "front": 0.0,
+        "top": 0.0,
+        "left": 0.0,
+        "iso": 0.0
+      },
+      "step_hlr_review": {
+        "front": 21.0977,
+        "left": 17.908,
+        "iso": 24.4884
+      }
+    },
+    "textbook/ch4-fig-4-3": {
+      "construction": "orthographic",
+      "transfers": 0,
+      "geometry": "solid",
+      "step": "1ee6b3219da42bbc2b11743125c4d368c48bf6ff99ddc3ef9494f80b7b849a18",
+      "lesson_sha256": "4779276d1372db245b620eae4f6ce21944927569f06e68166d366b64ef13f0a0",
+      "hlr_max_mm": {
+        "front": 0.0,
+        "top": 0.0,
+        "left": 0.0,
+        "iso": 0.0
+      },
+      "step_hlr_review": {}
+    },
+    "textbook/ch4-fig-4-4": {
+      "construction": "orthographic",
+      "transfers": 2,
+      "geometry": "solid",
+      "step": "b956055513fb339834cf785cd5fef8775ff54184a5c6b9f72b804e174822ff67",
+      "lesson_sha256": "309ebe596a923ad7a045d4b4a6ddcb832ff96e1610b634fa477aba10bceaa541",
+      "hlr_max_mm": {
+        "front": 0.0,
+        "top": 0.0,
+        "left": 0.0,
+        "iso": 0.0
+      },
+      "step_hlr_review": {}
+    },
+    "textbook/ch4-fig-4-9": {
+      "construction": "orthographic",
+      "transfers": 0,
+      "geometry": "solid",
+      "step": "92140744dad057299e813bbc498ee9257ae5e63400310863cad6779d74228719",
+      "lesson_sha256": "b38b449b00dfc787310a13a90a79e0d17f95cb189ed65bb72eb682ed6b625ac9",
+      "hlr_max_mm": {
+        "front": 0.0,
+        "top": 0.0,
+        "left": 0.0,
+        "iso": 0.0
+      },
+      "step_hlr_review": {}
+    },
+    "textbook/ch4-fig-4-11": {
+      "construction": "orthographic",
+      "transfers": 0,
+      "geometry": "solid",
+      "step": "62ecc6445e8915ba041238a2f29849079ff1cae1686ddae87870c4c388015078",
+      "lesson_sha256": "85e174198f6290ea1265dfb713d86db8b7f655510dce60ee254070600762ea57",
+      "hlr_max_mm": {
+        "front": 0.0,
+        "top": 0.0,
+        "left": 0.0,
+        "iso": 0.0
+      },
+      "step_hlr_review": {}
+    },
+    "textbook/ch4-fig-4-12": {
+      "construction": "orthographic",
+      "transfers": 0,
+      "geometry": "solid",
+      "step": "d4dc959827af95e8ca63743c6ea4dac2d1b2737e58545cd33fd3eb9eef3558c9",
+      "lesson_sha256": "bc969d907239c844de1f049dcd2af106235276434e336fe0ed64c99e058ae5c1",
+      "hlr_max_mm": {
+        "front": 0.0,
+        "top": 0.0,
+        "left": 0.0,
+        "iso": 0.0
+      },
+      "step_hlr_review": {}
+    },
+    "textbook/ch4-fig-4-13": {
+      "construction": "orthographic",
+      "transfers": 37,
+      "geometry": "solid",
+      "step": "0d198a1148152b6df968545ca45b6c00d6775672ce6cdfaddd656dd6605fa97f",
+      "lesson_sha256": "421ae2706d2ae64199cd7771be5da840988fdac0a48c49c20602fe3f020f3c2e",
+      "hlr_max_mm": {
+        "front": 0.0,
+        "top": 0.0,
+        "left": 0.0,
+        "iso": 0.0
+      },
+      "step_hlr_review": {}
+    },
+    "textbook/ch4-fig-4-16": {
+      "construction": "orthographic",
+      "transfers": 0,
+      "geometry": "solid",
+      "step": "58a93cb53ddd538954a418b992813dd416a7aea7141f34966d96c540b4d8106f",
+      "lesson_sha256": "560db467f112fd5c3f636b7210d259907dfc0413e3b35dd3d1c541692931a701",
+      "hlr_max_mm": {
+        "front": 0.0,
+        "top": 0.0,
+        "left": 0.0
+      },
+      "step_hlr_review": {}
+    },
+    "textbook/ch4-fig-4-17": {
+      "construction": "orthographic",
+      "transfers": 9,
+      "geometry": "solid",
+      "step": "4c96a69e478c5026f827939bd0bc20ae446d5b80ed8e74228750ec26ce8eca8b",
+      "lesson_sha256": "1d0ea6f9468daf9ac08f660bd63fe57cfc8b5cc3b65713679c6bfe270ed8726c",
+      "hlr_max_mm": {
+        "top": 0.0,
+        "left": 0.0
+      },
+      "step_hlr_review": {}
+    },
+    "textbook/ch4-fig-4-18": {
+      "construction": "orthographic",
+      "transfers": 8,
+      "geometry": "solid",
+      "step": "8d78b46b6b09543e95099f59f0edaee26a4c96205f48e3891eb7ed27fea3157e",
+      "lesson_sha256": "4a56db34f4702db937bc1af2594e66a678f7419591f18ffcc423b1f6916f2d78",
+      "hlr_max_mm": {
+        "front": 0.0,
+        "top": 0.0,
+        "left": 0.0,
+        "iso": 0.0
+      },
+      "step_hlr_review": {}
+    },
+    "textbook/ch4-fig-4-19": {
+      "construction": "orthographic",
+      "transfers": 12,
+      "geometry": "solid",
+      "step": "71117bd48aa5d62647e955eada4e9b14126dc1d4a03d56f13779d788b6459440",
+      "lesson_sha256": "9b8f3cbcf160da10642da110e7f27b8a9d53bba5e0befef512334f02ad9532ad",
+      "hlr_max_mm": {
+        "front": 0.0,
+        "top": 0.0,
+        "left": 0.0,
+        "iso": 0.0
+      },
+      "step_hlr_review": {}
+    },
+    "textbook/ch4-fig-4-20": {
+      "construction": "orthographic",
+      "transfers": 14,
+      "geometry": "solid",
+      "step": "e2f0fe1b3bc879b327f3a18623ef73ae1dc35a33425aed69d257e65b2f7d3530",
+      "lesson_sha256": "3671e38c252bd7ac9507edd8a34ecd8f9c1a5d4a2d8f3dddf9623921a2d5266e",
+      "hlr_max_mm": {
+        "front": 0.0,
+        "top": 0.0,
+        "left": 0.0,
+        "iso": 0.0
+      },
+      "step_hlr_review": {}
+    },
+    "textbook/ch4-fig-4-36": {
+      "construction": "orthographic",
+      "transfers": 0,
+      "geometry": "solid",
+      "step": "d7bae4e155e74cb04039e5f07210df49f770a6c8cf16978ca92c53d5f73254a5",
+      "lesson_sha256": "77d53db6be61a99d82cb0d9b3121e0ebe8d0088871c5f5a1849ae01f7519f035",
+      "hlr_max_mm": {
+        "front": 0.0,
+        "top": 0.0,
+        "left": 0.0,
+        "iso": 0.0
+      },
+      "step_hlr_review": {}
+    }
+  },
+  "course_sha256": {
+    "projection_teaching_ch5_ch6.html": "acf1a1775210fa7413b9b1defc4fd94a0a1131e4d263abff1691481576514ca0",
+    "projection_textbook_cases_ch5_ch6.html": "acf6f50a23ffb6c08db38104ea3c5e1d0d9e4028df31102b67e046be101a9eb1",
+    "projection_tests_ch5_ch6.html": "b8b42e02f06923153d3db3d4236dd8738c8e85d15b1ebf19d7eb6c792a3dd393"
+  }
+}

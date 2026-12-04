@@ -1,0 +1,432 @@
+{
+ "teaching/prism": [],
+ "teaching/pyramid": [],
+ "teaching/cylinder": [],
+ "teaching/cone": [],
+ "teaching/sphere": [],
+ "teaching/cut_prism": [
+  [
+   "cut",
+   "单截面"
+  ]
+ ],
+ "teaching/cut_cylinder": [
+  [
+   "cut",
+   "单截面"
+  ]
+ ],
+ "teaching/cut_cone": [
+  [
+   "cut",
+   "单截面"
+  ]
+ ],
+ "teaching/cut_sphere": [
+  [
+   "cut",
+   "单截面"
+  ]
+ ],
+ "teaching/cross_cylinders": [
+  [
+   "add",
+   "相交回转体"
+  ]
+ ],
+ "teaching/offset_cylinders": [
+  [
+   "add",
+   "相交回转体"
+  ]
+ ],
+ "teaching/cone_cylinder_union": [
+  [
+   "add",
+   "相交回转体"
+  ]
+ ],
+ "regression/textbook-hex-prism-triangular-bore": [
+  [
+   "cut",
+   "三角贯穿孔"
+  ]
+ ],
+ "regression/textbook-slotted-cylindrical-connector": [
+  [
+   "cut",
+   "叉槽"
+  ],
+  [
+   "add",
+   "凸榫"
+  ]
+ ],
+ "regression/textbook-dual-cut-triangular-bore-cylinder": [
+  [
+   "cut",
+   "三角通孔"
+  ],
+  [
+   "cut",
+   "双侧平切"
+  ]
+ ],
+ "regression/textbook-three-plane-cut-cone": [
+  [
+   "cut",
+   "第一截面"
+  ],
+  [
+   "cut",
+   "第二截面"
+  ],
+  [
+   "cut",
+   "第三截面"
+  ]
+ ],
+ "regression/textbook-sphere-valve-core": [
+  [
+   "cut",
+   "侧面截平"
+  ],
+  [
+   "cut",
+   "圆通孔"
+  ],
+  [
+   "cut",
+   "贯通槽"
+  ]
+ ],
+ "regression/textbook-double-flat-toroidal-flange": [
+  [
+   "add",
+   "环面过渡"
+  ],
+  [
+   "cut",
+   "双侧切平"
+  ]
+ ],
+ "regression/textbook-hemisphere-rectangular-lug": [
+  [
+   "add",
+   "方柱凸台"
+  ]
+ ],
+ "regression/textbook-offset-bored-hemisphere": [
+  [
+   "cut",
+   "偏轴孔"
+  ]
+ ],
+ "regression/textbook-offset-frustum-sphere-union": [
+  [
+   "add",
+   "球面体"
+  ]
+ ],
+ "regression/textbook-oblique-cylinder-union": [
+  [
+   "add",
+   "斜圆柱"
+  ]
+ ],
+ "regression/textbook-hemisphere-cylinder-three-body": [
+  [
+   "add",
+   "大圆柱"
+  ],
+  [
+   "add",
+   "小圆柱"
+  ]
+ ],
+ "regression/textbook-dimensioned-cone-cylinder-union": [
+  [
+   "add",
+   "圆柱"
+  ]
+ ],
+ "regression/skill-three-rib-bracket": [
+  [
+   "add",
+   "底座"
+  ],
+  [
+   "add",
+   "立板"
+  ],
+  [
+   "add",
+   "筋板"
+  ],
+  [
+   "cut",
+   "安装孔"
+  ]
+ ],
+ "regression/skill-ear-connected-holes": [
+  [
+   "add",
+   "耳板"
+  ],
+  [
+   "cut",
+   "耳孔"
+  ],
+  [
+   "cut",
+   "底板连通孔"
+  ]
+ ],
+ "regression/skill-semicylinder-d-union": [
+  [
+   "add",
+   "D形立柱"
+  ]
+ ],
+ "regression/skill-notched-pyramid": [
+  [
+   "cut",
+   "贯穿楔槽"
+  ]
+ ],
+ "regression/skill-stepped-wing-lug": [
+  [
+   "add",
+   "侧翼"
+  ],
+  [
+   "add",
+   "高台阶"
+  ],
+  [
+   "add",
+   "耳板"
+  ],
+  [
+   "cut",
+   "通孔"
+  ]
+ ],
+ "regression/skill-dimensioned-bracket": [
+  [
+   "add",
+   "立板"
+  ],
+  [
+   "cut",
+   "横孔"
+  ],
+  [
+   "cut",
+   "安装孔"
+  ]
+ ],
+ "regression/skill-ear-fork-slot": [
+  [
+   "add",
+   "耳板"
+  ],
+  [
+   "cut",
+   "连通孔"
+  ],
+  [
+   "cut",
+   "叉槽"
+  ]
+ ],
+ "regression/skill-bracket-feed-slot": [
+  [
+   "add",
+   "支架"
+  ],
+  [
+   "cut",
+   "进孔"
+  ],
+  [
+   "cut",
+   "长圆安装槽"
+  ]
+ ],
+ "textbook/ch4-ex-4-1": [],
+ "textbook/ch4-ex-4-2": [
+  [
+   "add",
+   "圆柱"
+  ]
+ ],
+ "textbook/ch4-ex-4-3": [
+  [
+   "cut",
+   "第一斜面"
+  ],
+  [
+   "cut",
+   "第二斜面"
+  ]
+ ],
+ "textbook/ch4-ex-4-4": [
+  [
+   "cut",
+   "叉槽"
+  ],
+  [
+   "add",
+   "凸榫"
+  ]
+ ],
+ "textbook/ch4-ex-4-5": [
+  [
+   "cut",
+   "三角通孔"
+  ],
+  [
+   "cut",
+   "双侧平切"
+  ]
+ ],
+ "textbook/ch4-ex-4-6": [
+  [
+   "cut",
+   "单截面"
+  ]
+ ],
+ "textbook/ch4-ex-4-7": [
+  [
+   "cut",
+   "单斜面"
+  ]
+ ],
+ "textbook/ch4-ex-4-8": [
+  [
+   "cut",
+   "第一截面"
+  ],
+  [
+   "cut",
+   "第二截面"
+  ],
+  [
+   "cut",
+   "第三截面"
+  ]
+ ],
+ "textbook/ch4-ex-4-9": [
+  [
+   "cut",
+   "单斜面"
+  ]
+ ],
+ "textbook/ch4-ex-4-10": [
+  [
+   "cut",
+   "侧面截平"
+  ],
+  [
+   "cut",
+   "圆通孔"
+  ],
+  [
+   "cut",
+   "贯通槽"
+  ]
+ ],
+ "textbook/ch4-ex-4-11": [
+  [
+   "add",
+   "环面过渡"
+  ],
+  [
+   "cut",
+   "双侧切平"
+  ]
+ ],
+ "textbook/ch4-ex-4-12": [
+  [
+   "add",
+   "方柱凸台"
+  ]
+ ],
+ "textbook/ch4-ex-4-13": [
+  [
+   "cut",
+   "偏轴孔"
+  ]
+ ],
+ "textbook/ch4-ex-4-14": [
+  [
+   "add",
+   "圆柱"
+  ]
+ ],
+ "textbook/ch4-ex-4-15": [
+  [
+   "add",
+   "球面体"
+  ]
+ ],
+ "textbook/ch4-ex-4-16": [
+  [
+   "add",
+   "斜圆柱"
+  ]
+ ],
+ "textbook/ch4-ex-4-17": [
+  [
+   "add",
+   "大圆柱"
+  ],
+  [
+   "add",
+   "小圆柱"
+  ]
+ ],
+ "textbook/ch4-fig-4-3": [],
+ "textbook/ch4-fig-4-4": [],
+ "textbook/ch4-fig-4-9": [],
+ "textbook/ch4-fig-4-11": [],
+ "textbook/ch4-fig-4-12": [],
+ "textbook/ch4-fig-4-13": [],
+ "textbook/ch4-fig-4-16": [
+  [
+   "cut",
+   "斜截面"
+  ]
+ ],
+ "textbook/ch4-fig-4-17": [
+  [
+   "cut",
+   "切角"
+  ]
+ ],
+ "textbook/ch4-fig-4-18": [
+  [
+   "cut",
+   "一次缺口"
+  ]
+ ],
+ "textbook/ch4-fig-4-19": [
+  [
+   "add",
+   "单端棱柱"
+  ]
+ ],
+ "textbook/ch4-fig-4-20": [
+  [
+   "cut",
+   "三棱柱通孔"
+  ]
+ ],
+ "textbook/ch4-fig-4-36": [
+  [
+   "add",
+   "相贯圆柱"
+  ]
+ ]
+}

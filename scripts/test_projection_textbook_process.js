@@ -83,6 +83,11 @@ write_lesson(lifecycle_fixture(),out/'exercise.html',mode='exercise')
       assert.deepEqual(plain(state.activeProjectionPlanes),model.projection_stages[i].planes);
       const ids=new Set(state.visiblePrimitiveIds);
       for(const face of model.faces)if(face.plane_name&&!state.activeProjectionPlanes.includes(face.plane_name))assert.ok(!ids.has(face.id));
+      for(const line of model.lines){
+        if(i>0 && line.role==='construction' && line.projection_stage<i && line.action_id && state.primitiveProgress[line.id]===1){
+          assert.ok(ids.has(line.id),'Completed projector survives the change of projection plane');
+        }
+      }
       checkedStages++;
     }
     const last=model.projection_stages.length-1;r.api.setProjectionStage(last);r.api.setAuxiliary(false);
@@ -97,7 +102,9 @@ write_lesson(lifecycle_fixture(),out/'exercise.html',mode='exercise')
     assert.equal(r.get('cad-plane-stage').value,String(hasInverse?0:last));
     if(hasInverse){
       const state=viewer.getState();assert.deepEqual(plain(state.activeProjectionPlanes),model.projection_stages[0].planes);
-      for(const line of model.lines)if(line.id.startsWith('inverse-')&&line.projection_stage!==0)assert.ok(!state.visiblePrimitiveIds.includes(line.id));
+      for(const line of model.lines)if(line.role==='construction'&&line.action_id&&state.primitiveProgress[line.id]===1){
+        assert.ok(state.visiblePrimitiveIds.includes(line.id),'Already drawn helpers survive the inverse transfer');
+      }
       r.api.setProjectionStage(last);assert.equal(viewer.getState().projectionStageIndex,last,'Revisiting a result restores that forward stage after inverse transfer');
     }
   }

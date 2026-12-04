@@ -15,6 +15,19 @@ from __future__ import annotations
 from copy import deepcopy
 import math
 
+if __package__:
+    from .projection_guides import reserve_cad_space, validate_auxiliary_guides, validate_paired_transfers
+else:
+    # Installation checks may load this file by path under Python -I.
+    import importlib.util
+    from pathlib import Path
+    _spec=importlib.util.spec_from_file_location('drawing_projection_guides',Path(__file__).with_name('projection_guides.py'))
+    _guides=importlib.util.module_from_spec(_spec)
+    _spec.loader.exec_module(_guides)
+    reserve_cad_space=_guides.reserve_cad_space
+    validate_auxiliary_guides=_guides.validate_auxiliary_guides
+    validate_paired_transfers=_guides.validate_paired_transfers
+
 TOLERANCE = 1e-5
 CANONICAL = ('front', 'top', 'left')
 
@@ -36,6 +49,38 @@ def _on_element(point, element, tolerance=TOLERANCE):
     if kind == 'circle':return abs(math.dist(point, element['center'])-element['radius']) <= tolerance
     if kind == 'polyline':
         return any(_distance(point, a, b) <= tolerance for a,b in zip(element['points'], element['points'][1:]))
+    return False
+
+
+def _anchored(point, element):
+    """A finite edge endpoint or an actual change of direction fixes both coordinates."""
+    if element['type']=='point':
+        return _close(point,element['at'])
+    if element['type']!='polyline':
+        return False
+    path=element['points']
+    closed=_close(path[0],path[-1])
+    if not closed and any(_close(point,p) for p in (path[0],path[-1])):
+        return True
+    vertices=path[:-1] if closed else path
+    for i in (range(len(vertices)) if closed else range(1,len(vertices)-1)):
+        if not _close(point,vertices[i]):
+            continue
+        a,b,c=vertices[i-1],vertices[i],vertices[(i+1)%len(vertices)]
+        u=[b[j]-a[j] for j in (0,1)]
+        v=[c[j]-b[j] for j in (0,1)]
+        if math.hypot(*u)*math.hypot(*v)>TOLERANCE and sum(x*y for x,y in zip(u,v)) < math.cos(math.radians(25))*math.hypot(*u)*math.hypot(*v):
+            return True
+    return False
+
+
+def _transverse(point, element, axis):
+    """True when a finite curve crosses the constant-coordinate projector."""
+    if element['type']=='polyline':
+        return any(abs(b[axis]-a[axis])>TOLERANCE and _distance(point,a,b)<=TOLERANCE
+                   for a,b in zip(element['points'],element['points'][1:]))
+    if element['type']=='circle':
+        return _on_element(point,element) and abs(point[1-axis]-element['center'][1-axis])>TOLERANCE
     return False
 
 
@@ -96,7 +141,7 @@ def _layout(lesson, origins, scale, aliases):
     return aliases
 
 
-def constrain_projection_lesson(lesson, origins, scale, *, given_views=(), view_aliases=None, source_paths=None, point_sources=None):
+def constrain_projection_lesson(lesson, origins, scale, *, given_views=(), input_views=None, view_aliases=None, source_paths=None, point_sources=None):
     """Insert supported construction before answers and attach its certificate.
 
     Existing element/action IDs remain stable for 3D animation bindings. All
@@ -124,15 +169,24 @@ def constrain_projection_lesson(lesson, origins, scale, *, given_views=(), view_
     completed_actions=set();point_rules={};stroke_rules={};counter=0;stage=0;disclosure='construction'
     contract=dict(version=1,kind='orthographic',views=deepcopy(aliases),origins=deepcopy(origins),scale=scale,
                   source_points=deepcopy(point_sources or {}),given_views=sorted(given_views),points=[],strokes=[])
+    from drawing_capabilities import axonometric_only
+    spatial=axonometric_only(input_views)
+    if spatial:
+        evidence=next((e['id'] for e in elements if e.get('view') in {'iso',*input_views} and e['type']=='polyline' and e.get('layer')=='given'),None)
+        if not evidence or given_views:raise ValueError('An axonometric-only task requires a pictorial source and three blank views')
+        contract.update(input_views=list(input_views),model_reference=evidence)
     lesson['projection_contract']=contract
     if 'guide' not in lesson['views']:
         lesson['views']['guide']=dict(label='投影对应与深度转移',bounds=[0,0,lesson['scene']['width'],lesson['scene']['height']])
+
+    scoped=lesson.get('drawing_workflow',{}).get('guide_policy')=='per-stroke'
+    original_ids={a['id'] for a in original}
 
     def unique(prefix):
         nonlocal counter
         while True:
             counter+=1;identifier=f'constraint-{prefix}-{counter}'
-            if identifier not in by_id and all(a['id']!=identifier for a in original):return identifier
+            if identifier not in by_id and identifier not in original_ids:return identifier
 
     def add(kind,view,**fields):
         identifier=unique(kind)
@@ -162,18 +216,19 @@ def constrain_projection_lesson(lesson, origins, scale, *, given_views=(), view_
             if e['type']!='point' and e.get('layer')!='given' and identifier not in stroke_rules and not (e.get('layer')=='center' and identifier not in owners):continue
             yield e
 
-    def known_point(view,xy):
-        return next((e['id'] for e in finite_candidates(view) if e['type']=='point' and _close(e['at'],xy)),None)
+    def known_point(view,xy,allow_sample=False):
+        return next((e['id'] for e in finite_candidates(view) if e['type']=='point' and _close(e['at'],xy)
+                     and (allow_sample or point_rules.get(e['id'],{}).get('method')!='coordinate_sample')),None)
 
     def mark_on(view,xy,support):
-        existing=known_point(view,xy)
+        existing=known_point(view,xy,allow_sample=True)
         if existing:return existing
         target=add('point',view,at=list(xy),radius=3.2)
         emit([target],[support],'在已完成投影上取坐标依据','该点位于引用的有限图线上；它提供本次传递所需的坐标。')
-        record(dict(target=target,method='on_path',source=support))
+        record(dict(target=target,method='on_path' if _anchored(xy,by_id[support]) else 'coordinate_sample',source=support))
         return target
 
-    def witness(view,axis,value,preferred=None):
+    def witness(view,axis,value,preferred=None,optional=False):
         candidates=[]
         for e in finite_candidates(view):
             hits=[]
@@ -198,6 +253,7 @@ def constrain_projection_lesson(lesson, origins, scale, *, given_views=(), view_
                 score=(0 if e['type']=='point' else 1,abs(p[1-axis]-(preferred if preferred is not None else 0)),e['id'])
                 candidates.append((score,p,e['id']))
         if not candidates:
+            if optional:return None
             raise ValueError(f"Projection construction has no completed finite {view} geometry at axis {axis}={value:.9g}; answer coordinates cannot become givens")
         _,p,ref=min(candidates,key=lambda row:row[0])
         return mark_on(view,p,ref)
@@ -253,8 +309,12 @@ def constrain_projection_lesson(lesson, origins, scale, *, given_views=(), view_
         for e in finite_candidates(view):
             if e['type']=='point':continue
             if e.get('layer')=='given' or e['id'] in stroke_rules or (e.get('layer')=='center' and e['id'] not in owners):
-                if _on_element(xy,e):
-                    if target is None:return mark_on(view,xy,e['id'])
+                if _anchored(xy,e):
+                    if target is None:
+                        point=add('point',view,at=list(xy),radius=3.2)
+                        emit([point],[e['id']],'重用已定位的端点或折点','此有限图线上的特征点已经确定两个坐标。')
+                        record(dict(target=point,method='on_path',source=e['id']))
+                        return point
                     rule=dict(target=target,method='on_path',source=e['id'])
                     if geometry:rule['geometry']=geometry
                     record(rule);return [e['id']]
@@ -263,9 +323,59 @@ def constrain_projection_lesson(lesson, origins, scale, *, given_views=(), view_
         world=world_at(geometry)
         preferred_x=origins['front'][0]+scale*world[0] if world else None
         preferred_z=origins['front'][1]-scale*world[2] if world else None
+        if spatial and view in ('front','top'):
+            if world is None:raise ValueError('A projected feature requires world-space provenance')
+            datum=lesson['drawing_workflow']['layout_frames'][view] if scoped else None
+            origin=by_id[datum]['points'][0] if datum else origins[view]
+            references=[evidence,datum] if datum else [evidence]
+            if view=='front':
+                corner=[xy[0],origin[1]]
+                one=leg(origin,corner,references,'沿长度基准量取横坐标')
+                two=leg(corner,xy,[evidence,one],'由基准高度量取特征点的高度')
+                refs=[evidence,one,two]
+            else:
+                front=witness('front',0,xy[0],preferred_z)
+                corner=[origin[0],xy[1]]
+                one=leg(origin,corner,references,'沿深度基准量取实体的深度')
+                two=leg(corner,xy,[evidence,one],'过深度位置作水平辅助线')
+                projector=leg(by_id[front]['at'],xy,[front],'从已画主视图向下传递长度')
+                refs=[evidence,one,two,front,projector]
+            record(dict(target=target,method='model_projection',geometry=geometry,sources=refs))
+            if created:
+                emit([target],refs,'确定正投影特征点','按实体坐标和当前视向定位。')
+                return target
+            return refs
         # A point inside an actually supplied view can use a projector and an
         # already supplied coordinate in that same view. No third-view depth
         # transfer is claimed here: the width is already present in this view.
+        if world is not None:
+            correspondences={'front':[('top',0),('left',1)],'top':[('front',0)],'left':[('front',1)]}
+            for other,axis in correspondences[view]:
+                if other not in given_views:
+                    continue
+                curve=next((e for e in finite_candidates(view) if _transverse(xy,e,axis) and
+                            (view in given_views or stroke_rules.get(e['id'],{}).get('role')=='construction')),None)
+                if curve is None:
+                    continue
+                preferred=origins['top'][1]-scale*world[1] if other=='top' else (
+                    origins['left'][0]-scale*world[1] if other=='left' else preferred_z if axis==0 else preferred_x)
+                if view in given_views:
+                    ref=witness(other,axis,xy[axis],preferred,optional=True)
+                else:
+                    # A known corresponding point and an already constructed edge locate the
+                    # target without transferring a width the drawn edge already determines.
+                    ref=next((e['id'] for e in finite_candidates(other) if e['type']=='point'
+                              and e['id'] in contract['source_points'] and _close(contract['source_points'][e['id']],world)
+                              and e.get('layer')=='given' and geometry.get('point')),None)
+                if ref is None:
+                    continue
+                projector=leg(by_id[ref]['at'],xy,[ref],'将已知坐标传到有限轮廓的交点')
+                sources=[ref,curve['id'],projector]
+                record(dict(target=target,method='curve_transfer',sources=sources,geometry=geometry))
+                if created:
+                    emit([target],sources,'标出投影线与已有轮廓的交点','有限轮廓和跨视图投影线共同确定这一点。')
+                    return target
+                return sources
         if view in given_views and world is not None:
             if view=='top':
                 first=witness('front',0,xy[0],preferred_z);second=witness('top',1,xy[1],xy[0]);mode='front-to-top'
@@ -315,6 +425,7 @@ def constrain_projection_lesson(lesson, origins, scale, *, given_views=(), view_
 
     for action in original:
         stage=action['stage'];disclosure='solution' if action['disclosure']=='solution' else 'construction'
+        start=len(elements)
         sources=list(action['sources'])
         for target in action['targets']:
             e=by_id[target];view=inverse.get(e.get('view'))
@@ -335,9 +446,17 @@ def constrain_projection_lesson(lesson, origins, scale, *, given_views=(), view_
                 rule=dict(target=target,indices=indices,supports=support)
                 if target in source_paths:rule['source_geometry']=deepcopy(source_paths[target])
                 contract['strokes'].append(rule);stroke_rules[target]=rule
+        if scoped and len(elements)>start:
+            if len(action['targets'])!=1 or action['targets'][0] not in stroke_rules:
+                raise ValueError('Temporary supports require a consuming contour stroke')
+            for temporary in elements[start:]:
+                temporary['until_stroke']=action['id']
+                available.discard(temporary['id'])
+            miter_id=None
         action['sources']=list(dict.fromkeys(sources))
         actions.append(action);available.update(action['targets']);completed_actions.add(action['id'])
     lesson['timeline']['actions']=actions
+    reserve_cad_space(lesson)
     return validate_projection_contract(lesson,require=True)
 
 
@@ -349,10 +468,15 @@ def validate_projection_contract(lesson,require=False):
         return dict(status='not-declared',points=0,strokes=0,transfers=0)
     if not isinstance(contract,dict) or contract.get('version')!=1:
         raise ValueError('Unsupported projection construction contract version')
+    validate_auxiliary_guides(lesson)
+    if 'drawing_workflow' in lesson:
+        from composite_workflow import validate_workflow
+        validate_workflow(lesson)
     views=lesson.get('views',{})
     if contract.get('kind')=='geometric':
         if any(v in views for v in ('front','V')) and any(v in views for v in ('top','H')) and any(v in views for v in ('left','right','W')):
             raise ValueError('A three-view lesson cannot bypass the ordinary projection contract')
+        validate_paired_transfers(lesson,contract.get('paired_transfers',[]))
         if not contract.get('reason'):raise ValueError('Geometric construction needs its scope reason')
         return dict(status='passed',points=0,strokes=0,transfers=0)
     if contract.get('kind')!='orthographic':raise ValueError('Unknown projection construction kind')
@@ -433,6 +557,21 @@ def validate_projection_contract(lesson,require=False):
             raise ValueError('Point construction has no valid source geometry') from exc
         return True
 
+    if contract.get('input_views'):
+        from drawing_capabilities import axonometric_only
+        evidence=element(contract.get('model_reference'))
+        if (not axonometric_only(contract['input_views']) or contract['given_views'] or evidence['type']!='polyline'
+            or evidence.get('view') not in {'iso',*contract['input_views']} or evidence['layer']!='given' or evidence['id'] in owners):
+            raise ValueError('The axonometric source must be available at the start')
+        sequence=[]
+        for e in elements.values():
+            if e.get('view') in inverse and e['type'] in ('point','polyline','circle') and e['id'] not in owners:
+                raise ValueError('Premature orthographic geometry in axonometric task')
+        for a in actions:
+            for t in a['targets']:
+                if t in strokes and strokes[t].get('role')!='construction':sequence.append(inverse[element(t)['view']])
+        if list(dict.fromkeys(sequence))!=list(CANONICAL) or sequence!=sorted(sequence,key=CANONICAL.index):
+            raise ValueError('Construct all three views in projection order')
     # Ownership is part of coverage. A computed answer cannot be made initial
     # geometry to evade a validator that only scans timeline targets.
     for identifier,e in elements.items():
@@ -446,17 +585,64 @@ def validate_projection_contract(lesson,require=False):
         if e['type']!='point' or view is None:raise ValueError('Named source geometry must bind an actual projection point')
         geometry_point(dict(target=target,geometry={'point':target}),view,e['at'])
 
+    if any(points.get(ref,{}).get('method')=='coordinate_sample' for stroke in strokes.values() for ref in stroke.get('supports',[])):
+        raise ValueError('A stroke requires located points, not coordinate samples')
+
     for target,r in points.items():
         xy=point(target);view=inverse.get(element(target).get('view'));method=r.get('method')
         if view is None:raise ValueError('Certified projection point must belong to its ordinary view')
         has_geometry=geometry_point(r,view,xy)
-        if method in ('on_path','coincident'):
+        if method in ('on_path','coincident','coordinate_sample'):
             ref=r.get('source');source=element(ref);dependencies(target,[ref])
             if source.get('layer')!='given' and ref not in points and ref not in strokes and not (source.get('layer')=='center' and ref not in owners):
                 raise ValueError('A computed source curve must itself have a construction certificate')
             if source.get('view')!=element(target).get('view') or not _on_element(xy,source):
                 raise ValueError('Point is not on its claimed finite source geometry')
-            if method=='coincident':point(ref)
+            if method!='coincident' and source['type']=='point':
+                raise ValueError('A point datum must reference an already located coincident point')
+            if method=='on_path' and not _anchored(xy,source):
+                raise ValueError('An arbitrary interior point cannot locate a projection')
+            if method=='coincident':
+                point(ref)
+                if points.get(ref,{}).get('method')=='coordinate_sample':
+                    raise ValueError('A coordinate sample alone cannot locate a projection')
+            if method=='coordinate_sample' and (target in source_points or element(target)['layer']=='solution'):
+                raise ValueError('A coordinate sample cannot replace a constructed answer')
+        elif method=='model_projection':
+            refs=r.get('sources',[])
+            if not contract.get('input_views') or not has_geometry or view not in ('front','top') or len(refs)!=(3 if view=='front' else 5):
+                raise ValueError('Invalid spatial projection')
+            evidence,one,two=refs[:3]
+            if evidence!=contract.get('model_reference'):raise ValueError('Missing axonometric source')
+            datum=lesson.get('drawing_workflow',{}).get('layout_frames',{}).get(view)
+            origin=element(datum)['points'][0] if datum else origins[view]
+            if datum:dependencies(one,[datum])
+            corner=[xy[0],origin[1]] if view=='front' else [origin[0],xy[1]]
+            segment(one,origin,corner);segment(two,corner,xy)
+            dependencies(one,[evidence]);dependencies(two,[evidence,one])
+            if view=='top':
+                source,projector=refs[3:]
+                if element(source)['view']!=aliases['front'] or abs(point(source)[0]-xy[0])>TOLERANCE:raise ValueError('Incorrect length transfer')
+                segment(projector,point(source),xy);dependencies(projector,[source])
+            dependencies(target,refs)
+        elif method=='curve_transfer':
+            if not has_geometry or len(r.get('sources',[]))!=3:
+                raise ValueError('A curve transfer needs supplied geometry and a finite locus')
+            ref,curve,projector=r['sources']
+            other=inverse.get(element(ref).get('view'))
+            axis={('front','top'):0,('top','front'):0,('front','left'):1,('left','front'):1}.get((view,other))
+            locus=element(curve)
+            if view not in contract['given_views']:
+                world=source_points.get(r['geometry'].get('point'))
+                if (world is None or ref not in source_points or not _close(source_points[ref],world)
+                    or element(ref).get('layer')!='given' or strokes.get(curve,{}).get('role')!='construction'):
+                    raise ValueError('An unsupplied view requires a corresponding given point and an already constructed edge')
+            if other not in contract['given_views'] or axis is None or abs(point(ref)[axis]-xy[axis])>TOLERANCE:
+                raise ValueError('Incorrect projection direction for curve transfer')
+            if locus.get('view')!=aliases[view] or not _transverse(xy,locus,axis) or (locus.get('layer') not in ('given','center') and curve not in strokes):
+                raise ValueError('Projector must cross a known finite curve')
+            segment(projector,point(ref),xy)
+            dependencies(projector,[ref]);dependencies(target,[ref,curve,projector])
         elif method=='same_view':
             if view not in contract.get('given_views',[]) or not has_geometry:
                 raise ValueError('Same-view coordinate construction requires supplied geometry and source identity')

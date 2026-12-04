@@ -478,9 +478,11 @@ def _case_12():
               _near("true_front_distance_mm", math.hypot(af[0], af[2]), _norm(af)),
               _near("analytic_point_plane_distance_mm", _norm(af), abs(_dot(_sub(a, b), n))),
               _equal("F_inside_finite_quad", _inside(f, polygon), True)]
-    return _finish(12, dict(zip("ABCDEF", (a, b, c, d, e, f))), "ABCDE", "F", lines, faces, checks,
+    case = _finish(12, dict(zip("ABCDEF", (a, b, c, d, e, f))), "ABCDE", "F", lines, faces, checks,
                    {"F": _method("AF须平行V；前图垂线与积聚边相交，再按同一点对应求F。", "ABCDE", "normal_AF")},
                    f"F=({f[0]:.6g},{f[1]:.6g},{f[2]:.6g})；AF为正平线，前图真距{_norm(af):.6g} mm。")
+    case['lines'][0]['orthographic_feet'] = dict(source='front', points=[dict(name='F', level='A')])
+    return case
 
 
 _BUILDERS = (_case_01, _case_02, _case_03, _case_04, _case_05, _case_06,

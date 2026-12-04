@@ -518,6 +518,9 @@ def build_teaching_lesson(spec):
                 teaching_metadata=dict(parameters=deepcopy(geometry.get('parameters',{})),notes=deepcopy(notes)))
     constrain_projection_lesson(lesson,origins,scale,given_views=('front','top'),
                                 source_paths=construction_sources,point_sources=construction_points)
+    if spec.get('projection_task')=='complete-view':
+        from composite_workflow import compile_lesson
+        lesson=compile_lesson(lesson)
     validate_lesson(lesson)
     checks.append(_check('非退化逐笔路径',len(actions),'每个 draw 的路径长度 > 0',all(
         a['kind']!='draw' or any(e['id'] in a['targets'] and sum(math.dist(x,y) for x,y in zip(e['points'],e['points'][1:]))>1e-8
