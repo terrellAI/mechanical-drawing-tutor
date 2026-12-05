@@ -7,7 +7,7 @@
 - [导出](#导出)
 - [字体与可选依赖](#字体与可选依赖)
 
-`scripts/render_scene.py` 只负责绘制已经确定的二维图元，不推断实体、不计算投影、不判定显隐。投影坐标、曲线采样、可见性和教学步骤必须先由外部分析确定；不能用渲染成功代替几何正确。
+`scripts/drawing.py render_scene` 只负责绘制已经确定的二维图元，不推断实体、不计算投影、不判定显隐。投影坐标、曲线采样、可见性和教学步骤必须先由外部分析确定；不能用渲染成功代替几何正确。
 
 ## 页面与图元
 
@@ -77,10 +77,10 @@
 从技能目录运行：
 
 ```bash
-python scripts/render_scene.py scene.json --out output/lesson --mode full --formats svg,png,pdf
-python scripts/render_scene.py scene.json --out output/step1 --mode construction --stage 1 --formats svg,png
-python scripts/render_scene.py scene.json --out output/exercise --mode exercise --formats svg
-python scripts/render_scene.py scene.json --out output/answer --mode answer --formats pdf
+python scripts/drawing.py render_scene scene.json --out output/lesson --mode full --formats svg,png,pdf
+python scripts/drawing.py render_scene scene.json --out output/step1 --mode construction --stage 1 --formats svg,png
+python scripts/drawing.py render_scene scene.json --out output/exercise --mode exercise --formats svg
+python scripts/drawing.py render_scene scene.json --out output/answer --mode answer --formats pdf
 ```
 
 Python 调用（把技能的 `scripts` 目录加入模块搜索路径后）：
@@ -96,7 +96,7 @@ paths = render(scene_dict, "output/lesson", mode="full",
 
 ## 字体与可选依赖
 
-SVG 由 Python 标准库生成，无需 matplotlib 或 fontTools；可以使用 `python -S scripts/render_scene.py ... --formats svg` 验证这条路径。字体发现优先用系统 fontconfig，缺少 fontconfig 时扫描常见系统字体目录，并用标准库检查字体 Unicode 字符表。
+SVG 由 Python 标准库生成，无需 matplotlib 或 fontTools；可以使用 `python -S scripts/drawing.py render_scene ... --formats svg` 验证这条路径。字体发现优先用系统 fontconfig，缺少 fontconfig 时扫描常见系统字体目录，并用标准库检查字体 Unicode 字符表。
 
 PNG/PDF 需要 `matplotlib`；有文字时还需要 `fonttools`。系统须有覆盖实际用字的字体，中文可使用 **Noto Sans CJK SC**。每个字重使用一款覆盖该组文字的字体，缺字会报出 Unicode 码点，不会静默输出方框。
 

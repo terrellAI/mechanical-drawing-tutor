@@ -9,6 +9,10 @@ description: Use when users study 机械制图、工程制图、画法几何、�
 
 把“这条线从哪里来、为什么画在这里、为什么是实线或虚线”逐笔演示清楚。用同一几何模型生成三视图和可操作三维，在手机交互式 HTML 的同一张图纸上展示四个区域，按真实投影关系模拟落笔，让学习者能够暂停并照着画，再下载对应 STEP 到 CAD 中核对。
 
+## 脚本入口与离线源码
+
+发布目录的制图命令统一使用 `python scripts/drawing.py 工具名 [参数]`。`--list` 可列出工具。`python scripts/drawing.py test-python` 运行 Python 测试，`node scripts/test_suite.js` 运行 JavaScript 测试。Python 模块和测试按原文件名集中在可读的 `scripts/modules.py`，Node 测试集中在可读的 `scripts/test_suite.js`。新增模块和测试自动合入对应文件。运行时按需在系统临时目录恢复模块、核验 SHA-256，保留原模块命名空间及源文件行号。需要原有脚本路径或单独修改模块时，运行 `python -B -S scripts/release_support.py --restore 新目录` 后在新目录操作。直接浏览内置 HTML 无需执行脚本。
+
 ## 每次调用时提供提示词入口
 
 每次新的用户级调用（点名调用或按题意自动调用），在给用户的答复中主动询问一次：“需要我给出全部提示词案例吗？” 有明确作图、批改或导出任务时直接完成，把这句话放在结果之后。没有具体任务时可在课程入口之后询问。一次调用中的工具步骤、状态更新及“继续上一笔”属于同一任务，避免重复询问。上一次选择仅对那一次调用有效。
@@ -24,11 +28,11 @@ description: Use when users study 机械制图、工程制图、画法几何、�
 5. 一组已知图允许多个实体时，只输出有依据的共同轮廓。若不同实体会得出不同的目标投影，明确指出还需哪个特征的位置、孔深或剖切信息。已有参考实体的测试用例标明其取解依据。
 6. 当前版本的作图终点是无尺寸标注的投影视图。长、宽、高、孔径和位置数据可以驱动建模、布局、投影和校验。所有生成入口均不绘制尺寸界线、尺寸线、箭头或尺寸数值。§5-4 只保留原理阅读。
 
-[打开组合体投影练习](examples/composite-study.html)。11 个模型各含轴测图生成三视图和分别补主、俯、左视图四种练习。运行 `python scripts/composite_study_course.py composite-study.html` 可由内置已核验的投影重新生成课件，加 `--rebuild-cad` 可重算九个参数实体的几何。
+[打开组合体投影练习](examples/composite-study.html)。11 个模型各含轴测图生成三视图和分别补主、俯、左视图四种练习。运行 `python scripts/drawing.py composite_study_course composite-study.html` 可由内置已核验的投影重新生成课件，加 `--rebuild-cad` 可重算九个参数实体的几何。
 
 ## 强约束 · 按题意从知识图谱调用规则
 
-每题先列已知几何、给定视图、待求结果与尚缺条件。将目标拆为可检验的子问题，读取 [能力与先修关系](references/drawing-knowledge-graph.json)，通过 `scripts/drawing_capabilities.py --problem problem.json` 解析依赖。结构化输入以 `kind` 区分 primitive 和 solid，以 `goals` 指明 complete、axonometric、true-shape、alternatives、modeling 等目标。仅有一视图且条件不足时保留多解。章节、页码与题号用于找出处、选择例题和教学顺序，求解不以它们分支。
+每题先列已知几何、给定视图、待求结果与尚缺条件。将目标拆为可检验的子问题，读取 [能力与先修关系](references/drawing-knowledge-graph.json)，通过 `scripts/drawing.py drawing_capabilities --problem problem.json` 解析依赖。结构化输入以 `kind` 区分 primitive 和 solid，以 `goals` 指明 complete、axonometric、true-shape、alternatives、modeling 等目标。仅有一视图且条件不足时保留多解。章节、页码与题号用于找出处、选择例题和教学顺序，求解不以它们分支。
 
 普通投影复用 `projection_geometry.project_point`、`projection_constraints.constrain_projection_lesson` 和 `validate_projection_contract`。补视图必须从已知图线或有几何来源的基准取得坐标依据，逐步传递后才连线。遇斜面真形再调用换面或旋转；轴测在基础投影上增加相应轴向系数。每条新规则先登记适用能力、前置规则、来源、实现和回归测试，检查引用与环路后，才接入已有及新增用例。
 
@@ -48,7 +52,7 @@ description: Use when users study 机械制图、工程制图、画法几何、�
 
 每次生成或交付 HTML 都必须继承已安装的同类模板。总入口以 `assets/builtin/index.html` 为准，课程、例题集和测试集以第 3、4 章的 `assets/projection-course.html` 为准，单题、练习、答案、逐步作图和三维建模的交互视窗以 `assets/interactive-lesson.html` 为准。此规则同样适用于临时对话生成的 HTML、嵌入子课件、离线副本和分发包。按任务改变内容、题图和数据，通过模板已有组件组合页面。字体、标题层级、灰底白卡片、蓝色操作控件、选题导航、图线和 CAD 视窗均继承同类内置页面。
 
-优先用相应生成器。成品写出、安装自检和分发前必须通过 `python -S scripts/html_style.py /absolute/output.html`（可传多个文件或交付目录）。失败须修复后重验，不得将风格不合格的成品标记为完成。内置样式、模板结构和内嵌子页都会被检查。修改模板或新增交互布局时，还须在桌面和手机宽度与同类内置页对照，覆盖标题、字号、页宽、下拉框、按钮和溢出。课程外壳的浏览器回归命令为 `python scripts/check_html_style_browser.py`。仅有“苹果官网风格”的文字描述不能代替这些检查。
+优先用相应生成器。成品写出、安装自检和分发前必须通过 `python -S scripts/drawing.py html_style /absolute/output.html`（可传多个文件或交付目录）。失败须修复后重验，不得将风格不合格的成品标记为完成。内置样式、模板结构和内嵌子页都会被检查。修改模板或新增交互布局时，还须在桌面和手机宽度与同类内置页对照，覆盖标题、字号、页宽、下拉框、按钮和溢出。课程外壳的浏览器回归命令为 `python scripts/drawing.py check_html_style_browser`。仅有“苹果官网风格”的文字描述不能代替这些检查。
 
 ## 强约束 · 宣传视频封面沿用内置 HTML
 
@@ -67,7 +71,7 @@ description: Use when users study 机械制图、工程制图、画法几何、�
 
 处理新题、生成工程图及维护已有用例时，先读 [第 5、6 章作图与标注约束](references/ch56-drawing-rules.md) 和 [原理判据](references/ch56_principles.json)。每一条最终轮廓须有几何依据，区分交线、转向轮廓、光滑相切和遮挡。形体构思按条件允许多解；教材答案回归用例必须有题图、解图和可核对的结论。涉及 AutoCAD 实体时给可逐步查看的真实中间模型、建模参数、命令和同一工步的视图。
 
-组合体投影用例以图线、中心线、遮挡与同一实体的对应关系为验收依据。所有测试都要加入轴测图检验。新模型、尺寸和分类变动须同步更新目录及覆盖检查。安装自检用 `scripts/verify_installation.py --builtin-only`，发布前运行 `scripts/ch56_regression.py --native` 检验所有原题及新课件。STEP 回读显隐差异需逐例披露。
+组合体投影用例以图线、中心线、遮挡与同一实体的对应关系为验收依据。所有测试都要加入轴测图检验。新模型、尺寸和分类变动须同步更新目录及覆盖检查。安装自检用 `scripts/verify_installation.py --builtin-only`，发布前运行 `scripts/drawing.py ch56_regression --native` 检验所有原题及新课件。STEP 回读显隐差异需逐例披露。
 
 ## 第 3、4 章与原有复杂模型课程
 
@@ -80,7 +84,7 @@ description: Use when users study 机械制图、工程制图、画法几何、�
 
 **强制双重预算：每个交付文件必须严格小于10MB（10,000,000字节），项目安装/发布目录的全部交付文件合计必须不超过30MB（30,000,000字节）。** 单文件等于10,000,000字节也不合格；总量等于30,000,000字节允许。按实际文件字节数统计，HTML计UTF-8落盘字节，不能以ZIP压缩包大小代替。源码、测试、文档、示例、全部HTML及其他资源均须计入；只排除`.git`版本历史和明确不随包交付的开发缓存、虚拟环境、`node_modules`，不得通过忽略交付文件来达标。
 
-生成后、导出前和发布前，从技能根目录统一运行`python -S scripts/size_budget.py --root . --json`，并对最终交付目录复核。优先对HTML去重、无损内嵌压缩并按需解压，保留原课程划分、文件名、全部目录与教学内容；清理产物前先确认其仅供开发且可重建。当前三个完整课程HTML各自独立运行，无需相邻分册。
+生成后、导出前和发布前，从技能根目录统一运行`python -S scripts/drawing.py size_budget --root . --json`，并对最终交付目录复核。优先对HTML去重、无损内嵌压缩并按需解压，保留原课程划分、文件名、全部目录与教学内容；清理产物前先确认其仅供开发且可重建。当前三个完整课程HTML各自独立运行，无需相邻分册。
 
 检测到达到或超过阈值的文件时，明确提示：“检测到{文件名}为{实际字节数}字节（{实际MB}MB），达到或超过10MB，请按章节或完整案例拆分为多个严格小于10MB的文件；单个案例过大时按连贯教学阶段拆分。”已获得拆分授权时直接完成拆分、核验和更新，不重复请示；不能只提示后继续交付原超限文件。
 
@@ -88,7 +92,7 @@ description: Use when users study 机械制图、工程制图、画法几何、�
 
 当前课程保留原三个文件名，分别完整内嵌36个基础单元、68个教材任务族、20个复杂模型。完整下拉目录、顺序和案例说明均保留，课程内选题无需跳转其他HTML。使用gzip+base64无损保存完整案例文档，选题时在浏览器内恢复原始UTF-8字节；压缩与解压不改写逐笔、三维、逐次换面或已附STEP数据。修改课程后须重新生成并验证其构造依赖和同源几何。浏览器原生`DecompressionStream`与随HTML内嵌的pako回退解码均在本地运行，不下载代码或数据。后续内容增长确需分册时，仍保留完整目录、跨册定位和所有课程文件，并同时满足总量预算。
 
-**查看和使用课程不依赖AI调用、Python、CAD库、服务器、网络或CDN。** 用浏览器直接打开即可。需要副本时，按 [projection-teaching.md](references/projection-teaching.md) 复制内置文件，或运行标准库脚本 `scripts/builtin_projection.py --out /absolute/output --edition all`。`all`复制三个完整课程HTML；`textbook`复制教材一个HTML；默认或`both`复制原36教学与20复杂模型两个HTML，保持课程选择兼容。已有成品不要默认重新建模或安装CAD。固定课程的维护生成也由本地确定性程序完成，不调用AI或在线服务。
+**查看和使用课程不依赖AI调用、Python、CAD库、服务器、网络或CDN。** 用浏览器直接打开即可。需要副本时，按 [projection-teaching.md](references/projection-teaching.md) 复制内置文件，或运行标准库脚本 `scripts/drawing.py builtin_projection --out /absolute/output --edition all`。`all`复制三个完整课程HTML；`textbook`复制教材一个HTML；默认或`both`复制原36教学与20复杂模型两个HTML，保持课程选择兼容。已有成品不要默认重新建模或安装CAD。固定课程的维护生成也由本地确定性程序完成，不调用AI或在线服务。
 
 ## 小红书分发与资源恢复
 
@@ -104,7 +108,7 @@ description: Use when users study 机械制图、工程制图、画法几何、�
 
 ## 安装完成与每次调用：检查文件后给入口
 
-安装完成后，以及每次新的课件或作图调用开始时，先检查原课程和第 5、6 章的三个 HTML 及相应校验清单是否齐全，可用 `scripts/builtin_projection.py --status` 和 `scripts/ch56_regression.py` 核验；只检查文件存在还不够。若后续版本确有分册，须检查清单列出的全部文件。
+安装完成后，以及每次新的课件或作图调用开始时，先检查原课程和第 5、6 章的三个 HTML 及相应校验清单是否齐全，可用 `scripts/drawing.py builtin_projection --status` 和 `scripts/drawing.py ch56_regression` 核验；只检查文件存在还不够。若后续版本确有分册，须检查清单列出的全部文件。
 
 - **课程 HTML 及清单均完整**：直接给已有入口，说明36教学、68教材任务族与20复杂模型分别在哪里。用户本轮已有明确打开、导出或解题请求时直接执行；尚无具体选择时列出这三个入口，并使用本页开头的提示词询问不得说成需要先由AI生成。
 - **缺少文件**：明确列出缺少的课程HTML或清单；本轮未授权补齐时提示“当前缺少上述内置文件，是否先补齐？”用户已明确要求生成或补齐时直接运行相应固定生成器并更新清单，保持其他课程原状。
@@ -143,7 +147,7 @@ description: Use when users study 机械制图、工程制图、画法几何、�
 
 ## 首次使用与安装自检
 
-安装后的基本能力验收使用 `scripts/verify_installation.py --builtin-only --out /absolute/output/installation-check`，只需标准库，核验内置文件、数量和完整性；缺失时按上述规则提示用户。仅查看已有HTML直接使用浏览器。需要在新环境生成新课件或排查建模环境时，再读 [runtime-setup.md](references/runtime-setup.md)，用本次实际执行脚本的Python运行 `scripts/check_environment.py --require cad --require step --json /absolute/output/environment.json`。它会实际建模、投影及STEP回读；不能只凭 `import` 成功就宣称可用。
+安装后的基本能力验收使用 `scripts/verify_installation.py --builtin-only --out /absolute/output/installation-check`，只需标准库，核验内置文件、数量和完整性；缺失时按上述规则提示用户。仅查看已有HTML直接使用浏览器。需要在新环境生成新课件或排查建模环境时，再读 [runtime-setup.md](references/runtime-setup.md)，用本次实际执行脚本的Python运行 `scripts/drawing.py check_environment --require cad --require step --json /absolute/output/environment.json`。它会实际建模、投影及STEP回读；不能只凭 `import` 成功就宣称可用。
 
 首次配置优先使用独立 Python 3.12 虚拟环境和随附 `requirements.txt`；安装后运行 `scripts/verify_installation.py --out /absolute/output/installation-check`，一次产出同源 STEP、逐笔三维 HTML、三视图与受限练习版本，并检查附件身份和答案排除。需要 PNG/PDF 时增加 `--with-raster`。使用自己的任务输出目录，不把运行产物放进技能源码。已有通过的环境可直接使用，不重复安装。
 
@@ -237,13 +241,13 @@ description: Use when users study 机械制图、工程制图、画法几何、�
 
 按“动作时间线”控制图形：一个绘线动作对应一笔，按弧长绘制部分路径；标题、原因、源点高亮和笔尖随当前动作同步。阶段只用于组织章节，不能代替逐笔动作。下一笔应绘完一笔再暂停，回退和拖动进度应恢复相应的未完成图形；默认从起点等待用户播放。给定三维几何持续可操作，反求未知点及解答几何按真实依赖出现。受限版本在生成时删除答案图元、三维网格、STEP字节及相关时间线说明，不能仅隐藏下载按钮或画布。
 
-已有可信 BRep/STEP 模型时，可用 `scripts/cad_projection.py` 的可选 CadQuery/OCP 路径求消隐，再用 `scripts/four_view_sheet.py` 排成四区图。它们处理已建模实体，不从图片自动恢复任意实体。解析几何路线也须核对四视图一致性。
+已有可信 BRep/STEP 模型时，可用 `scripts/cad_projection.py` 的可选 CadQuery/OCP 路径求消隐，再用 `scripts/drawing.py four_view_sheet` 排成四区图。它们处理已建模实体，不从图片自动恢复任意实体。解析几何路线也须核对四视图一致性。
 
-通用二维场景用 `scripts/render_scene.py`，格式见 [scene-format.md](references/scene-format.md)。精确工程图采用数值作图或几何内核，不让生成式图像承担点位、线型和投影正确性。
+通用二维场景用 `scripts/drawing.py render_scene`，格式见 [scene-format.md](references/scene-format.md)。精确工程图采用数值作图或几何内核，不让生成式图像承担点位、线型和投影正确性。
 
 辅助线与答案共用同一场景和对应点，开关只改变显示状态，不改变坐标、比例或视向。模拟手绘改变的是落笔方向、时间和停顿，不给工程图线添加随机抖动或偏移。隐藏虚线与中心线在绘制途中也保持各自线型；完成后保持黑色主体。
 
-用 `scripts/interactive_lesson.py` 导出单文件 HTML，内联图形、三维网格、数据、样式、渲染代码及交互，不依赖外部 CDN、字体、模型文件、API 或网络加载。完整课件的STEP下载也需内嵌字节，不依赖旁边另一个文件。`scripts/example_interactive_lesson.py` 提供包含真实辅助线和步骤的示例。PNG、SVG、PDF作为用户需要时的附加格式，不能代替最终HTML。未知视图、三维网格与模型附件及答案文字按 `solution` 内容处理；共用说明不泄露答案。
+用 `scripts/drawing.py interactive_lesson` 导出单文件 HTML，内联图形、三维网格、数据、样式、渲染代码及交互，不依赖外部 CDN、字体、模型文件、API 或网络加载。完整课件的STEP下载也需内嵌字节，不依赖旁边另一个文件。`scripts/drawing.py example_interactive_lesson` 提供包含真实辅助线和步骤的示例。PNG、SVG、PDF作为用户需要时的附加格式，不能代替最终HTML。未知视图、三维网格与模型附件及答案文字按 `solution` 内容处理；共用说明不泄露答案。
 
 把同源且回读核验通过的STEP用 `--model-step` 接入课件；默认读取其 `.step.validation.json`，也可用 `--step-validation` 指定报告。程序接口 `scripts/mesh_export.py` 的 `attach_step_model` 回读STEP提取网格并绑定校验后的附件，再交给 `write_lesson`。当前网格化使用CadQuery/OCP；pyocc生成的STEP可在该环境回读后使用。
 
@@ -253,7 +257,7 @@ description: Use when users study 机械制图、工程制图、画法几何、�
 
 ### 6. 导出STEP并闭环核验
 
-用户需要STEP时，用 `scripts/step_export.py` 的 `export_step` 接收用于投影的同一BRep，按毫米导出并回读检查合法性、实体数、体积、包围盒及文件单位。通过后交付 `.step`、核验记录与HTML；完整课件可提供对应模型下载入口。无尺寸时标记比例重建并写明名义尺度与其他假设，不能将像素尺寸当制造尺寸。只检查既有STEP不等于与源BRep比较，核验报告须区分 `inspected` 与 `passed`。
+用户需要STEP时，用 `scripts/drawing.py step_export` 的 `export_step` 接收用于投影的同一BRep，按毫米导出并回读检查合法性、实体数、体积、包围盒及文件单位。通过后交付 `.step`、核验记录与HTML；完整课件可提供对应模型下载入口。无尺寸时标记比例重建并写明名义尺度与其他假设，不能将像素尺寸当制造尺寸。只检查既有STEP不等于与源BRep比较，核验报告须区分 `inspected` 与 `passed`。
 
 练习/只提示/仅辅助线模式若会被完整模型泄题，排除STEP附件及三维网格，HTML内也不保留其字节。STEP保留实体几何，不承诺恢复草图约束或原CAD特征树。回读核验不能代替题图正确性检查；详细调用、安装与限制见 [cad-step-workflow.md](references/cad-step-workflow.md)。
 
@@ -264,24 +268,24 @@ description: Use when users study 机械制图、工程制图、画法几何、�
 从技能目录运行，`--out` 指向本次任务自己的输出目录：
 
 ```bash
-python scripts/check_environment.py --require cad --require step --json /absolute/output/environment.json
+python scripts/drawing.py check_environment --require cad --require step --json /absolute/output/environment.json
 python -S scripts/portable_resources.py --check
 python -S scripts/portable_resources.py --export-xiaohongshu /absolute/output/mechanical-drawing-tutor-xiaohongshu
-python -S scripts/size_budget.py --root . --json
-python scripts/builtin_projection.py --status
-python scripts/builtin_projection.py --out /absolute/output
-python scripts/builtin_projection.py --out /absolute/output/all-courses --edition all
-python scripts/builtin_projection.py --out /absolute/output/textbook --edition textbook
+python -S scripts/drawing.py size_budget --root . --json
+python scripts/drawing.py builtin_projection --status
+python scripts/drawing.py builtin_projection --out /absolute/output
+python scripts/drawing.py builtin_projection --out /absolute/output/all-courses --edition all
+python scripts/drawing.py builtin_projection --out /absolute/output/textbook --edition textbook
 python scripts/verify_installation.py --builtin-only --out /absolute/output/installation-check
 python scripts/verify_installation.py --out /absolute/output/installation-check
-python scripts/example_interactive_lesson.py --out /absolute/output/lesson.html
-python scripts/interactive_lesson.py /absolute/input/lesson.json --out /absolute/output/lesson.html
-python scripts/interactive_lesson.py /absolute/input/lesson.json --out /absolute/output/lesson.html --model-step /absolute/output/model.step
-python scripts/example_step_model.py --backend ocp --out /absolute/output/bracket.step
-python scripts/four_view_sheet.py --example ear-bracket --out /absolute/output/four-view
-python scripts/four_view_sheet.py --step /absolute/model.step --out /absolute/output/model-views
-python scripts/example_lessons.py --case all --mode full --out /absolute/output/drawing-lessons
-python scripts/example_lessons.py --case 2 --mode construction --out /absolute/output/auxiliary-only
+python scripts/drawing.py example_interactive_lesson --out /absolute/output/lesson.html
+python scripts/drawing.py interactive_lesson /absolute/input/lesson.json --out /absolute/output/lesson.html
+python scripts/drawing.py interactive_lesson /absolute/input/lesson.json --out /absolute/output/lesson.html --model-step /absolute/output/model.step
+python scripts/drawing.py example_step_model --backend ocp --out /absolute/output/bracket.step
+python scripts/drawing.py four_view_sheet --example ear-bracket --out /absolute/output/four-view
+python scripts/drawing.py four_view_sheet --step /absolute/model.step --out /absolute/output/model-views
+python scripts/drawing.py example_lessons --case all --mode full --out /absolute/output/drawing-lessons
+python scripts/drawing.py example_lessons --case 2 --mode construction --out /absolute/output/auxiliary-only
 ```
 
 `example_interactive_lesson.py --out` 默认生成内嵌三维与 STEP 的课件，同时写出同名 `.step` 与 `.step.validation.json`；`--json` 可另存完整课件数据。投影和导出使用该次建模的同一 BRep。已有场景 JSON 的标准库导出路径仍可独立使用。
@@ -316,7 +320,7 @@ python scripts/example_lessons.py --case 2 --mode construction --out /absolute/o
 
 ## 强约束 · 单包离线发布
 
-发行 ZIP 的实际上限为 3,000,000 字节，含目录、文件头与中央目录。生成器必须对最终 ZIP 落盘字节作检查，超限即停止发布。原单文件和解压目录预算同时适用。完整保留所有课件、统一入口、测试、原有案例及几何精度。所有入口须在首次打开时即可离线学习，覆盖逐笔作图、可旋转三维及所附 STEP 下载。从技能根目录运行 `python -B -S scripts/release_zip.py build /absolute/output/mechanical-drawing.zip`。打包器在临时目录构建新 ZIP，按最终文件的实际字节数拦截超限，并从 ZIP 离线复原全部原始交付文件、逐个校验 SHA-256，再原子替换目标。复核现有 ZIP 用 `python -B -S scripts/release_zip.py verify /absolute/output/mechanical-drawing.zip`。公开交付前，须在新目录解压同一最终 ZIP，在断网浏览器从 file:// 打开全部入口、遍历全部用例，并运行原有测试及 CAD / STEP 回归。用 `python scripts/release_zip.py verify /absolute/output/mechanical-drawing.zip --browser /absolute/path/to/chromium --report /absolute/output/browser-audit.json` 遍历入口、用例、模型交互与 STEP 下载；浏览器验收环境需要 Playwright。用 `python -m unittest discover -s scripts` 和 `python scripts/ch56_regression.py --native` 等原测试验证生成器及 CAD / STEP。记录最终 ZIP 的 SHA-256、覆盖数量、环境差异和失败。任一必测项失败须修复后重新打包和验证。
+发行 ZIP 的实际上限为 3,000,000 字节，含目录、文件头与中央目录。生成器必须对最终 ZIP 落盘字节作检查，超限即停止发布。原单文件和解压目录预算同时适用。完整保留所有课件、统一入口、测试、原有案例及几何精度。所有入口须在首次打开时即可离线学习，覆盖逐笔作图、可旋转三维及所附 STEP 下载。从技能根目录运行 `python -B -S scripts/release_zip.py build /absolute/output/mechanical-drawing.zip`。打包器在临时目录构建新 ZIP，按最终文件的实际字节数拦截超限，并从 ZIP 离线复原全部原始交付文件、逐个校验 SHA-256，再原子替换目标。复核现有 ZIP 用 `python -B -S scripts/release_zip.py verify /absolute/output/mechanical-drawing.zip`。公开交付前，须在新目录解压同一最终 ZIP，在断网浏览器从 file:// 打开全部入口、遍历全部用例，并运行原有测试及 CAD / STEP 回归。用 `python scripts/release_zip.py verify /absolute/output/mechanical-drawing.zip --browser /absolute/path/to/chromium --report /absolute/output/browser-audit.json` 遍历入口、用例、模型交互与 STEP 下载；浏览器验收环境需要 Playwright。用 `python -m unittest discover -s scripts` 和 `python scripts/drawing.py ch56_regression --native` 等原测试验证生成器及 CAD / STEP。记录最终 ZIP 的 SHA-256、覆盖数量、环境差异和失败。任一必测项失败须修复后重新打包和验证。
 
 发布目录和 ZIP 中的每个文件必须使用小写的 `.md`、`.py`、`.js`、`.json`、`.html` 或 `.txt`，内容须与格式相符并可按 UTF-8 读取。打包和复核时用 Node.js 做 JavaScript 语法检查，同时编译检查 Python、严格解析 JSON（拒绝重复键及非有限值）并核验 HTML 文档结构。任何文件不合格即阻止发布。浏览离线课件无需 Node.js。
 

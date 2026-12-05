@@ -43,10 +43,10 @@
 安装完成及每次新的用户级调用先检查三个完整课程HTML和校验清单；导出和发布前运行统一预算检查：
 
 ```bash
-python -S scripts/size_budget.py --root . --json
-python -S scripts/builtin_projection.py --status
-python -S scripts/builtin_projection.py --out output/textbook --edition textbook
-python -S scripts/builtin_projection.py --out output/courses --edition all
+python -S scripts/drawing.py size_budget --root . --json
+python -S scripts/drawing.py builtin_projection --status
+python -S scripts/drawing.py builtin_projection --out output/textbook --edition textbook
+python -S scripts/drawing.py builtin_projection --out output/courses --edition all
 ```
 
 `both`及默认导出继续选择原36教学与20复杂模型两个完整HTML；`all`复制三个完整课程HTML；`textbook`复制教材一个HTML。导出是校验后的原字节复制，只需标准库，也可直接用文件管理器复制。用户已明确要求打开、导出或补齐时直接执行；同一任务不重复询问。缺失且尚未授权补齐时才提示是否补齐具体课程文件或清单。
@@ -171,11 +171,11 @@ python -S scripts/builtin_projection.py --out output/courses --edition all
 在已具备依赖的离线环境中生成：
 
 ```bash
-python scripts/projection_teaching.py --edition textbook --out output/textbook
-python scripts/projection_teaching.py --edition all --out output/all-courses
+python scripts/drawing.py projection_teaching --edition textbook --out output/textbook
+python scripts/drawing.py projection_teaching --edition all --out output/all-courses
 ```
 
-维护安装包时，将所需版本生成到`assets/builtin`，核对后明确执行`python scripts/builtin_projection.py --refresh-manifest`。生成后、导出前和发布前必须运行`python -S scripts/size_budget.py --root . --json`，并复核最终交付目录。正常打开、检查和导出不改写清单。
+维护安装包时，将所需版本生成到`assets/builtin`，核对后明确执行`python scripts/drawing.py builtin_projection --refresh-manifest`。生成后、导出前和发布前必须运行`python -S scripts/drawing.py size_budget --root . --json`，并复核最终交付目录。正常打开、检查和导出不改写清单。
 
 | 接口 | 用途 |
 | --- | --- |
@@ -185,7 +185,7 @@ python scripts/projection_teaching.py --edition all --out output/all-courses
 | `projection_textbook_ch3_transform.transform_cases()` | 后半章编号题、换面/旋转方法及直接度量构型 |
 | `projection_plane_change.change_plane / inverse_change` | 通用当前体系换面与逆传 |
 | `builtin_projection.verify_builtin_assets()` | 标准库只读校验三个完整课程HTML、案例归属、原文档与清单，兼容未来分册 |
-| `python -S scripts/size_budget.py --root . --json` | 检查全部交付文件的单文件10MB与目录总量30MB双重预算 |
+| `python -S scripts/drawing.py size_budget --root . --json` | 检查全部交付文件的单文件10MB与目录总量30MB双重预算 |
 
 逐题核验几何关系、真实曲面/有限域、解支、投影对应、换面有向距离和逆传闭环。无损重封装前后比对原文档SHA-256，再分别验证课程封装、原生及内嵌回退解码、播放器、三维逐轮结果、STEP下载及手机布局。数值检查通过不等于真实浏览器或手机实机验收；课程外壳的独立浏览器测试也不代替实际几何课件检查。
 

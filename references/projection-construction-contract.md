@@ -30,7 +30,7 @@
 
 45° 转宽须顺序显示有限基线、入线、转向点、出线与定位点；零长度记录重合。换面各步分别画新轴、投影垂线、轴足、旧距和新面移距；轴测按支撑点画相应的轴向分量。重用同一条已经完整显示的几何时可共用该线。辅助线与实体可见边、虚线和中心线分别管理。
 
-全解默认辅助线可见，只显示已开始的动作；当前笔按进度出现；既有辅助线持续到当前时刻。关闭再开启恢复同一组，倒退与重播按同一时间线重建。桌面和手机均需验证，CAD 视窗与辅助线不得重叠。验收须同时检查场景来源、动作先后、有限图线的位置及实际播放器的可见集合。测试包含可直接读数、跨图垂足、俯侧双向转宽、连续换面、组合体与轴测变式。发布检查见 `scripts/test_projection_guides.py`、`scripts/test_projection_textbook_process.js` 和 `scripts/check_projection_guides_browser.py`。
+全解默认辅助线可见，只显示已开始的动作；当前笔按进度出现；既有辅助线持续到当前时刻。关闭再开启恢复同一组，倒退与重播按同一时间线重建。桌面和手机均需验证，CAD 视窗与辅助线不得重叠。验收须同时检查场景来源、动作先后、有限图线的位置及实际播放器的可见集合。测试包含可直接读数、跨图垂足、俯侧双向转宽、连续换面、组合体与轴测变式。发布检查见 `scripts/test_projection_guides.py`、`scripts/test_projection_textbook_process.js` 和 `scripts/drawing.py check_projection_guides_browser`。
 
 ## 生成器接入
 
@@ -77,12 +77,12 @@ report = constrain_projection_lesson(
 
 ```bash
 python -B -m unittest discover -s scripts -p 'test_*.py'
-python -B scripts/projection_teaching.py --edition all --out assets/builtin
-python -B -S scripts/builtin_projection.py --refresh-manifest
-python -B -S scripts/builtin_projection.py --verify
-node scripts/test_projection_contract_player.js
+python -B scripts/drawing.py projection_teaching --edition all --out assets/builtin
+python -B -S scripts/drawing.py builtin_projection --refresh-manifest
+python -B -S scripts/drawing.py builtin_projection --verify
+python scripts/drawing.py test_projection_contract_player.js
 python -B -S scripts/portable_resources.py --check
-python -B -S scripts/size_budget.py --root . --json
+python -B -S scripts/drawing.py size_budget --root . --json
 ```
 
 回归输入应包括平移、缩放、不同已知视图、超过少数具名点的轮廓、曲线极值、闭合曲线和退化投影。负向测试删除基线、移动转向点、交换动作先后、删除端点依赖、替换无关来源、篡改视图别名或把答案提前显示，都应失败。不能按教材例题 ID 添加校验例外。

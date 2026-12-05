@@ -106,5 +106,5 @@
 - 数值规则：`scripts/projection_foundations.py`。
 - 点线面案例：`scripts/projection_primitive_cases.py`；直接使用真实3D primitives，不制造厚度。
 - 立体案例：`scripts/projection_solid_cases.py`；用同一最终实体进行HLR、网格、STEP。
-- 教学与20案例：`scripts/projection_teaching.py`；详细调用见 `projection-teaching.md`。
+- 教学与20案例：`scripts/drawing.py projection_teaching`；详细调用见 `projection-teaching.md`。
 - 所有新图由数值源生成，不复制原书图页充当作图过程；保留节号和印刷页码便于核对。

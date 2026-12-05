@@ -22,7 +22,7 @@
 
 首次安装与已验证版本见 [runtime-setup.md](runtime-setup.md)。完整课件生成的推荐入口为随附 `requirements.txt` 加 `scripts/verify_installation.py`；它实际检查建模、投影、STEP 和 HTML 输出。
 
-`scripts/step_export.py` 兼容两种 Open CASCADE Python 绑定：
+`scripts/drawing.py step_export` 兼容两种 Open CASCADE Python 绑定：
 
 | 后端 | 导入名 | 输入形状 |
 |---|---|---|
@@ -51,10 +51,10 @@ OCC.Core 与 OCP 的形状对象不可直接互传。需要跨环境时，用已
 
 ## 3. 导出与回读
 
-使用 `scripts/example_step_model.py` 演示同一建模逻辑适配两种绑定：包含底座、立板、横向通孔及两个安装孔。它不是任意题图的求解器。
+使用 `scripts/drawing.py example_step_model` 演示同一建模逻辑适配两种绑定：包含底座、立板、横向通孔及两个安装孔。它不是任意题图的求解器。
 
 ```bash
-python scripts/example_step_model.py --backend pythonocc --out /absolute/output/bracket.step
+python scripts/drawing.py example_step_model --backend pythonocc --out /absolute/output/bracket.step
 ```
 
 只安装OCP的环境改用 `--backend ocp`；两者均未安装则先完成环境配置。
@@ -91,14 +91,14 @@ report = export_step(
 已知 STEP 可以单独检查：
 
 ```bash
-python scripts/step_export.py --input /absolute/model.step \
+python scripts/drawing.py step_export --input /absolute/model.step \
   --backend ocp --report /absolute/output/inspection.json
 ```
 
 也可回读后重新导出并核验这一轮读写：
 
 ```bash
-python scripts/step_export.py --input /absolute/model.step \
+python scripts/drawing.py step_export --input /absolute/model.step \
   --out /absolute/output/validated.step --backend ocp \
   --source-mode proportional \
   --assumption '原图无尺寸；模型以名义毫米表示学习比例。'
@@ -111,7 +111,7 @@ python scripts/step_export.py --input /absolute/model.step \
 把与课件同源的核验后STEP接入完整HTML：
 
 ```bash
-python scripts/interactive_lesson.py /absolute/lesson.json \
+python scripts/drawing.py interactive_lesson /absolute/lesson.json \
   --out /absolute/output/lesson.html \
   --model-step /absolute/output/model.step
 ```

@@ -65,12 +65,12 @@ render(scene, '/absolute/output/four-view', formats=('svg','png','pdf'))
 示例与已有 STEP：
 
 ```bash
-python scripts/four_view_sheet.py --example ear-bracket --out /absolute/output/four-view
-python scripts/four_view_sheet.py --step /absolute/input.step --out /absolute/output/four-view
-python scripts/four_view_sheet.py --example ear-bracket --labels --out /absolute/output/labeled
+python scripts/drawing.py four_view_sheet --example ear-bracket --out /absolute/output/four-view
+python scripts/drawing.py four_view_sheet --step /absolute/input.step --out /absolute/output/four-view
+python scripts/drawing.py four_view_sheet --example ear-bracket --labels --out /absolute/output/labeled
 ```
 
-`example_ear_model.py` 为半圆台阶底座、圆头耳板和相通双孔的限定拓扑示例，提供 `build_model()`、`centerlines()` 和 `validate_model()`；不从任意照片自动建模。核验示例时运行 `python scripts/example_ear_model.py`。
+`example_ear_model.py` 为半圆台阶底座、圆头耳板和相通双孔的限定拓扑示例，提供 `build_model()`、`centerlines()` 和 `validate_model()`；不从任意照片自动建模。核验示例时运行 `python scripts/drawing.py example_ear_model`。
 
 只有已知几何足以支持模型时才使用此路线。缺少可选依赖时可用其他可验证几何方法；未完成模型消隐时应如实说明尚缺的部分。
 

@@ -11,9 +11,12 @@
 在原理与建模课件打开「知识图谱」可查规则及先修关系，「第 5 章逐节研究与测试」按教材六节组织证据。求解按几何和目标选择规则。10 道编号例题均由参数实体、同源投影和可执行作图步骤生成；变式改变参数后重新投影。组合体回归仅收录多特征复杂实体，点线面保留双轴测。
 
 
-所有新生成的 HTML 都复用对应的内置页面样式。交付时可用 `python -S scripts/html_style.py 文件.html` 核对成品，详情见 [HTML 风格强约束](SKILL.md#强约束--所有-html-统一使用内置课件风格)。
+所有新生成的 HTML 都复用对应的内置页面样式。交付时可用 `python -S scripts/drawing.py html_style 文件.html` 核对成品，详情见 [HTML 风格强约束](SKILL.md#强约束--所有-html-统一使用内置课件风格)。
 
 [打开组合体投影逐笔练习](examples/composite-study.html) · 单文件离线 HTML，含 11 个组合体、44 组练习。每题可从轴测图画三视图，或从两张已知视图补主、俯、左视图。当前版本输出无尺寸标注的成图。
+
+
+发布目录的制图命令统一使用 `python scripts/drawing.py 工具名 [参数]`。`--list` 可列出工具。`python scripts/drawing.py test-python` 运行 Python 测试，`node scripts/test_suite.js` 运行 JavaScript 测试。Python 模块和测试按原文件名集中在可读的 `scripts/modules.py`，Node 测试集中在可读的 `scripts/test_suite.js`。新增模块和测试自动合入对应文件。运行时按需在系统临时目录恢复模块、核验 SHA-256，保留原模块命名空间及源文件行号。需要原有脚本路径或单独修改模块时，运行 `python -B -S scripts/release_support.py --restore 新目录` 后在新目录操作。直接浏览内置 HTML 无需执行脚本。
 
 ## 第 5、6 章
 
@@ -48,17 +51,17 @@
 若要用标准库脚本导出副本：
 
 ```bash
-python -S scripts/size_budget.py --root . --json
-python -S scripts/builtin_projection.py --status
-python -S scripts/builtin_projection.py --out output/courses --edition all
-python -S scripts/builtin_projection.py --out output/textbook --edition textbook
+python -S scripts/drawing.py size_budget --root . --json
+python -S scripts/drawing.py builtin_projection --status
+python -S scripts/drawing.py builtin_projection --out output/courses --edition all
+python -S scripts/drawing.py builtin_projection --out output/textbook --edition textbook
 ```
 
 `all`导出三个完整课程HTML；`textbook`导出教材一个HTML。不传`--edition`或使用`both`继续选择原36教学与20复杂模型两个HTML。也可直接通过文件管理器复制需要的课程，无需Python；保留`index.html`与三个课程文件的相对位置即可使用统一入口。
 
 ### 项目体积与交付检查
 
-两项预算按实际文件字节统计，不能用ZIP大小代替目录总量。源码、测试、文档、示例、全部HTML和其他资源都计入；仅排除`.git`版本历史和明确不随包交付的开发缓存、虚拟环境、`node_modules`，不得通过忽略交付文件来达标。生成后、导出前和发布前，必须运行`python -S scripts/size_budget.py --root . --json`，并复核最终交付目录。
+两项预算按实际文件字节统计，不能用ZIP大小代替目录总量。源码、测试、文档、示例、全部HTML和其他资源都计入；仅排除`.git`版本历史和明确不随包交付的开发缓存、虚拟环境、`node_modules`，不得通过忽略交付文件来达标。生成后、导出前和发布前，必须运行`python -S scripts/drawing.py size_budget --root . --json`，并复核最终交付目录。
 
 课程文档使用无损内嵌压缩，选题时按需恢复；压缩/解压不改变文档、三维、逐笔、换面与STEP数据。修改生成器后重新生成课程并核验构造证书。原生浏览器解码与内嵌pako回退均无需下载，不改变直接打开HTML的使用方式。
 
@@ -145,11 +148,11 @@ python -S scripts/portable_resources.py --export-xiaohongshu /absolute/output/me
 python -S scripts/portable_resources.py --check
 python -S scripts/portable_resources.py --restore
 python -S scripts/portable_resources.py --check
-python -S scripts/size_budget.py --root . --json
+python -S scripts/drawing.py size_budget --root . --json
 python -S scripts/verify_installation.py --builtin-only --out /absolute/output/installation-check
 ```
 
-恢复只补缺失文件，保留已经存在的原文件及用户修改；字节、校验值或目录预算不符时报告原因。恢复出的原始文件用于本地工作，再次发布仍运行`--export-xiaohongshu`生成符合白名单的目录。资源检查、恢复及课程生成均不需要AI补写资源。7份JavaScript开发测试以正常`.js`源码随包保留，不装入资源包；运行它们需要Node和相应测试依赖。它们与面向学习者的20个模型测试案例是不同内容，查看课程仍无需Node。
+恢复只补缺失文件，保留已经存在的原文件及用户修改；字节、校验值或目录预算不符时报告原因。恢复出的原始文件用于本地工作，再次发布仍运行`--export-xiaohongshu`生成符合白名单的目录。资源检查、恢复及课程生成均不需要AI补写资源。JavaScript 开发测试以可读的 `scripts/test_suite.js` 合并随包提供，不装入资源包；运行它们需要Node和相应测试依赖。它们与面向学习者的20个模型测试案例是不同内容，查看课程仍无需Node。
 
 维护者修改这些原始资源或版本、平台配置后，须在完整源树中运行`python -S scripts/portable_resources.py --refresh`，再做资源与交付校验。不要在已经丢失原文件的旧包上刷新资源记录来掩盖缺失。详细范围见[安装与资源恢复](references/runtime-setup.md)。
 
@@ -170,7 +173,7 @@ py -3.12 -m venv .venv
 $DrawingPython = Join-Path (Get-Location).Path '.venv\Scripts\python.exe'
 & $DrawingPython -m pip install -r requirements.txt
 & $DrawingPython -m pip check
-& $DrawingPython scripts/check_environment.py --require cad --require step --json output/environment.json
+& $DrawingPython scripts/drawing.py check_environment --require cad --require step --json output/environment.json
 & $DrawingPython scripts/verify_installation.py --out output/installation-check
 ```
 
@@ -183,7 +186,7 @@ python3.12 -m venv .venv
 DRAWING_PYTHON="$PWD/.venv/bin/python"
 "$DRAWING_PYTHON" -m pip install -r requirements.txt
 "$DRAWING_PYTHON" -m pip check
-"$DRAWING_PYTHON" scripts/check_environment.py --require cad --require step --json output/environment.json
+"$DRAWING_PYTHON" scripts/drawing.py check_environment --require cad --require step --json output/environment.json
 "$DRAWING_PYTHON" scripts/verify_installation.py --out output/installation-check
 ```
 
@@ -209,7 +212,7 @@ DRAWING_PYTHON="$PWD/.venv/bin/python"
 也可在已配置好运行环境后直接执行：
 
 ```bash
-python scripts/projection_teaching.py --out output/projection-foundations
+python scripts/drawing.py projection_teaching --out output/projection-foundations
 ```
 
 生成 `projection_teaching_ch3_ch4.html`（全部36个基础教学单元）和 `projection_test_cases_20.html`（全部20个复杂模型，含逐例用法）。两个课程各用一个完整HTML，每个文件严格小于10MB，可独立离线打开；项目全部交付文件同时受30MB总量约束。坐标与默认视角沿用原课件，不另加翻转。课程内容、教材页码、适用条件与核验方法见[生成说明](references/projection-teaching.md)、[第3—4章规则](references/projection-chapters-3-4.md)和[复杂模型目录与调用示例](references/complex-model-tests.md)。
@@ -255,8 +258,8 @@ python scripts/projection_teaching.py --out output/projection-foundations
 已有文件直接打开即可。需要在已配置依赖的环境中维护重建时，本地执行：
 
 ```bash
-python scripts/projection_teaching.py --edition textbook --out output/textbook
-python scripts/projection_teaching.py --edition all --out output/all-courses
+python scripts/drawing.py projection_teaching --edition textbook --out output/textbook
+python scripts/drawing.py projection_teaching --edition all --out output/all-courses
 ```
 
 生成过程不请求AI或网络服务。详见[教材完整例题说明](references/textbook-worked-examples.md)和[公开来源索引](references/textbook-source-index.json)。索引只含整理后的题设、页码、图号、方法与判据，不附教材PDF或扫描页。教材未标注的坐标和尺寸明确标为独立测试参数。
@@ -308,15 +311,15 @@ OCP 对应的分发包是 **`cadquery-ocp`**，不要用名字相似的 `ocp` �
 | [textbook-source-index.json](references/textbook-source-index.json) | 40道完整编号题和28组补充方法的公开可追溯索引。 |
 | [interactive-lessons.md](references/interactive-lessons.md) | 四图同纸、逐笔播放和手机交互要求。 |
 | [cad-step-workflow.md](references/cad-step-workflow.md) | BRep、STEP 导出回读与后端交换。 |
-| [example_interactive_lesson.py](scripts/example_interactive_lesson.py) | 生成圆头耳板示例课件，内嵌三维与 STEP。 |
-| [four_view_sheet.py](scripts/four_view_sheet.py) | 从已有 STEP 或示例模型生成四区投影视图。 |
-| [example_lessons.py](scripts/example_lessons.py) | 台阶组合体、典型相贯和切口四棱锥解析示例。 |
+| `python scripts/drawing.py example_interactive_lesson` | 生成圆头耳板示例课件，内嵌三维与 STEP。 |
+| `python scripts/drawing.py four_view_sheet` | 从已有 STEP 或示例模型生成四区投影视图。 |
+| `python scripts/drawing.py example_lessons` | 台阶组合体、典型相贯和切口四棱锥解析示例。 |
 
 例如，配置好环境后，用该环境的 Python 运行：
 
 ```bash
-python scripts/example_interactive_lesson.py --out output/ear-bracket.html
-python scripts/four_view_sheet.py --step /absolute/path/to/model.step --out output/model-views
+python scripts/drawing.py example_interactive_lesson --out output/ear-bracket.html
+python scripts/drawing.py four_view_sheet --step /absolute/path/to/model.step --out output/model-views
 ```
 
 第一条生成的是随附圆头耳板示例，不是任意题图自动重建。新题需要重新读取条件、建立几何并判断显隐。

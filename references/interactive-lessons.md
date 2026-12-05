@@ -66,7 +66,7 @@
 
 ## 数据结构与脚本
 
-`scripts/interactive_lesson.py` 使用 Python 标准库，将结构化课程导出为单文件HTML：
+`scripts/drawing.py interactive_lesson` 使用 Python 标准库，将结构化课程导出为单文件HTML：
 
 ```python
 from interactive_lesson import write_lesson
@@ -120,8 +120,8 @@ write_lesson(lesson, "/absolute/output/lesson.html", mode="construction")
 旧数据缺少 `timeline` 时，导出器可生成按阶段排序的兼容序列。正式教学页须显式编排真实投影顺序，不能把兼容排序当作完成了教学设计。
 
 ```bash
-python scripts/example_interactive_lesson.py --out /absolute/output/lesson.html
-python scripts/interactive_lesson.py /absolute/input/lesson.json --out /absolute/output/lesson.html
+python scripts/drawing.py example_interactive_lesson --out /absolute/output/lesson.html
+python scripts/drawing.py interactive_lesson /absolute/input/lesson.json --out /absolute/output/lesson.html
 ```
 
 示例脚本以第26题既有耳板模型构造课件；这道题恰好是主/俯视已知、补左视，含真实的高度、深度和孔口取点辅助线。新题须重新识别视图摆放、判断已知/待补关系并分析几何与步骤，不能替换标题套用示例答案。
@@ -160,7 +160,7 @@ write_lesson(lesson, "lesson.html", mode="full")
 已有模型文件及相邻的 `model.step.validation.json` 时：
 
 ```bash
-python scripts/interactive_lesson.py lesson.json --out lesson.html --model-step model.step
+python scripts/drawing.py interactive_lesson lesson.json --out lesson.html --model-step model.step
 ```
 
 用 `--step-validation` 指定其他报告路径。报告必须通过、SHA-256 与 STEP 字节一致。当前网格化依赖 CadQuery/OCP；导出 STEP 可使用 pythonocc-core 或 OCP。浏览器只接收预先生成的网格，不需要 Python、CAD 内核或联网加载。网格用于显示，投影答案和 STEP 几何继续来自精确 BRep。
@@ -183,8 +183,8 @@ python scripts/interactive_lesson.py lesson.json --out lesson.html --model-step 
 
 ```bash
 python -m unittest discover -s scripts -p 'test_mesh_export.py'
-node scripts/test_cad_viewer.js
-node scripts/test_interactive_player.js
+python scripts/drawing.py test_cad_viewer.js
+python scripts/drawing.py test_interactive_player.js
 ```
 
 测试入口使用 `.js` 后缀；`scripts/package.json` 显式指定 CommonJS，保证 Node.js 的模块加载方式与原测试一致。

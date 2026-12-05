@@ -11,9 +11,9 @@
 安装完成先检查三个完整课程HTML与清单；缺失时列明具体文件，已有补齐授权直接执行，否则询问是否补齐，不把内置查看能力误判为必须先安装CAD。生成后、导出前和发布前必须在技能根目录运行统一预算检查，并对最终交付目录复核：
 
 ```bash
-python -S scripts/size_budget.py --root . --json
-python -S scripts/builtin_projection.py --status
-python -S scripts/builtin_projection.py --out /absolute/output --edition all
+python -S scripts/drawing.py size_budget --root . --json
+python -S scripts/drawing.py builtin_projection --status
+python -S scripts/drawing.py builtin_projection --out /absolute/output --edition all
 python -S scripts/verify_installation.py --builtin-only --out /absolute/output/installation-check
 ```
 
@@ -35,7 +35,7 @@ python -S scripts/verify_installation.py --builtin-only --out /absolute/output/i
 python -S scripts/portable_resources.py --check
 python -S scripts/portable_resources.py --export-xiaohongshu /absolute/output/mechanical-drawing-tutor-xiaohongshu
 python -S /absolute/output/mechanical-drawing-tutor-xiaohongshu/scripts/portable_resources.py --check
-python -S /absolute/output/mechanical-drawing-tutor-xiaohongshu/scripts/size_budget.py --root /absolute/output/mechanical-drawing-tutor-xiaohongshu --json
+python -S /absolute/output/mechanical-drawing-tutor-xiaohongshu/scripts/drawing.py size_budget --root /absolute/output/mechanical-drawing-tutor-xiaohongshu --json
 python -S /absolute/output/mechanical-drawing-tutor-xiaohongshu/scripts/verify_installation.py --builtin-only --out /absolute/output/xiaohongshu-check
 ```
 
@@ -47,7 +47,7 @@ python -S /absolute/output/mechanical-drawing-tutor-xiaohongshu/scripts/verify_i
 python -S scripts/portable_resources.py --check
 python -S scripts/portable_resources.py --restore
 python -S scripts/portable_resources.py --check
-python -S scripts/size_budget.py --root . --json
+python -S scripts/drawing.py size_budget --root . --json
 python -S scripts/verify_installation.py --builtin-only --out /absolute/output/installation-check
 ```
 
@@ -55,7 +55,7 @@ python -S scripts/verify_installation.py --builtin-only --out /absolute/output/i
 
 恢复后的原文件用于本地工作；再次发布仍通过`--export-xiaohongshu`生成仅含允许后缀的目录。
 
-原7个`.cjs`开发测试已改为`.js`，同步更新引用，通过`scripts/package.json`中的`"type": "commonjs"`保持Node模块模式；这8个文件须一同保留。测试源码正常随包分发，不装入资源包；运行它们仍需Node及相应测试依赖，查看已有HTML无需Node。20个学习模型及其他教学案例仍全部包含在课程HTML中。
+原7个`.cjs`开发测试已改为`.js`，同步更新引用，通过`scripts/package.json`中的`"type": "commonjs"`保持Node模块模式；发布目录保留 `scripts/test_suite.js` 与 CommonJS 配置。测试源码正常随包分发，不装入资源包；运行它们仍需Node及相应测试依赖，查看已有HTML无需Node。20个学习模型及其他教学案例仍全部包含在课程HTML中。
 
 维护者仅在完整源树更新原始资源后运行`python -S scripts/portable_resources.py --refresh`，随后检查资源与实际过滤后的分发目录；不要刷新一个不完整旧包来把缺失记录改成正常。
 
@@ -74,7 +74,7 @@ python -S scripts/verify_installation.py --builtin-only --out /absolute/output/i
 
 推荐新建 Python 3.12 虚拟环境。不要复用来源不明的 CAD 环境，也不要把系统 `site-packages` 软链接进新环境。OCP 的 PyPI 分发包名是 **`cadquery-ocp`**；不要安装名字相似的 `ocp` 包来替代。
 
-复算原始课件时使用包内固定版本，运行 `python -B scripts/ch56_regression.py --native`。该环境逐项重现全部 10 道例题的两组原始参数，另测每题一个新参数。用 OCP 7.9.3.1.1 重算时，例 5-1、5-2、6-3 的消隐边顺序或曲线采样会变化。浏览离线 HTML 和下载其中的 STEP 均直接使用发布数据。
+复算原始课件时使用包内固定版本，运行 `python -B scripts/drawing.py ch56_regression --native`。该环境逐项重现全部 10 道例题的两组原始参数，另测每题一个新参数。用 OCP 7.9.3.1.1 重算时，例 5-1、5-2、6-3 的消隐边顺序或曲线采样会变化。浏览离线 HTML 和下载其中的 STEP 均直接使用发布数据。
 
 ## Windows：PowerShell，不要求激活脚本
 
@@ -86,7 +86,7 @@ py -3.12 -m venv "$((Get-Location).Path)\.venv"
 $DrawingPython = Join-Path (Get-Location).Path '.venv\Scripts\python.exe'
 & $DrawingPython -m pip install -r (Join-Path (Get-Location).Path 'requirements.txt')
 & $DrawingPython -m pip check
-& $DrawingPython scripts/check_environment.py --require cad --require step --json "$((Get-Location).Path)\output\environment.json"
+& $DrawingPython scripts/drawing.py check_environment --require cad --require step --json "$((Get-Location).Path)\output\environment.json"
 ```
 
 后续一律用 `& $DrawingPython` 调用同一虚拟环境的绝对 Python 路径。无需运行 `Activate.ps1`，也无需修改 PowerShell 执行策略。安装路径有空格时保留引号。
@@ -101,7 +101,7 @@ python3.12 -m venv "$PWD/.venv"
 DRAWING_PYTHON="$PWD/.venv/bin/python"
 "$DRAWING_PYTHON" -m pip install -r "$PWD/requirements.txt"
 "$DRAWING_PYTHON" -m pip check
-"$DRAWING_PYTHON" scripts/check_environment.py --require cad --require step --json "$PWD/output/environment.json"
+"$DRAWING_PYTHON" scripts/drawing.py check_environment --require cad --require step --json "$PWD/output/environment.json"
 ```
 
 这里不依赖 shell 激活状态，后续继续使用 `"$DRAWING_PYTHON"`。若安装器明确报告 pip 过旧导致 wheel 识别失败，再用同一解释器运行 `-m pip install --upgrade pip`，然后重试安装。不要把“无匹配二进制包”当成已经安装成功。
@@ -111,10 +111,10 @@ DRAWING_PYTHON="$PWD/.venv/bin/python"
 环境检查脚本自身只用标准库启动。四项能力分别在子进程中执行实际工作：基础 HTML 导出、24 mm³ 盒体构造和投影/网格、STEP 导出回读，以及强制 pythonocc 导出回读。一个原生库导入失败或子进程异常不会阻止其他能力生成结果。
 
 ```bash
-python scripts/check_environment.py
-python scripts/check_environment.py --require cad --json /absolute/output/environment.json
-python scripts/check_environment.py --require cad --require step --json /absolute/output/environment.json
-python scripts/check_environment.py --require pythonocc --json /absolute/output/pythonocc-environment.json
+python scripts/drawing.py check_environment
+python scripts/drawing.py check_environment --require cad --json /absolute/output/environment.json
+python scripts/drawing.py check_environment --require cad --require step --json /absolute/output/environment.json
+python scripts/drawing.py check_environment --require pythonocc --json /absolute/output/pythonocc-environment.json
 ```
 
 以上 `python` 应替换为前面得到的虚拟环境绝对解释器路径。默认只要求 `basic`；可重复 `--require`。标准输出提供人类可读摘要，`--json` **写入指定文件**。所有必需能力通过时退出码为 `0`，任何必需能力未就绪或报告无法写入时为 `2`。可选 pythonocc 未安装不会使只要求 `cad` 的检查失败。
@@ -134,7 +134,7 @@ pythonocc 官方使用 conda 包。先安装 conda（可选 Miniforge），然�
 ```bash
 conda create -n drawing-pyocc -c conda-forge python=3.12 pythonocc-core=8.0.1.2
 conda run -n drawing-pyocc python -c "from OCC.Core.gp import gp_Pnt; print(gp_Pnt(1,2,3).X())"
-conda run -n drawing-pyocc python /absolute/path/to/drawing-tutor/scripts/check_environment.py --require pythonocc --json /absolute/output/pythonocc-environment.json
+conda run -n drawing-pyocc python /absolute/path/to/drawing-tutor/scripts/drawing.py check_environment --require pythonocc --json /absolute/output/pythonocc-environment.json
 ```
 
 这里固定到本次实际验证的 pythonocc-core 8.0.1.2。Windows 同样可用 `conda run`，并将绝对文件路径替换为带引号的 Windows 路径。包的当前平台可用性、求解和下载必须实际成功后才算安装完成。不要把 pythonocc 安装到本技能的 pip 清单，也不要把 OCP 的测试结果描述成 pyocc 已通过。

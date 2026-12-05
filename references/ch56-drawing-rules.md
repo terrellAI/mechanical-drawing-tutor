@@ -28,9 +28,9 @@
 | 用途 | 命令 |
 |---|---|
 | 打开内置课程 | 从 `assets/builtin/index.html` 选择原理与建模、教材例题或轴测与组合体测试 |
-| 生成三个单文件课程 | `python scripts/ch56_course.py --build` |
-| 检验一个候选例题答案 | `python -S scripts/ch56_contract.py --case 6-5 --answer observed.json` |
-| 重算所有旧题几何和第 5、6 章成品 | `python scripts/ch56_regression.py --native` |
+| 生成三个单文件课程 | `python scripts/drawing.py ch56_course --build` |
+| 检验一个候选例题答案 | `python -S scripts/drawing.py ch56_contract --case 6-5 --answer observed.json` |
+| 重算所有旧题几何和第 5、6 章成品 | `python scripts/drawing.py ch56_regression --native` |
 | 核对离线安装成品 | `python -S scripts/verify_installation.py --builtin-only --out /absolute/check` |
 
 [特征核验字段与错误样例](ch56_witnesses.json) 中的示范数值仅用于检验几何关系。形体构思题及原有综合模型的设计均保留各自来源。轴测图库包括全部原有案例。组合体按几何构成索引同一原题，每题沿用原有逐步作图与可旋转模型。

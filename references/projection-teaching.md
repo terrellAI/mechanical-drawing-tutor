@@ -4,7 +4,7 @@
 
 三类课程随技能存放在 `assets/builtin/`，统一入口为 `assets/builtin/index.html`。当前恢复为三个独立完整课程HTML，每个文件严格小于10MB（10,000,000字节），项目全部交付文件合计不超过30MB（30,000,000字节）。浏览器直接打开即可学习、切换案例、逐笔播放、操作三维模型，并下载实体案例已附的 STEP；这些操作在本地执行，不需要 AI、Python、CAD 库、服务器、网络或 CDN。
 
-安装完成后，以及每次新的用户级调用开始时，先用 `scripts/builtin_projection.py --status` 或等效文件检查确定状态：
+安装完成后，以及每次新的用户级调用开始时，先用 `scripts/drawing.py builtin_projection --status` 或等效文件检查确定状态：
 
 - **三个完整课程HTML与校验清单齐全且完整**：给直接入口，说明已有 36 单元基础教学、68 组教材完整例题与方法、20 个复杂模型测试。用户可以打开一类课程、导出副本或直接处理当前任务。已有文件不要重新生成；尚无具体选择时才提示是否先打开教程或测试。
 - **缺少文件**：列出具体缺失的课程HTML或清单。若本轮已经要求生成或补齐相应文件，按该授权执行；否则询问是否补齐缺失文件。
@@ -33,7 +33,7 @@
 生成后、导出前和发布前，从技能根目录运行统一预算检查，并对最终交付目录复核：
 
 ```bash
-python -S scripts/size_budget.py --root . --json
+python -S scripts/drawing.py size_budget --root . --json
 ```
 
 单文件达到或超过10,000,000字节时，报告文件名、实际字节数和MB值，提示按完整案例分册；单例过大则按连贯教学阶段拆分。后续确需分册时保留完整目录、跨册定位和全部文件。总文件夹超过30,000,000字节时，报告实际总量及超出字节数，先去重、无损压缩或清理已确认可重建且不交付的开发产物。仅拆分不能降低总量，不能删案例、作图步骤、三维或STEP，也不能降低精度。已有处理授权时直接优化并重新核验。
@@ -41,13 +41,13 @@ python -S scripts/size_budget.py --root . --json
 导出全部三个完整课程HTML：
 
 ```bash
-python scripts/builtin_projection.py --out /absolute/output --edition all
+python scripts/drawing.py builtin_projection --out /absolute/output --edition all
 ```
 
 仅导出教材完整例题：
 
 ```bash
-python scripts/builtin_projection.py --out /absolute/output --edition textbook
+python scripts/drawing.py builtin_projection --out /absolute/output --edition textbook
 ```
 
 为兼容已有课程选择，不传 `--edition` 或指定 `--edition both` 仍只导出原有教学与20模型两个HTML，不会改写目的目录已有的教材例题。`teaching`、`regression`、`textbook`分别导出对应一个完整HTML，`all`导出全部三个课程HTML。
@@ -65,9 +65,9 @@ python scripts/builtin_projection.py --out /absolute/output --edition textbook
 生成器依据随附几何和教材规则生成固定课程，不调用 AI。维护生成需要 Python 与 CadQuery/OCP，查看已有课件不需要：
 
 ```bash
-python scripts/projection_teaching.py --edition all --out assets/builtin
-python scripts/builtin_projection.py --refresh-manifest
-python -S scripts/size_budget.py --root . --json
+python scripts/drawing.py projection_teaching --edition all --out assets/builtin
+python scripts/drawing.py builtin_projection --refresh-manifest
+python -S scripts/drawing.py size_budget --root . --json
 python scripts/verify_installation.py --builtin-only --out /absolute/output/installation-check
 ```
 
@@ -78,10 +78,10 @@ python scripts/verify_installation.py --builtin-only --out /absolute/output/inst
 已有完整课件只需无损压缩、合并或调整封装时，使用标准库打包器；它复用现有案例文档，不重建几何、不调用AI，也不需要CAD依赖：
 
 ```bash
-python -S scripts/course_packaging.py --source assets/builtin --out assets/builtin --edition all
-python -S scripts/builtin_projection.py --refresh-manifest
-python -S scripts/builtin_projection.py --verify
-python -S scripts/size_budget.py --root . --json
+python -S scripts/drawing.py course_packaging --source assets/builtin --out assets/builtin --edition all
+python -S scripts/drawing.py builtin_projection --refresh-manifest
+python -S scripts/drawing.py builtin_projection --verify
+python -S scripts/drawing.py size_budget --root . --json
 ```
 
 `--source`与`--out`也可指定不同目录。正常`projection_teaching.py`生成流程优先保留每课程一个完整HTML，只有单文件预算要求时才分册。重新封装后须逐例核对原始文档、完整目录、单文件与总量预算，再发布；存在分册时另验跨册定位。
@@ -144,12 +144,12 @@ python -S scripts/size_budget.py --root . --json
 
 ```bash
 python -m unittest discover -s scripts -p 'test_*.py'
-node scripts/test_projection_primitives.js
-node scripts/test_interactive_player.js
-node scripts/test_projection_contract_player.js
-node scripts/test_cad_viewer.js
-python -S scripts/builtin_projection.py --verify
-python -S scripts/size_budget.py --root . --json
+python scripts/drawing.py test_projection_primitives.js
+python scripts/drawing.py test_interactive_player.js
+python scripts/drawing.py test_projection_contract_player.js
+python scripts/drawing.py test_cad_viewer.js
+python -S scripts/drawing.py builtin_projection --verify
+python -S scripts/drawing.py size_budget --root . --json
 ```
 
 适配器测试、几何测试和浏览器检查分别记录，不能相互冒充。

@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import argparse
+import ast
 import base64
 import hashlib
 import json
@@ -59,7 +60,7 @@ def check_bytes(data, record, name):
 def read_manifest(root):
     meta=(root/META).read_bytes()
     manifest=json.loads(meta)
-    if manifest['version']!=1:
+    if manifest['version'] not in (1,2):
         raise ValueError('Unsupported release version')
     total=0
     for name,record in manifest['physical'].items():
@@ -88,10 +89,31 @@ def recover(root, dest, manifest):
     bundle=decode_catalog(encoded['data'])
     originals=manifest['original']
     pages=bundle['catalog']['pages']
+    offsets=manifest.get('js_offsets',{})
+    py_sources={}
+    combined=b''
+    if manifest['version']==2:
+        body=ast.parse((root/'scripts/modules.py').read_bytes()).body
+        if len(body)!=2 or not isinstance(body[1],ast.Assign) or body[1].targets[0].id!='SOURCES':
+            raise ValueError('Invalid merged Python source table')
+        py_sources=ast.literal_eval(body[1].value)
+        if not isinstance(py_sources,dict) or not set(py_sources).issubset(originals):
+            raise ValueError('Unknown Python module in source table')
+        combined=(root/'scripts/test_suite.js').read_bytes()
     for name,record in originals.items():
         relative(name)
         if name in pages: continue
-        if name in bundle['sources']: raw=bundle['sources'][name].encode()
+        if name in py_sources:
+            raw=py_sources[name].encode('utf-8')
+        elif name in offsets:
+            start,shebang=offsets[name]
+            if type(start) is not int or start<0 or start+record[0]>len(combined):
+                raise ValueError('Invalid module source offset: '+name)
+            raw=combined[start:start+record[0]]
+            if shebang:
+                if not raw.startswith(b'//'): raise ValueError('Damaged Node test header: '+name)
+                raw=b'#!'+raw[2:]
+        elif name in bundle.get('sources',{}): raw=bundle['sources'][name].encode()
         else:
             raw=(root/name).read_bytes()
             if name in manifest.get('wrapped',[]):
