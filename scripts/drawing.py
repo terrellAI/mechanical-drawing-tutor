@@ -1,5 +1,7 @@
 """Unified offline command line for the mechanical drawing tutor."""
 import ast
+from contextvars import ContextVar
+import webbrowser
 from pathlib import Path
 import os
 import runpy
@@ -34,12 +36,84 @@ def command_names(root):
                   if p.is_file() and is_command(p,p.read_bytes()))
 
 
+BROWSER_DISABLED = 'MECHANICAL_DRAWING_NO_BROWSER'
+_result = ContextVar('drawing_result', default=None)
+
+
+def course_home():
+    root = Path(os.environ.get('DRAWING_INSTALLED_DIRECTORY', SCRIPTS.parent))
+    return root / 'assets' / 'builtin' / 'index.html'
+
+
+def open_html(path):
+    """Request a tab on the desktop that owns the file, preserving spaces and Unicode."""
+    path = Path(path).expanduser().resolve()
+    if not path.is_file() or path.suffix.lower() not in ('.html', '.htm'):
+        raise ValueError(f'找不到可打开的 HTML：{path}')
+    uri = path.as_uri()
+    try:
+        accepted = webbrowser.open_new_tab(uri)
+    except (OSError, webbrowser.Error):
+        accepted = False
+    if accepted:
+        print(f'已向默认浏览器请求打开：{uri}', file=sys.stderr)
+    else:
+        print(f'当前环境未能自动打开浏览器，请手动打开 HTML：{path}', file=sys.stderr)
+    return accepted
+
+
+def present_html(path):
+    """Report the primary output only after this command has succeeded."""
+    selection = _result.get()
+    if selection is not None:
+        selection.append(Path(path))
+    elif os.environ.get(BROWSER_DISABLED) != '1':
+        open_html(path)
+
+
 def dispatch(arguments=None):
     args = list(sys.argv[1:] if arguments is None else arguments)
+    quiet = bool(args and args[0] == '--no-open')
+    if quiet:
+        args = args[1:]
+    if args[:1] == ['open-html']:
+        if len(args) > 2:
+            raise SystemExit('Usage: python scripts/drawing.py open-html [PATH]')
+        target = Path(args[1]) if len(args) == 2 else course_home()
+        if not quiet and os.environ.get(BROWSER_DISABLED) != '1':
+            return 0 if open_html(target) else 1
+        return 0
+    if not args or any(flag in args for flag in ('-h', '--help', '--list')):
+        return run_command(args)
+    selection = []
+    token = _result.set(selection)
+    previous = os.environ.get(BROWSER_DISABLED)
+    # Subprocesses belong to this task. The outermost caller owns its one tab.
+    os.environ[BROWSER_DISABLED] = '1'
+    try:
+        try:
+            status = run_command(args)
+        except SystemExit as exc:
+            if exc.code not in (None, 0):
+                raise
+            status = 0
+    finally:
+        _result.reset(token)
+        if previous is None:
+            os.environ.pop(BROWSER_DISABLED, None)
+        else:
+            os.environ[BROWSER_DISABLED] = previous
+    if status == 0 and not quiet and previous != '1':
+        present_html(selection[0] if selection else course_home())
+    return status
+
+
+def run_command(args):
     root = SCRIPTS.parent
     names = command_names(root)
     if not args or args[0] in ('--help', '-h', '--list'):
-        print("Usage: python scripts/drawing.py TOOL [arguments...]")
+        print("Usage: python scripts/drawing.py [--no-open] TOOL [arguments...]")
+        print("       python scripts/drawing.py open-html [PATH]")
         print("       python scripts/drawing.py test-python [unittest options]")
         print("       python scripts/drawing.py test-js")
         print("Tools (Python names also work without .py):")
@@ -78,4 +152,5 @@ def dispatch(arguments=None):
 
 
 if __name__ == '__main__':
+    sys.modules['drawing'] = sys.modules[__name__]
     raise SystemExit(dispatch())

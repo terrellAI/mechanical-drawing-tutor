@@ -18,6 +18,13 @@
 
 发布目录的制图命令统一使用 `python scripts/drawing.py 工具名 [参数]`。`--list` 可列出工具。`python scripts/drawing.py test-python` 运行 Python 测试，`node scripts/test_suite.js` 运行 JavaScript 测试。Python 模块和测试按原文件名集中在可读的 `scripts/modules.py`，Node 测试集中在可读的 `scripts/test_suite.js`。新增模块和测试自动合入对应文件。运行时按需在系统临时目录恢复模块、核验 SHA-256，保留原模块命名空间及源文件行号。需要原有脚本路径或单独修改模块时，运行 `python -B -S scripts/release_support.py --restore 新目录` 后在新目录操作。直接浏览内置 HTML 无需执行脚本。
 
+## 成功后自动在浏览器中打开 HTML
+
+每次面向用户的任务成功完成后，主动调用浏览器打开一个页面。首次安装、重新安装和更新自检通过时，打开实际安装目录的 `assets/builtin/index.html`。生成课件、答案或练习时打开本次交付的主 HTML；多个输出优先打开该批次的总入口，没有新总入口时打开第一个主课件。一次只开一页。纯问答或其他没有生成 HTML 的任务完成后打开内置首页。用户指定页面或要求本次不打开时遵照其选择。
+
+统一命令行默认在成功退出后发起一次浏览器请求；已由命令发起时，助手无需再次打开。多步任务给中间命令加前置 `--no-open`，由最后一次交付负责打开。任务整体失败时只报告失败原因。对话生成的 HTML、无命令输出的任务和跨设备交付，由助手在结束前调用用户侧浏览器或宿主预览打开本次可访问的入口。桌面可执行 `python scripts/drawing.py open-html [HTML路径]`，省略路径会打开内置首页。云端执行机与用户设备分离时，应使用宿主提供的私有可访问预览；若浏览器未接受或宿主不支持，给出可打开的交付链接并说明实际结果。自动化回归设置 `MECHANICAL_DRAWING_NO_BROWSER=1`。
+
+
 ## 第 5、6 章
 
 [作图原理与 AutoCAD 三维建模](assets/builtin/projection_teaching_ch5_ch6.html) · [10 道带教材解图的编号例题](assets/builtin/projection_textbook_cases_ch5_ch6.html) · [轴测图与组合体投影测试](assets/builtin/projection_tests_ch5_ch6.html)

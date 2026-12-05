@@ -794,6 +794,8 @@ def main(argv=None):
         if args.out is not None:
             paths = copy_builtin_assets(args.out, args.edition, args.asset_root, args.project_root)
             print(json.dumps(dict(status="copied", paths=paths), ensure_ascii=False, indent=2))
+            from drawing import present_html
+            present_html(paths[0])
             return 0
         report = refresh_builtin_manifest(args.asset_root) if args.refresh_manifest else verify_builtin_assets(args.asset_root)
         if args.verify or args.refresh_manifest:
@@ -1533,6 +1535,9 @@ if __name__=="__main__":
     args=p.parse_args()
     if args.build:build(args.out)
     print(json.dumps(verify(args.out),ensure_ascii=False))
+    if args.build:
+        from drawing import present_html
+        present_html(args.out / FILES["teaching"])
 '''
     ),
     'scripts/ch56_dimensions.py': (
@@ -4044,6 +4049,8 @@ if __name__ == "__main__":
     parser.add_argument("--rebuild-cad",action="store_true",help="从参数实体重算九个新题的 HLR，另外两题复用已验证的几何。")
     args = parser.parse_args()
     build(args.source,args.output,args.rebuild_cad)
+    from drawing import present_html
+    present_html(args.output)
 '''
     ),
     'scripts/composite_workflow.py': (
@@ -4824,6 +4831,8 @@ def main(argv=None):
     _publish_plans(plans, _project_root(args.out, args.project_root),
                    {args.out / "projection_validation.json": report_raw})
     print(json.dumps(report, ensure_ascii=False, indent=2))
+    from drawing import present_html
+    present_html(plans[0]["entry"])
     return 0
 
 
@@ -6073,6 +6082,8 @@ def main(argv=None):
             outputs.append(str(args.json_path))
         if args.out:
             outputs.append(write_lesson(lesson, args.out))
+            from drawing import present_html
+            present_html(args.out)
     except (ImportError, ValueError, RuntimeError, OSError) as exc:
         if __package__:
             from .runtime_support import cli_error
@@ -7594,6 +7605,8 @@ def main(argv=None):
                 from mesh_export import attach_step_model
             lesson=attach_step_model(lesson,args.model_step,args.step_validation)
         print(write_lesson(lesson, args.out, mode=args.mode, project_root=args.project_root))
+        from drawing import present_html
+        present_html(args.out)
     except (ImportError, ValueError, RuntimeError, OSError) as exc:
         if __package__:
             from .runtime_support import cli_error
@@ -14085,6 +14098,8 @@ def main(argv=None):
     validate_planned_writes(budget_root,{report_path.absolute().relative_to(budget_root):report_raw})
     report_path.write_bytes(report_raw)
     print(json.dumps(report,ensure_ascii=False,indent=2),flush=True)
+    from drawing import present_html
+    present_html(outputs[0])
     return 0
 
 
@@ -19869,7 +19884,8 @@ def validate_archive(archive, destination, *, restore=True, browser=None, audit_
             recover(destination,source,manifest)
             subprocess.run([sys.executable,'-B','-S',str(source/'scripts/verify_installation.py'),
                             '--builtin-only','--out',str(tmp/'checked')],check=True,
-                            stdout=subprocess.DEVNULL)
+                            stdout=subprocess.DEVNULL,
+                            env={**os.environ, "MECHANICAL_DRAWING_NO_BROWSER": "1"})
             if browser:
                 output=audit_output or tmp/'browser.json'
                 subprocess.run([sys.executable,'-B',str(source/'scripts/check_release_browser.py'),
@@ -21955,12 +21971,50 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
+import os
+import drawing
 
 
 SCRIPTS = Path(__file__).resolve().parent
 
 
 class CLIInstallationTests(unittest.TestCase):
+    def test_completed_task_opens_one_primary_result_each_time(self):
+        with tempfile.TemporaryDirectory() as temp:
+            page = Path(temp) / "本次 练习#1.html"
+            other = Path(temp) / "第二页.html"
+            for path in (page, other):
+                path.write_text("<html></html>", encoding="utf-8")
+
+            def complete(_):
+                self.assertEqual(os.environ[drawing.BROWSER_DISABLED], "1")
+                drawing.present_html(page)
+                drawing.present_html(other)
+                raise SystemExit(0)
+
+            with patch.dict(os.environ, {drawing.BROWSER_DISABLED: "0"}), \
+                    patch.object(drawing, "run_command", side_effect=complete), \
+                    patch.object(drawing.webbrowser, "open_new_tab", return_value=True) as launch:
+                self.assertEqual(drawing.dispatch(["lesson"]), 0)
+                self.assertEqual(drawing.dispatch(["lesson"]), 0)
+                self.assertEqual([call.args[0] for call in launch.call_args_list], [page.as_uri()] * 2)
+                self.assertEqual(os.environ[drawing.BROWSER_DISABLED], "0")
+
+    def test_home_failure_and_batch_behavior(self):
+        with patch.dict(os.environ, {drawing.BROWSER_DISABLED: "0"}), \
+                patch.object(drawing.webbrowser, "open_new_tab", return_value=False) as launch, \
+                patch.object(drawing, "run_command", return_value=0) as execute:
+            self.assertEqual(drawing.dispatch(["successful-task"]), 0)
+            launch.assert_called_once_with(drawing.course_home().resolve().as_uri())
+            self.assertEqual(drawing.dispatch(["--no-open", "successful-task"]), 0)
+            execute.return_value = 2
+            self.assertEqual(drawing.dispatch(["failed-task"]), 2)
+            execute.side_effect = SystemExit(2)
+            with self.assertRaises(SystemExit):
+                drawing.dispatch(["failed-task"])
+            self.assertEqual(launch.call_count, 1)
+
     def test_missing_cad_dependencies_report_repair_without_traceback(self):
         cases = [
             ("example_interactive_lesson.py", ["--out", "sample.html"]),
@@ -29548,7 +29602,7 @@ def main(argv=None):
     summary = {"schema_version": 1, "status": "running", "python": sys.version,
                "python_executable": sys.executable, "skill_directory": str(ROOT),
                "scope": "portable resources, platform distribution format, bundled offline HTML and complete installation size" if args.builtin_only else "portable resources, platform distribution format, bundled offline HTML, complete installation size, native CAD, generated projections, lesson data, STEP and disclosure filtering",
-               "browser": {"status": "not_run", "reason": "Run the real-browser checklist separately; this command does not start a browser."},
+               "browser": {"status": "not_run", "reason": "Run the real-browser checklist separately; opening the course is separate from validating browser interactions."},
                "checks": checks}
 
     def run(name, script, *arguments):
@@ -29556,7 +29610,7 @@ def main(argv=None):
         command = interpreter_command(str(ROOT / "scripts" / script), *map(str, arguments))
         result = subprocess.run(command, cwd=output, capture_output=True, text=True,
                                 encoding="utf-8", errors="replace", timeout=300,
-                                env={**os.environ, "PYTHONDONTWRITEBYTECODE": "1", "PYTHONIOENCODING": "utf-8"})
+                                env={**os.environ, "PYTHONDONTWRITEBYTECODE": "1", "PYTHONIOENCODING": "utf-8", "MECHANICAL_DRAWING_NO_BROWSER": "1"})
         log = output / f"{name}.log"
         log.write_text(result.stdout + result.stderr, encoding="utf-8")
         checks.append({"name": name, "status": "passed" if result.returncode == 0 else "failed",
@@ -29639,6 +29693,10 @@ def main(argv=None):
         for item in installation_usage_examples():
             print(item['label']+'：'+item['prompt'])
         print("需要我给出全部提示词案例吗？")
+        if str(ROOT / 'scripts') not in sys.path:
+            sys.path.insert(0, str(ROOT / 'scripts'))
+        from drawing import course_home, present_html
+        present_html(course_home())
     return 0 if summary["status"] == "passed" else 2
 
 
