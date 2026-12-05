@@ -6,6 +6,14 @@ All malformed, nonfinite, unsupported or numerically degenerate inputs raise
 ValueError. Coordinates and lengths use one consistent unit.
 """
 
+# BEGIN OFFLINE COURSE SOURCE
+if __package__:
+    from .release_support import source_path as _course_source_path
+else:
+    from release_support import source_path as _course_source_path
+__file__ = _course_source_path(__file__)
+# END OFFLINE COURSE SOURCE
+
 from collections.abc import Sequence
 from math import isfinite, sqrt
 from numbers import Real

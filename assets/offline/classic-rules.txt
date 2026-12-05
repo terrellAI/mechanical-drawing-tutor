@@ -1,0 +1,15 @@
+# Add after the precompiled, shared projection rules (browser-solver/rules.py).
+def generate_classic(wire):
+    gc.collect()
+    seed, bounds = decode_value(json.loads(wire))
+    mode, data = seed[0], seed[1]
+    data['model3d'] = {'bounds': bounds}
+    if mode == 'workflow':
+        data = compile_lesson(data)
+    elif mode == 'constraint':
+        constrain_projection_lesson(data, **seed[2])
+    else:
+        raise ValueError('Unsupported classic seed')
+    data = _prepare_lesson(data, 'full')
+    data.pop('model3d',None)
+    return json.dumps(encode_value(data))

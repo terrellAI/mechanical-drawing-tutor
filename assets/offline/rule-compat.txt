@@ -1,0 +1,133 @@
+"""MicroPython adapters for deterministic playback of a verified composite seed."""
+import gc
+import json
+import math
+import struct
+from collections import OrderedDict
+from copy import deepcopy
+
+Sequence=(list,tuple)
+Real=(int,float)
+isfinite=math.isfinite
+
+def accurate_sum(values):
+    high=0
+    low=0
+    for x in values:
+        t=high+x
+        if type(x) is float:
+            low+=(high-t)+x if abs(high)>=abs(x) else (x-t)+high
+        high=t
+    return high+low if low else high
+
+class render_scene:
+    MODES = {'full': {'given','construction','solution','center','transfer','note'}}
+
+def ordered_unique(items):
+    return OrderedDict((x,None) for x in items)
+
+def hypot(*values):
+    if len(values)==2:
+        x,y=values
+        return math.sqrt(x*x+y*y)
+    return math.sqrt(sum(x*x for x in values))
+
+def dist(a,b):
+    if len(a)==2 and len(b)==2:
+        x=a[0]-b[0];y=a[1]-b[1]
+        return math.sqrt(x*x+y*y)
+    return hypot(*(x-y for x,y in zip(a,b)))
+
+_paper_extents = {}
+
+def outside_paper_element(point, element, tolerance):
+    # Conservative bounds reject distant paper points before testing dense CAD arcs.
+    # The retained element reference distinguishes objects that share public identifiers.
+    if element['type']!='polyline': return False
+    key=id(element)
+    record=_paper_extents.get(key)
+    if record is None:
+        points=element['points']
+        x,y=zip(*points)
+        record=(min(x)-tolerance,max(x)+tolerance,min(y)-tolerance,max(y)+tolerance,element)
+        _paper_extents[key]=record
+    x,y=point
+    return x<record[0] or x>record[1] or y<record[2] or y>record[3]
+
+def decode_value(v):
+    if isinstance(v,dict): return {k:decode_value(x) for k,x in v.items()}
+    if isinstance(v,list): return [decode_value(x) for x in v]
+    if isinstance(v,str) and v.startswith('\x00'):
+        if v.startswith('\x00\x00'): return v[1:]
+        return struct.unpack('<d',bytes.fromhex(v[1:]))[0]
+    return v
+
+def encode_value(v):
+    if isinstance(v,dict): return {k:encode_value(x) for k,x in v.items()}
+    if isinstance(v,(list,tuple)): return [encode_value(x) for x in v]
+    if isinstance(v,float): return '\x00'+struct.pack('<d',v).hex()
+    if isinstance(v,str) and v.startswith('\x00'): return '\x00'+v
+    return v
+
+def generate(wire):
+    _paper_extents.clear()
+    gc.collect()
+    seed,bounds,name,target=decode_value(json.loads(wire))
+    seed['model3d']={'bounds':bounds}
+    data=compile_one(seed,name,None if target=='iso' else target)
+    data.pop('model3d',None)
+    return json.dumps(encode_value(data))
+
+def generate_chapter(wire):
+    _paper_extents.clear()
+    gc.collect()
+    model,geometry,features=decode_value(json.loads(wire))
+    attach_construction(model,geometry,features)
+    return json.dumps(encode_value(geometry))
+
+def generate_primitive(wire):
+    gc.collect()
+    model,view=decode_value(json.loads(wire))
+    restore_primitive_numeric_types(model)
+    return json.dumps(encode_value(primitive_view(model,view)))
+
+
+def precise_distance(a,b):
+    """Correctly round the Euclidean norm of the binary64 differences for arc-length ties."""
+    parts=[]
+    for x,y in zip(a,b):
+        v=abs(x-y)
+        if v:
+            m,e=math.frexp(v)
+            parts.append((int(m*9007199254740992),e-53))
+    if not parts:return 0.0
+    smallest=min(e for m,e in parts)
+    squared=sum((m<<(e-smallest))**2 for m,e in parts)
+    bit_length=len(bin(squared))-2
+    shift=(bit_length-1)//2-52
+    # Floor sqrt by integer Newton iteration, followed by a ties-to-even comparison.
+    if shift>=0:
+        radicand=squared>>(2*shift)
+        numerator=squared
+        unit=1<<(2*shift)
+    else:
+        radicand=squared<<(-2*shift)
+        numerator=radicand
+        unit=1
+    root=1<<53
+    while True:
+        nxt=(root+radicand//root)//2
+        if nxt>=root:break
+        root=nxt
+    compare=4*numerator-(2*root+1)**2*unit
+    if compare>0 or (compare==0 and root%2):root+=1
+    return math.ldexp(float(root),smallest+shift)
+
+
+
+def dispatch(operation,wire):
+    # A chapter may generate several lessons before returning one complete payload.
+    # Each public operation owns its geometry index and temporary Python objects.
+    _paper_extents.clear()
+    gc.collect()
+    return globals()[operation](wire)

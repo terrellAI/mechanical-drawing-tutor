@@ -1,4 +1,12 @@
 """Validate final standalone drawing pages against the shipped visual templates."""
+
+# BEGIN OFFLINE COURSE SOURCE
+if __package__:
+    from .release_support import source_path as _course_source_path
+else:
+    from release_support import source_path as _course_source_path
+__file__ = _course_source_path(__file__)
+# END OFFLINE COURSE SOURCE
 import argparse
 import importlib.util
 from functools import lru_cache
@@ -123,11 +131,69 @@ def validate_deliverable(html):
     return count
 
 
+@lru_cache(maxsize=2)
+def standalone_scripts(package):
+    """Load the trusted JS used for a portable page, once per validation run."""
+    from release_support import META, read_manifest
+    from zipfile import ZipFile
+    import tempfile
+    names=("xz.js","catalog.js","geometry.js","engine.js","rule-runtime.js","rule-worker.js","data.js","open-course.js")
+    base="assets/offline/"
+    if (package/META).is_file():
+        read_manifest(package)
+        scripts=[(package/base/name).read_text(encoding="utf-8") for name in names]
+    else:
+        from release_zip import build
+        with tempfile.TemporaryDirectory() as tmp:
+            archive=Path(tmp)/"trusted.zip"
+            build(package,archive)
+            with ZipFile(archive) as z:
+                scripts=[z.read(base+name).decode("utf-8") for name in names]
+    # The browser serializes the two already compact JSON globals without whitespace.
+    return [(name,(source.strip() if name in ("data.js","engine.js") else source))
+            for name,source in zip(names,scripts)]
+
+
+def style_document(path):
+    from release_support import META, ROOT as package, original_tree, relative
+    text=path.read_text(encoding="utf-8")
+    if '<p id="loading" role="status">正在打开本地课件…</p>' not in text:
+        return text
+    key_match=re.search(r'<script(?: src="[^"]*/open-course\.js")? data-page="([^"]+)">',text)
+    if not key_match:
+        raise ValueError("离线课件入口缺少页面标识")
+    key=relative(key_match[1])
+    if key not in {p.relative_to(ROOT).as_posix() for folder in ("assets/builtin","examples")
+                   for p in (ROOT/folder).glob("*.html")}:
+        raise ValueError("未知离线课件："+key)
+    if key_match[0].startswith('<script src='):
+        physical=path.resolve()
+        release=next((p for p in physical.parents if (p/META).is_file()),None)
+        if release is None or physical!=release/key:
+            raise ValueError("请从完整离线包中校验共享入口，或先导出独立 HTML")
+        from release_zip import page_entry
+        if text!=page_entry(key).decode("utf-8"):
+            raise ValueError("共享入口文件与内置模板不一致")
+        return (original_tree(release)/key).read_text(encoding="utf-8")
+    scripts=[]
+    for name,source in standalone_scripts(package):
+        attr=' data-page="'+key+'"' if name=="open-course.js" else ''
+        escaped=re.sub(r'</script',lambda _:'<'+chr(92)+'/script',source,flags=re.I)
+        scripts.append('<script'+attr+'>'+escaped+'</script>')
+    expected=('<!doctype html><html lang="zh-CN"><meta charset="utf-8">'
+              '<meta name="viewport" content="width=device-width,initial-scale=1">'
+              '<title>机械制图学习助手</title><p id="loading" role="status">正在打开本地课件…</p>'
+              +''.join(scripts)+'</html>')
+    if text!=expected:
+        raise ValueError("独立 HTML 与本版本离线导出模板或数据不一致")
+    return (ROOT/key).read_text(encoding="utf-8")
+
+
 def validate_files(paths):
     count=0
     for path in paths:
         try:
-            count+=validate_deliverable(path.read_text(encoding="utf-8"))
+            count+=validate_deliverable(style_document(path))
         except ValueError as error:
             raise ValueError(f"{path}: {error}") from error
     return count

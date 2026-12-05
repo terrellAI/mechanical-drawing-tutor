@@ -10,6 +10,14 @@ are computed from the returned geometry. A circle face is an explicitly stated
 polygonal display approximation of analytically sampled points on one circle.
 """
 
+# BEGIN OFFLINE COURSE SOURCE
+if __package__:
+    from .release_support import source_path as _course_source_path
+else:
+    from release_support import source_path as _course_source_path
+__file__ = _course_source_path(__file__)
+# END OFFLINE COURSE SOURCE
+
 from copy import deepcopy
 from math import acos, atan2, cos, degrees, hypot, isclose, pi, sin, sqrt
 

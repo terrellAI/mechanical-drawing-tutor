@@ -57,6 +57,14 @@ for the zero/tangent/two-root and finite-triangle branches of example 3-20.
 
 from __future__ import annotations
 
+# BEGIN OFFLINE COURSE SOURCE
+if __package__:
+    from .release_support import source_path as _course_source_path
+else:
+    from release_support import source_path as _course_source_path
+__file__ = _course_source_path(__file__)
+# END OFFLINE COURSE SOURCE
+
 import math
 from itertools import combinations
 

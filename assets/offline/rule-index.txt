@@ -1,0 +1,94 @@
+class GeometryIndex:
+    """Index only available paper geometry; retain ordered tie-breaking by identifier."""
+    def __init__(self, by_id, initial, views):
+        self.by_id=by_id
+        self.views=set(views)
+        self.available=set()
+        self.by_view={v:set() for v in self.views}
+        self.ordered={}
+        self.cells={}
+        self.bounds={}
+        self.update(initial)
+
+    def __contains__(self,identifier):
+        return identifier in self.available
+
+    def cell(self,point):
+        return int(math.floor(point[0]/TOLERANCE)),int(math.floor(point[1]/TOLERANCE))
+
+    def update(self,targets):
+        for key in targets:
+            if key in self.available:continue
+            self.available.add(key)
+            e=self.by_id[key]
+            v=e.get('view');kind=e['type']
+            if v not in self.views or kind not in ('point','circle','polyline'):continue
+            self.by_view[v].add(key)
+            self.ordered.pop(v,None)
+            if kind=='point':
+                i,j=self.cell(e['at'])
+                self.cells.setdefault((v,i,j),set()).add(key)
+
+    def discard(self,key):
+        self.available.discard(key)
+        e=self.by_id[key]
+        v=e.get('view')
+        if v not in self.by_view or key not in self.by_view[v]:return
+        self.by_view[v].remove(key)
+        self.ordered.pop(v,None)
+        if e['type']=='point':
+            i,j=self.cell(e['at'])
+            self.cells[(v,i,j)].discard(key)
+
+    def candidates(self,view,point=None,axis=None,value=None):
+        if point is not None:
+            i,j=self.cell(point)
+            nearby=[]
+            for x in (i-1,i,i+1):
+                for y in (j-1,j,j+1):
+                    nearby.extend(self.cells.get((view,x,y),()))
+            return sorted(nearby)
+        ids=self.ordered.get(view)
+        if ids is None:
+            ids=sorted(self.by_view[view])
+            self.ordered[view]=ids
+        if axis is None:return ids
+        return (key for key in ids if self.intersects(key,axis,value))
+
+    def intersects(self,key,axis,value):
+        e=self.by_id[key]
+        kind=e['type']
+        if kind=='point':return abs(e['at'][axis]-value)<=TOLERANCE
+        if kind=='circle':return abs(e['center'][axis]-value)<=e['radius']+TOLERANCE
+        span=self.bounds.get(key)
+        if span is None:
+            x,y=zip(*e['points'])
+            span=[]
+            for values in (x,y):
+                a,b=min(values),max(values)
+                # The geometric witness permits an endpoint overshoot of 1e-9 of segment span.
+                margin=TOLERANCE+1e-9*(b-a)
+                span.append((a-margin,b+margin))
+            self.bounds[key]=span
+        low,high=span[axis]
+        return low<=value<=high
+
+
+class MiterLimits:
+    """New guide elements are appended; accumulate the extremal depth coordinates once."""
+    def __init__(self):
+        self.count=0
+        self.low=self.high=None
+
+    def limits(self,elements,inverse,offset,default):
+        for i in range(self.count,len(elements)):
+            e=elements[i]
+            view=inverse.get(e.get('view'))
+            if view not in ('top','left') or e['type'] not in ('point','polyline','circle'):continue
+            pts=[e['at']] if e['type']=='point' else _path(e)
+            for p in pts:
+                value=p[0] if view=='left' else p[1]-offset
+                if self.low is None or value<self.low:self.low=value
+                if self.high is None or value>self.high:self.high=value
+        self.count=len(elements)
+        return (default if self.low is None else self.low)-18,(default if self.high is None else self.high)+18

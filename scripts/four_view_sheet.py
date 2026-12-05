@@ -3,6 +3,14 @@
 Input curves are already projected, with model units and Y up. This module
 lays out views; it never infers a solid from a photograph.
 """
+
+# BEGIN OFFLINE COURSE SOURCE
+if __package__:
+    from .release_support import source_path as _course_source_path
+else:
+    from release_support import source_path as _course_source_path
+__file__ = _course_source_path(__file__)
+# END OFFLINE COURSE SOURCE
 import argparse
 import math
 from pathlib import Path

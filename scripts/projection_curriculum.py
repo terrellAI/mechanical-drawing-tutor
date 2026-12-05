@@ -3,6 +3,14 @@
 All coordinates already use the existing skill world: x right, y back, z up.
 The textbook's figure 5-46 is an orientation reference, not a new transform.
 """
+
+# BEGIN OFFLINE COURSE SOURCE
+if __package__:
+    from .release_support import source_path as _course_source_path
+else:
+    from release_support import source_path as _course_source_path
+__file__ = _course_source_path(__file__)
+# END OFFLINE COURSE SOURCE
 from copy import deepcopy
 
 

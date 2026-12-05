@@ -1,4 +1,12 @@
 """Build the dimensioned part in book figures 5-46 to 5-52 in model units (mm)."""
+
+# BEGIN OFFLINE COURSE SOURCE
+if __package__:
+    from .release_support import source_path as _course_source_path
+else:
+    from release_support import source_path as _course_source_path
+__file__ = _course_source_path(__file__)
+# END OFFLINE COURSE SOURCE
 import math
 import cadquery as cq
 from cad_projection import project_shape

@@ -1,5 +1,13 @@
 #!/usr/bin/env python3
 """Render already-solved 2D mechanical-drawing scenes. No geometry inference."""
+
+# BEGIN OFFLINE COURSE SOURCE
+if __package__:
+    from .release_support import source_path as _course_source_path
+else:
+    from release_support import source_path as _course_source_path
+__file__ = _course_source_path(__file__)
+# END OFFLINE COURSE SOURCE
 import argparse
 import json
 import math

@@ -5,6 +5,14 @@ The existing STEP and model factories are used directly.  The two analytical
 examples retain their original equations; q1 is explicitly a reconstruction
 of its existing views, not a uniquely recovered source solid.
 """
+
+# BEGIN OFFLINE COURSE SOURCE
+if __package__:
+    from .release_support import source_path as _course_source_path
+else:
+    from release_support import source_path as _course_source_path
+__file__ = _course_source_path(__file__)
+# END OFFLINE COURSE SOURCE
 from dataclasses import asdict
 import hashlib
 import math

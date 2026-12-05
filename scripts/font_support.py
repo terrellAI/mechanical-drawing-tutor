@@ -3,6 +3,14 @@
 SVG font selection uses only the Python standard library. Raster/PDF export
 additionally uses fontTools to convert CFF outlines to quadratic TrueType.
 """
+
+# BEGIN OFFLINE COURSE SOURCE
+if __package__:
+    from .release_support import source_path as _course_source_path
+else:
+    from release_support import source_path as _course_source_path
+__file__ = _course_source_path(__file__)
+# END OFFLINE COURSE SOURCE
 from bisect import bisect_left
 from dataclasses import dataclass
 from functools import lru_cache

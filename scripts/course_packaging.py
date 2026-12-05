@@ -6,6 +6,14 @@ document verbatim; it does not regenerate geometry, call AI, or use the network.
 """
 from __future__ import annotations
 
+# BEGIN OFFLINE COURSE SOURCE
+if __package__:
+    from .release_support import source_path as _course_source_path
+else:
+    from release_support import source_path as _course_source_path
+__file__ = _course_source_path(__file__)
+# END OFFLINE COURSE SOURCE
+
 import argparse
 from copy import deepcopy
 import hashlib

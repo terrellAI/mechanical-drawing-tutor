@@ -4,6 +4,14 @@ This module never imports the CAD generator, calls AI, opens a browser, or uses
 the network. Missing or damaged resources are reported, never regenerated.
 Only the explicit maintainer command --refresh-manifest writes the manifest.
 """
+
+# BEGIN OFFLINE COURSE SOURCE
+if __package__:
+    from .release_support import source_path as _course_source_path
+else:
+    from release_support import source_path as _course_source_path
+__file__ = _course_source_path(__file__)
+# END OFFLINE COURSE SOURCE
 import argparse
 from collections import Counter
 from datetime import datetime, timezone

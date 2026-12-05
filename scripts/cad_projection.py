@@ -10,6 +10,14 @@ CadQuery/OCP is imported only when project_shape is called. The standard
 library drawing helpers can therefore be used without this optional stack.
 """
 
+# BEGIN OFFLINE COURSE SOURCE
+if __package__:
+    from .release_support import source_path as _course_source_path
+else:
+    from release_support import source_path as _course_source_path
+__file__ = _course_source_path(__file__)
+# END OFFLINE COURSE SOURCE
+
 from math import atan2, ceil, dist, floor, hypot, isfinite, pi
 from numbers import Real
 

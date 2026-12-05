@@ -1,4 +1,12 @@
 """Compare rendered course styles to the installed reference at two viewport sizes."""
+
+# BEGIN OFFLINE COURSE SOURCE
+if __package__:
+    from .release_support import source_path as _course_source_path
+else:
+    from release_support import source_path as _course_source_path
+__file__ = _course_source_path(__file__)
+# END OFFLINE COURSE SOURCE
 import argparse
 from pathlib import Path
 from playwright.sync_api import sync_playwright
@@ -49,26 +57,46 @@ def check(browser,width):
         if before==chooser.input_value():raise ValueError("Next item did not update the picker")
         page.locator("#item-prev").click()
         if before!=chooser.input_value():raise ValueError("Previous item did not restore the picker")
-        if page.locator("#tab-m").count():
+        if filename=="projection_teaching_ch5_ch6.html":
             page.locator("#tab-s").click()
             for i in range(6):
                 page.locator("#section-select").select_option(str(i))
                 if not page.locator("#section-body .score").inner_text():raise ValueError("Missing section test outcome")
+            page.locator("#section-select").select_option(label="§5-4 组合体的尺寸标注")
+            reading=page.locator("#section-body")
+            if not all(term in reading.inner_text() for term in ("图 5-25","2×Ø7","基准")) or reading.locator("svg,canvas").count():
+                raise ValueError("The textbook's dimension-reading section is missing or draws annotations")
             page.locator("#tab-g").click()
             page.locator("#graph-node").select_option("complex-scope")
             if "区分基本体" not in page.locator("#graph-info").inner_text():raise ValueError("Knowledge prerequisites missing")
-            page.locator("#tab-d").click()
-            if page.locator("#dim-select-0").input_value()!="functional" or "2×Ø7" not in page.locator("#dim-figure-0").inner_text():
-                raise ValueError("Functional hole annotations missing")
             page.locator("#tab-m").click()
+            stages=page.locator("#stage option")
+            if stages.count()!=7:raise ValueError("The modeling course must show seven stages")
+            shapes=[]
+            for step in range(stages.count()):
+                page.locator("#stage").select_option(str(step))
+                views=page.locator("#stage-views figure")
+                if views.count()!=4 or not page.locator("#cmd").inner_text().strip():
+                    raise ValueError(f"Missing command or projection at modeling stage {step}")
+                shapes.append(views.evaluate_all("(xs)=>xs.map(x=>[...x.querySelectorAll('polyline')].map(p=>p.getAttribute('points')).join('|')).join('/')"))
+                if any(not paths for paths in shapes[-1].split('/')):raise ValueError("An intermediate view is empty")
+            if len(set(shapes))!=len(shapes):raise ValueError("Two modeling stages use identical projections")
+            if page.locator("#tab-d,#dimension-view").count():raise ValueError("Unexpected dimension drawing controls")
             no_overflow()
-        elif page.locator("#filter").count():
-            page.locator("#filter").select_option("combo")
-            if page.locator("#item-count").inner_text()!=f"1 / {page.locator('#case option').count()}":raise ValueError("Stale filtered navigation")
-            if not page.locator("#dimension-view select").count():raise ValueError("Complex case lacks a dimension sheet")
-            page.locator("#filter").select_option("all")
-            if page.locator("#dimension-view select").count():raise ValueError("Primitive entered the dimension suite")
-            no_overflow()
+        elif filename=="projection_tests_ch5_ch6.html":
+            picker=page.locator("#filter")
+            for value in ("combo","叠加型","切割型","综合型","all"):
+                picker.select_option(value)
+                expected_ids=page.evaluate("f=>data.cases.filter(r=>f==='all'||(f==='combo'?r.family:r.family===f)).map(r=>r.id)",value)
+                actual_ids=page.locator("#case option").evaluate_all("xs=>xs.map(x=>x.value)")
+                if not expected_ids or actual_ids!=expected_ids or page.locator("#item-count").inner_text()!=f"1 / {len(expected_ids)}":
+                    raise ValueError(f"Wrong case list or navigation count for {value}")
+                if page.locator("#axis-views figure").count()!=2:raise ValueError("Missing axonometric view pair")
+                if not page.locator("#hidden").is_visible():raise ValueError("The visibility control cannot be reached")
+                original=page.locator("#orig-details")
+                if (value!="all")!=bool(original.count()):raise ValueError(f"Wrong original-lesson entry for {value}")
+                if page.locator("#dimension-view,#dim-select-0").count():raise ValueError("Unexpected dimension sheet in the catalog")
+                no_overflow()
         else:
             for i in range(page.locator("#case option").count()):
                 page.locator("#case").select_option(str(i))

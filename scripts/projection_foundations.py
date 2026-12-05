@@ -11,6 +11,14 @@ Malformed, nonfinite, degenerate or numerically unrepresentable input raises
 ValueError. A tolerance must be finite and satisfy 0 < tol < 1.
 """
 
+# BEGIN OFFLINE COURSE SOURCE
+if __package__:
+    from .release_support import source_path as _course_source_path
+else:
+    from release_support import source_path as _course_source_path
+__file__ = _course_source_path(__file__)
+# END OFFLINE COURSE SOURCE
+
 from collections.abc import Sequence
 from math import atan2, degrees, fsum, hypot, isfinite
 from numbers import Real

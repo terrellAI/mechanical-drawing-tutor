@@ -1,0 +1,15 @@
+"""Bound MicroPython's JSON encoder to one record, then join its pieces in one allocation."""
+def dump_lesson(data):
+    def atom(v):
+        return json.dumps(encode_value(v))
+    def object_items(data, encoders):
+        return '{'+','.join(json.dumps(k)+':'+encoders.get(k,atom)(v) for k,v in data.items())+'}'
+    def records(rows):
+        return '['+','.join(atom(row) for row in rows)+']'
+    def scene(value):
+        return object_items(value,{'elements':records})
+    def timeline(value):
+        return object_items(value,{'actions':records})
+    def contract(value):
+        return object_items(value,{'points':records,'strokes':records})
+    return object_items(data,{'scene':scene,'timeline':timeline,'projection_contract':contract})

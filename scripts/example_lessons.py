@@ -6,6 +6,14 @@ must supply their own geometry. render_scene.py owns presentation and filtering.
 """
 from __future__ import annotations
 
+# BEGIN OFFLINE COURSE SOURCE
+if __package__:
+    from .release_support import source_path as _course_source_path
+else:
+    from release_support import source_path as _course_source_path
+__file__ = _course_source_path(__file__)
+# END OFFLINE COURSE SOURCE
+
 import argparse
 import json
 import math

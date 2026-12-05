@@ -4,6 +4,14 @@ The datum frame is the minimum-X/Y/Z reference envelope. Axis station values
 refer to that frame; complete machining tolerances and design intent require
 the originating design. Display limits use mm in model space, px on the sheet.
 """
+
+# BEGIN OFFLINE COURSE SOURCE
+if __package__:
+    from .release_support import source_path as _course_source_path
+else:
+    from release_support import source_path as _course_source_path
+__file__ = _course_source_path(__file__)
+# END OFFLINE COURSE SOURCE
 import math
 import re
 from itertools import combinations

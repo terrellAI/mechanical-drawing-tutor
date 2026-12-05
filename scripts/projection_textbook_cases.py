@@ -6,6 +6,14 @@ independent test parameters. The original 20-complex-model lab stays separate.
 """
 from __future__ import annotations
 
+# BEGIN OFFLINE COURSE SOURCE
+if __package__:
+    from .release_support import source_path as _course_source_path
+else:
+    from release_support import source_path as _course_source_path
+__file__ = _course_source_path(__file__)
+# END OFFLINE COURSE SOURCE
+
 from copy import deepcopy
 
 EXPECTED_NUMBERED = {f'3-{n}' for n in range(1,24)} | {f'4-{n}' for n in range(1,18)}

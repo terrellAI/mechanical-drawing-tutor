@@ -70,9 +70,11 @@ python -S scripts/verify_installation.py --builtin-only --out /absolute/output/i
 | `step` | STEP 导出与回读核验 | 可用的 OCP 或 pythonocc 后端 |
 | `pythonocc` | 明确使用 `OCC.Core`，禁止用 OCP 代替 | 独立安装的 pythonocc-core |
 
-`requirements.txt` 固定本次实测的直接依赖：CadQuery 2.8.0、cadquery-ocp 7.9.3.1.1、NumPy 2.5.5、matplotlib 3.11.2、fonttools 4.69.1。NumPy 用于彩色解析示例；matplotlib/fonttools 用于额外的 PNG、PDF 及文字字体处理。文件没有把所有间接依赖冻结为完整系统镜像。
+`requirements.txt` 固定重现内置课件的直接依赖。发布基线使用 CadQuery 2.7.0、cadquery-ocp 7.8.1.1.post1、NumPy 2.3.5、matplotlib 3.10.8 和 fonttools 4.61.1。NumPy 用于彩色解析示例；matplotlib/fonttools 用于额外的 PNG、PDF 及文字字体处理。文件没有把所有间接依赖冻结为完整系统镜像。
 
 推荐新建 Python 3.12 虚拟环境。不要复用来源不明的 CAD 环境，也不要把系统 `site-packages` 软链接进新环境。OCP 的 PyPI 分发包名是 **`cadquery-ocp`**；不要安装名字相似的 `ocp` 包来替代。
+
+复算原始课件时使用包内固定版本，运行 `python -B scripts/ch56_regression.py --native`。该环境逐项重现全部 10 道例题的两组原始参数，另测每题一个新参数。用 OCP 7.9.3.1.1 重算时，例 5-1、5-2、6-3 的消隐边顺序或曲线采样会变化。浏览离线 HTML 和下载其中的 STEP 均直接使用发布数据。
 
 ## Windows：PowerShell，不要求激活脚本
 
@@ -145,7 +147,7 @@ conda run -n drawing-pyocc python /absolute/path/to/drawing-tutor/scripts/check_
 
 | 环境 | 实际版本 | 实际完成的检查 |
 |---|---|---|
-| 全新 pip venv，不含系统 site-packages | CPython 3.12.14；CadQuery 2.8.0；cadquery-ocp 7.9.3.1.1；其余版本见 `requirements.txt` | 无缓存正常 pip 安装、依赖一致性、基础 HTML、真实建模与消隐、SVG/PNG/PDF、同一 BRep 的 STEP 导出回读和内嵌模型 HTML、Python 回归套件 |
+| 全新 pip venv，不含系统 site-packages | CPython 3.12.14；CadQuery 2.8.0；cadquery-ocp 7.9.3.1.1；NumPy 2.5.5、matplotlib 3.11.2、fonttools 4.69.1 | 无缓存正常 pip 安装、依赖一致性、基础 HTML、真实建模与消隐、SVG/PNG/PDF、同一 BRep 的 STEP 导出回读和内嵌模型 HTML、Python 回归套件 |
 | 官方 Miniforge 创建的独立 conda 环境 | CPython 3.12.16；pythonocc-core 8.0.1.2；OCCT 8.0.1；conda 26.9.4 | `OCC.Core.gp` 导入、强制 `--require pythonocc` 自检、`--backend pythonocc` 示例建模及 STEP 导出回读；该 STEP 再由前述 OCP 环境回读并生成 SVG/PNG/PDF 三视图 |
 
 两个环境分别从公开包源正常安装，没有使用系统 site-packages 软链接。pythonocc 环境未安装 CadQuery/OCP，其成功记录与 OCP 环境的成功记录相互独立；两个后端之间仅通过实际 STEP 文件交换。

@@ -22,6 +22,14 @@ Standard library only.  Segment bounding boxes reject unrelated pairs early;
 conic identity and sampling checks are performed once per polyline pair.
 """
 
+# BEGIN OFFLINE COURSE SOURCE
+if __package__:
+    from .release_support import source_path as _course_source_path
+else:
+    from release_support import source_path as _course_source_path
+__file__ = _course_source_path(__file__)
+# END OFFLINE COURSE SOURCE
+
 import math
 
 __all__ = ["mask_projected_paths", "select_projected_paths"]

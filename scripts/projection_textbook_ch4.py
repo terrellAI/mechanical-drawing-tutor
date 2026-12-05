@@ -12,6 +12,14 @@ known 3D points. The schema includes actual construction_lines, sequence,
 point_methods, method_branches, and real plane_changes for section true shapes.
 """
 from __future__ import annotations
+
+# BEGIN OFFLINE COURSE SOURCE
+if __package__:
+    from .release_support import source_path as _course_source_path
+else:
+    from release_support import source_path as _course_source_path
+__file__ = _course_source_path(__file__)
+# END OFFLINE COURSE SOURCE
 from copy import deepcopy
 import math
 from functools import lru_cache

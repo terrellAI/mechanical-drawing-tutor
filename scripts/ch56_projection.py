@@ -1,4 +1,12 @@
 """Build a declarative solid, run hidden-line removal, and retain its world-space strokes."""
+
+# BEGIN OFFLINE COURSE SOURCE
+if __package__:
+    from .release_support import source_path as _course_source_path
+else:
+    from release_support import source_path as _course_source_path
+__file__ = _course_source_path(__file__)
+# END OFFLINE COURSE SOURCE
 import math
 
 VIEWS = ("front", "top", "left", "iso", "cabinet")
